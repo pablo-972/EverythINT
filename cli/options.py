@@ -5,6 +5,14 @@ from core.settings.schema.root import Settings
 from core.settings.sources import SettingsValues, load_settings
 
 
+def add_common_arguments(parser: argparse.ArgumentParser) -> None:
+    """Arguments shared by every command."""
+    parser.add_argument(
+        "--log-level",
+        help="DEBUG, INFO, WARNING or ERROR (default: from the config)",
+    )
+
+
 def load_settings_from_args(
     args: argparse.Namespace,
     overrides: SettingsValues | None = None,

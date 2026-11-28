@@ -1,6 +1,7 @@
 import argparse
 
-from cli.arguments import add_common_arguments, add_scan_arguments
+from cli.commands.scan import add_scan_arguments
+from cli.options import add_common_arguments
 
 
 BANNER = r"""

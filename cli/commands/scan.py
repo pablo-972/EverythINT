@@ -10,6 +10,40 @@ from core.utils.logger import get_logger, setup_logging
 logger = get_logger(__name__)
 
 
+def add_scan_arguments(parser: argparse.ArgumentParser) -> None:
+    """Arguments of `scan`."""
+    parser.add_argument(
+        "target",
+        help="Seed of the investigation: a domain or an email",
+    )
+    parser.add_argument(
+        "--purpose",
+        required=True,
+        help="Why this investigation is run",
+    )
+    parser.add_argument(
+        "--legal-basis",
+        required=True,
+        help="Legal basis that allows it",
+    )
+    parser.add_argument(
+        "--max-depth",
+        type=int,
+        help="Override agent.max_depth",
+    )
+    parser.add_argument(
+        "--max-tool-calls",
+        type=int,
+        help="Override budget.max_tool_calls",
+    )
+    parser.add_argument(
+        "--tor",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Override network.tor.enabled",
+    )
+
+
 def scan(args: argparse.Namespace) -> None:
     """`evint scan`: run an investigation from a seed entity."""
     settings = load_settings_from_args(args, _build_scan_overrides(args))
