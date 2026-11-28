@@ -1,3 +1,5 @@
+# EvINT runs from its folder with `python main.py` (or `uv run main.py`):
+# it is not installed. [project] only lists the dependencies for uv.
 [project]
 name = "everythint"
 version = "0.1.0"
@@ -7,11 +9,7 @@ requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.14",
     "pydantic-settings>=2.16",
-    "typer>=0.29",
 ]
-
-[project.scripts]
-evint = "cli.app:run"
 
 [dependency-groups]
 dev = [
@@ -20,12 +18,9 @@ dev = [
     "ruff>=0.17",
 ]
 
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
-
-[tool.hatch.build.targets.wheel]
-packages = ["cli", "core"]
+[tool.uv]
+# Install the dependencies only, never the project itself.
+package = false
 
 
 [tool.ruff]
@@ -51,20 +46,24 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+# The commands are kept one per line, so they read as a table.
+"cli/parser.py" = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["cli", "core"]
+known-first-party = ["cli", "config", "core"]
 lines-after-imports = 2
 
 [tool.ruff.format]
 quote-style = "double"
+# One command per line, see per-file-ignores.
+exclude = ["cli/parser.py"]
 
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["main.py", "cli", "core", "tests"]
+files = ["main.py", "cli", "config", "core", "tests"]
 # No cache in the project.
 cache_dir = "/dev/null"
 
@@ -76,5 +75,6 @@ warn_required_dynamic_aliases = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 # No cache in the project.
 addopts = "-ra --strict-markers -p no:cacheprovider"

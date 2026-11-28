@@ -17,7 +17,8 @@ cp .env.example .env
 
 ## Usage
 
-Run EvINT from the project folder through `main.py`:
+EvINT runs from the project folder through `main.py`; it is not
+installed:
 
 ```bash
 uv run main.py config check
@@ -25,12 +26,6 @@ uv run main.py config check
 
 ```bash
 uv run main.py scan example.com --purpose "..." --legal-basis "..."
-```
-
-`uv sync` also installs the `evint` command, a shortcut for the same thing:
-
-```bash
-uv run evint config check
 ```
 
 ## Docker
@@ -54,5 +49,3 @@ uv run ruff format --no-cache --check .
 uv run mypy
 uv run pytest
 ```
-
-Conventions and decisions: [AGENTS.md](AGENTS.md).

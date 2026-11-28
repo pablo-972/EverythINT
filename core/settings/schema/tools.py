@@ -1,13 +1,19 @@
 from pydantic import Field, SecretStr
 
-from core.config.base import SettingsSection
+from config.tools import (
+    DEFAULT_HTTP_TIMEOUT,
+    DEFAULT_TOOL_TIMEOUT,
+    DEFAULT_TOR_PROXY_URL,
+    DEFAULT_USER_AGENT,
+)
+from core.settings.base import SettingsSection
 
 
 class ToolSettings(SettingsSection):
     enabled: bool = True
     """Whether the agent may use this tool."""
 
-    timeout_seconds: float = Field(default=30.0, gt=0)
+    timeout_seconds: float = Field(default=DEFAULT_TOOL_TIMEOUT, gt=0)
     """Timeout of one run of the tool."""
 
 
@@ -38,15 +44,15 @@ class TorSettings(SettingsSection):
     enabled: bool = False
     """Route tool traffic through Tor."""
 
-    proxy_url: str = "socks5://127.0.0.1:9050"
+    proxy_url: str = DEFAULT_TOR_PROXY_URL
     """SOCKS proxy of the Tor client."""
 
 
 class NetworkSettings(SettingsSection):
-    user_agent: str = "EverythINT/0.1"
+    user_agent: str = DEFAULT_USER_AGENT
     """User-Agent header of HTTP requests made by tools."""
 
-    timeout_seconds: float = Field(default=30.0, gt=0)
+    timeout_seconds: float = Field(default=DEFAULT_HTTP_TIMEOUT, gt=0)
     """Default timeout of HTTP requests made by tools."""
 
     tor: TorSettings = TorSettings()

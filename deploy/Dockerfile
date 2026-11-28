@@ -9,21 +9,21 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 WORKDIR /app
 
-# Dependencies first, so code changes do not reinstall them.
+# Dependencies only: EvINT is not installed, it runs from /app.
 COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev --no-install-project
-
-# Editable install on purpose: paths resolve from /app, so the work
-# folder is /app/.evint (mounted as a volume).
-COPY README.md main.py ./
-COPY cli ./cli
-COPY core ./core
 RUN uv sync --locked --no-dev
+
+# Paths resolve from /app, so the work folder is /app/.evint (mounted as a
+# volume).
+COPY main.py ./
+COPY cli ./cli
+COPY config ./config
+COPY core ./core
 
 RUN useradd --create-home evint \
     && mkdir -p /app/.evint \
     && chown evint /app/.evint
 USER evint
 
-ENTRYPOINT ["evint"]
+ENTRYPOINT ["python", "main.py"]
 CMD ["--help"]

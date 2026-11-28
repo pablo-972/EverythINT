@@ -1,12 +1,9 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
-from core.config.settings.root import (
-    ENV_NESTED_DELIMITER,
-    ENV_PREFIX,
-    Settings,
-)
-from core.config.settings.tools import ApiKeyToolSettings, ToolSettings
+from config.settings import ENV_NESTED_DELIMITER, ENV_PREFIX
+from core.settings.schema.root import Settings
+from core.settings.schema.tools import ApiKeyToolSettings, ToolSettings
 
 
 class ToolState(StrEnum):

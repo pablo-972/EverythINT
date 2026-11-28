@@ -4,17 +4,17 @@
 # Every option is optional: the values below are the defaults.
 #
 # Precedence, highest first:
-#   1. CLI flags            evint scan --max-depth 3 ...
+#   1. CLI flags            python main.py scan --max-depth 3 ...
 #   2. Environment          EVINT_AGENT__MAX_DEPTH=3
 #   3. .env file            same names as the environment
-#   4. This file            evint.toml, or --config / EVINT_CONFIG
+#   4. This file            evint.toml at the project root
 #   5. Built-in defaults
 #
 # Every option maps to an environment variable: EVINT_ + the section path
 # and the key, joined by "__", upper case. [tools.shodan] api_key becomes
 # EVINT_TOOLS__SHODAN__API_KEY.
 #
-# Secrets (API keys, passwords) go in the environment or in .env, never here.
+# Secrets (API keys, passwords) go in .env or the environment, never here.
 
 [log]
 # Minimum level of the lines written to stderr and the log file:
@@ -22,12 +22,9 @@
 level = "INFO"
 
 [paths]
-# Folder for state, logs and caches. Relative paths start at the project
-# root. Logs go to <work_dir>/logs, the SQLite database to
-# <work_dir>/evint.sqlite3.
-work_dir = ".evint"
-# Folder with your own prompt templates. A file with the same name as a
-# built-in template replaces it. Unset: built-in templates only.
+# Folder with your own prompt templates, relative to the project root.
+# A file with the same name as a built-in template replaces it.
+# Unset: built-in templates only.
 # prompts_dir = "prompts"
 
 

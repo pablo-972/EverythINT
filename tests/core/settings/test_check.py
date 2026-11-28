@@ -1,11 +1,11 @@
 from typing import Any
 
-from core.config.check import ToolState, check_tools
-from core.config.sources import load_settings
+from core.settings.check import ToolState, check_tools
+from core.settings.sources import load_settings
 
 
 def tool_states(**overrides: Any) -> dict[str, ToolState]:
-    settings = load_settings(env_file=None, overrides=overrides)
+    settings = load_settings(overrides)
     return {status.name: status.state for status in check_tools(settings)}
 
 
@@ -29,7 +29,7 @@ def test_disabled_tool_is_reported_disabled() -> None:
 
 
 def test_missing_key_hint_names_the_environment_variable() -> None:
-    settings = load_settings(env_file=None)
+    settings = load_settings()
     hints = {status.name: status.hint for status in check_tools(settings)}
 
     assert hints["hibp"] == "set EVINT_TOOLS__HIBP__API_KEY"
