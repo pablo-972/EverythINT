@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+*.egg-info/
+
+# Tool caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# EverythINT: work folder, user config, secrets
+/.evint/
+/evint.toml
+.env
+
+# Instructions for coding agents, kept local
+/AGENTS.md

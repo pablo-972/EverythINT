@@ -1,0 +1,80 @@
+[project]
+name = "everythint"
+version = "0.1.0"
+description = "AI-driven all-source intelligence."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.14",
+    "pydantic-settings>=2.16",
+    "typer>=0.29",
+]
+
+[project.scripts]
+evint = "cli.app:run"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4",
+    "pytest>=9.2",
+    "ruff>=0.17",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["cli", "core"]
+
+
+[tool.ruff]
+line-length = 80
+target-version = "py312"
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes
+    "I",     # import sorting
+    "B",     # bugbear
+    "UP",    # pyupgrade
+    "N",     # pep8 naming
+    "SIM",   # simplify
+    "PTH",   # pathlib instead of os.path
+    "S",     # bandit (security)
+    "ASYNC", # async pitfalls
+    "RUF",   # ruff-specific
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["cli", "core"]
+lines-after-imports = 2
+
+[tool.ruff.format]
+quote-style = "double"
+
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["main.py", "cli", "core", "tests"]
+# No cache in the project.
+cache_dir = "/dev/null"
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# No cache in the project.
+addopts = "-ra --strict-markers -p no:cacheprovider"

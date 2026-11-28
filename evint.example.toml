@@ -1,0 +1,159 @@
+# EverythINT configuration.
+#
+# Copy this file to evint.toml (ignored by git) and change what you need.
+# Every option is optional: the values below are the defaults.
+#
+# Precedence, highest first:
+#   1. CLI flags            evint scan --max-depth 3 ...
+#   2. Environment          EVINT_AGENT__MAX_DEPTH=3
+#   3. .env file            same names as the environment
+#   4. This file            evint.toml, or --config / EVINT_CONFIG
+#   5. Built-in defaults
+#
+# Every option maps to an environment variable: EVINT_ + the section path
+# and the key, joined by "__", upper case. [tools.shodan] api_key becomes
+# EVINT_TOOLS__SHODAN__API_KEY.
+#
+# Secrets (API keys, passwords) go in the environment or in .env, never here.
+
+[log]
+# Minimum level of the lines written to stderr and the log file:
+# DEBUG, INFO, WARNING or ERROR.
+level = "INFO"
+
+[paths]
+# Folder for state, logs and caches. Relative paths start at the project
+# root. Logs go to <work_dir>/logs, the SQLite database to
+# <work_dir>/evint.sqlite3.
+work_dir = ".evint"
+# Folder with your own prompt templates. A file with the same name as a
+# built-in template replaces it. Unset: built-in templates only.
+# prompts_dir = "prompts"
+
+
+# OpenAI-compatible model providers, by name: Ollama, vLLM, Hugging Face
+# TGI or a hosted API. Defining [providers.*] here replaces the default
+# list, so keep ollama if you still use it.
+[providers.ollama]
+# Base URL of the API, including /v1. In Docker this is set to
+# http://ollama:11434/v1 by docker-compose.
+base_url = "http://localhost:11434/v1"
+# Timeout of one request (seconds).
+timeout_seconds = 120.0
+# Retries after a network error or a 5xx answer.
+max_retries = 2
+# API key, if the provider needs one: EVINT_PROVIDERS__OLLAMA__API_KEY.
+
+# A hosted provider, for example:
+# [providers.openai]
+# base_url = "https://api.openai.com/v1"
+# (key in EVINT_PROVIDERS__OPENAI__API_KEY)
+
+
+# Model of each agent role. Each role has:
+#   provider     name of a provider above
+#   model        model name as the provider knows it
+#   temperature  0 to 2; 0 keeps structured output stable
+#   max_tokens   upper bound of generated tokens (unset: provider default)
+
+[models.intake]
+# Turns the user prompt into seed entities, objective and scope.
+provider = "ollama"
+model = "qwen3:4b"
+temperature = 0.0
+
+[models.selector]
+# Chooses the tools to run on an entity.
+provider = "ollama"
+model = "qwen3:4b"
+temperature = 0.0
+
+[models.params]
+# Fills the JSON parameters of a chosen tool.
+provider = "ollama"
+model = "qwen3:4b"
+temperature = 0.0
+
+[models.extractor]
+# Extracts entities and relations from unstructured results.
+provider = "ollama"
+model = "qwen3:4b"
+temperature = 0.0
+
+[models.report]
+# Writes the final report from graph data.
+provider = "ollama"
+model = "qwen3:8b"
+temperature = 0.0
+
+
+[agent]
+# Hops away from the seed entities the agent may explore.
+max_depth = 2
+# Frontier entities scored below this relevance (0 to 1) are not explored.
+relevance_threshold = 0.3
+# Tools that may run at the same time.
+tool_concurrency = 4
+# Retries when the model produces invalid tool parameters.
+param_retries = 2
+
+[budget]
+# The investigation stops when any of these is reached.
+# Tool runs per investigation.
+max_tool_calls = 200
+# Model requests per investigation.
+max_model_calls = 500
+# Wall-clock time per investigation (seconds).
+max_duration_seconds = 1800.0
+# Credits of paid APIs, such as Shodan query credits. Unset: no cap.
+# max_api_credits = 100
+
+
+# Data collection tools. Each one has:
+#   enabled          whether the agent may use it
+#   timeout_seconds  timeout of one run
+# Tools that need an API key are disabled until the key is set.
+# `evint config check` lists the tools that are usable.
+
+[tools.dns]
+# DNS records of a domain.
+enabled = true
+timeout_seconds = 30.0
+
+[tools.whois]
+# WHOIS / RDAP registration data.
+enabled = true
+timeout_seconds = 30.0
+
+[tools.hibp]
+# Have I Been Pwned: breach exposure of an email or domain.
+# Key: EVINT_TOOLS__HIBP__API_KEY.
+enabled = true
+timeout_seconds = 30.0
+
+[tools.shodan]
+# Shodan: exposed services of an IP or domain.
+# Key: EVINT_TOOLS__SHODAN__API_KEY.
+enabled = true
+timeout_seconds = 30.0
+
+
+[network]
+# User-Agent header of HTTP requests made by tools.
+user_agent = "EverythINT/0.1"
+# Default timeout of HTTP requests made by tools (seconds).
+timeout_seconds = 30.0
+
+[network.tor]
+# Route tool traffic through Tor.
+enabled = false
+# SOCKS proxy of the Tor client.
+proxy_url = "socks5://127.0.0.1:9050"
+
+
+[neo4j]
+# Bolt URI of the Neo4j server. In Docker: bolt://neo4j:7687.
+uri = "bolt://localhost:7687"
+user = "neo4j"
+database = "neo4j"
+# Password: EVINT_NEO4J__PASSWORD.
