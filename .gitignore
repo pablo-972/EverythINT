@@ -13,7 +13,8 @@ build/
 
 # EverythINT: work folder, user config, secrets
 /.evint/
-/evint.toml
+/config/user/*
+!/config/user/*.example.toml
 .env
 
 # Instructions for coding agents, kept local

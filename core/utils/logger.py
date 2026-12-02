@@ -1,8 +1,7 @@
 import logging
 from pathlib import Path
 
-from config.paths import LOG_FILENAME
-from config.settings import LOG_FORMAT, LOGGER_NAME
+from config.project import LOG_FILENAME, LOG_FORMAT, LOGGER_NAME
 
 
 def setup_logging(*, level: str, log_dir: Path | None = None) -> None:

@@ -13,12 +13,11 @@ services:
       - path: ../.env
         required: false
     environment:
-      EVINT_PROVIDERS__OLLAMA__BASE_URL: http://ollama:11434/v1
+      EVINT_PROVIDERS__OLLAMA_CHAT__API_BASE: http://ollama:11434
       EVINT_NEO4J__URI: bolt://neo4j:7687
     volumes:
       - evint-data:/app/.evint
-      # To use your evint.toml, create it first, then uncomment:
-      # - ../evint.toml:/app/evint.toml:ro
+      - ../config/user:/app/config/user:ro
     depends_on:
       neo4j:
         condition: service_healthy

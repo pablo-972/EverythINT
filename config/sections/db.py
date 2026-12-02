@@ -1,11 +1,12 @@
 from pydantic import SecretStr
 
-from config.db import (
-    DEFAULT_NEO4J_DATABASE,
-    DEFAULT_NEO4J_URI,
-    DEFAULT_NEO4J_USER,
-)
-from core.settings.base import SettingsSection
+from config.sections.base import SettingsSection
+
+
+# [neo4j]
+DEFAULT_NEO4J_URI = "bolt://localhost:7687"
+DEFAULT_NEO4J_USER = "neo4j"
+DEFAULT_NEO4J_DATABASE = "neo4j"
 
 
 class Neo4jSettings(SettingsSection):

@@ -16,7 +16,7 @@ def test_config_show_masks_secrets(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    write_config("[agent]\nmax_depth = 4\n")
+    write_config("[investigation]\nmax_depth = 4\n")
     monkeypatch.setenv("EVINT_TOOLS__SHODAN__API_KEY", "very-secret")
 
     run("config", "show")
@@ -24,7 +24,7 @@ def test_config_show_masks_secrets(
     output = capsys.readouterr()
     assert "very-secret" not in output.out + output.err
     shown = json.loads(output.out)
-    assert shown["agent"]["max_depth"] == 4
+    assert shown["investigation"]["max_depth"] == 4
     assert shown["tools"]["shodan"]["api_key"] == "**********"
 
 

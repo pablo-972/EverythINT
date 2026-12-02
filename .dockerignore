@@ -2,7 +2,7 @@
 .venv
 .evint
 .env
-evint.toml
+config/user
 **/__pycache__
 .mypy_cache
 .ruff_cache

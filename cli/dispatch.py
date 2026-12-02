@@ -3,6 +3,7 @@ from collections.abc import Callable
 
 from cli.commands.config import check_config, show_config
 from cli.commands.scan import scan
+from cli.commands.tool import tool
 
 
 CommandHandler = Callable[[argparse.Namespace], None]
@@ -11,6 +12,7 @@ COMMANDS: dict[str, CommandHandler] = {
     "config show": show_config,
     "config check": check_config,
     "scan": scan,
+    "tool": tool,
 }
 
 

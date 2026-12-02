@@ -1,12 +1,10 @@
-import tomllib
 from typing import Any, get_args
 
 from pydantic import BaseModel, ValidationError
 from pydantic_core import ErrorDetails
 
-from config.paths import CONFIG_PATH
+from config.settings import Settings
 from core.exceptions import ConfigError
-from core.settings.schema.root import Settings
 
 
 SettingsValues = dict[str, Any]
@@ -14,11 +12,9 @@ SettingsValues = dict[str, Any]
 
 def load_settings(overrides: SettingsValues | None = None) -> Settings:
     """Build the settings. Precedence, highest first: overrides (CLI flags),
-    environment variables, .env, evint.toml, defaults."""
+    environment variables, .env, the TOML files, defaults."""
     try:
         return Settings(**(overrides or {}))
-    except tomllib.TOMLDecodeError as exc:
-        raise ConfigError(f"invalid TOML file: {CONFIG_PATH}: {exc}") from exc
     except ValidationError as exc:
         raise ConfigError(format_validation_error(exc)) from exc
 

@@ -2,7 +2,7 @@ import sys
 
 from cli.dispatch import run_command
 from cli.parser import build_parser
-from config.settings import EXIT_INTERRUPTED
+from config.project import EXIT_INTERRUPTED
 from core.exceptions import EverythINTError
 
 

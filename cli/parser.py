@@ -1,6 +1,7 @@
 import argparse
 
 from cli.commands.scan import add_scan_arguments
+from cli.commands.tool import add_tool_arguments
 from cli.options import add_common_arguments
 
 
@@ -41,9 +42,11 @@ def _add_commands(parser: argparse.ArgumentParser) -> None:
 
     config = subparsers.add_parser("config", help="Inspect the effective configuration")
     scan = subparsers.add_parser("scan", help="Run an investigation from a seed entity")
+    tool = subparsers.add_parser("tool", help="Run one tool, without any model")
 
     _add_config_commands(config)
     add_scan_arguments(scan)
+    add_tool_arguments(tool)
 
 
 def _add_config_commands(parser: argparse.ArgumentParser) -> None:

@@ -1,0 +1,31 @@
+# General configuration of EverythINT. The rest has its own file:
+#   tools.example.toml   data collection tools, network and Tor
+#   ai.example.toml      model, providers and limits of an investigation
+#
+# Copy this file to evint.toml (ignored by git) and change what you need.
+# Every option is optional: the values below are the defaults.
+#
+# Precedence, highest first:
+#   1. CLI flags            python main.py --log-level DEBUG ...
+#   2. Environment          EVINT_LOG__LEVEL=DEBUG
+#   3. .env file            same names as the environment
+#   4. These files          evint.toml, tools.toml and ai.toml
+#   5. Built-in defaults
+#
+# Every option maps to an environment variable: EVINT_ + the section path
+# and the key, joined by "__", upper case. [tools.shodan] api_key becomes
+# EVINT_TOOLS__SHODAN__API_KEY.
+#
+# Secrets (API keys, passwords) go in .env or the environment, never here.
+
+[log]
+# Minimum level of the lines written to stderr and the log file:
+# DEBUG, INFO, WARNING or ERROR.
+level = "INFO"
+
+[neo4j]
+# Bolt URI of the Neo4j server. In Docker: bolt://neo4j:7687.
+uri = "bolt://localhost:7687"
+user = "neo4j"
+database = "neo4j"
+# Password: EVINT_NEO4J__PASSWORD.

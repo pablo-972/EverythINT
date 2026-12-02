@@ -1,8 +1,8 @@
 import argparse
 
-from config.paths import CONFIG_PATH
-from core.settings.schema.root import Settings
-from core.settings.sources import SettingsValues, load_settings
+from config.load import SettingsValues, load_settings
+from config.project import CONFIG_PATHS
+from config.settings import Settings
 
 
 def add_common_arguments(parser: argparse.ArgumentParser) -> None:
@@ -25,9 +25,7 @@ def load_settings_from_args(
     return load_settings(values)
 
 
-def describe_config_file() -> str:
-    """The config file in use, for the user."""
-    if not CONFIG_PATH.is_file():
-        return "none, defaults and environment only"
-
-    return str(CONFIG_PATH)
+def describe_config_files() -> str:
+    """The config files in use, for the user."""
+    files = [path.name for path in CONFIG_PATHS if path.is_file()]
+    return ", ".join(files) or "none, defaults and environment only"

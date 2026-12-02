@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from config.settings import ENV_PREFIX
-from core.settings.schema.root import Settings
+from config.project import ENV_PREFIX
+from config.settings import Settings
 
 
 ConfigWriter = Callable[[str], Path]
@@ -16,7 +16,7 @@ def isolated_config(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[None]:
-    """Keep the developer's EVINT_* variables, .env and evint.toml out of
+    """Keep the developer's EVINT_* variables, .env and config files out of
     the tests."""
     for name in list(os.environ):
         if name.startswith(ENV_PREFIX):

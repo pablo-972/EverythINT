@@ -2,15 +2,15 @@ import argparse
 import json
 import sys
 
-from cli.options import describe_config_file, load_settings_from_args
-from core.settings.check import ToolState, ToolStatus, check_tools
+from cli.options import describe_config_files, load_settings_from_args
+from core.tools.check import ToolState, ToolStatus, check_tools
 
 
 def show_config(args: argparse.Namespace) -> None:
     """`evint config show`: the effective config as JSON, secrets masked."""
     settings = load_settings_from_args(args)
 
-    print(f"config file: {describe_config_file()}", file=sys.stderr)
+    print(f"config files: {describe_config_files()}", file=sys.stderr)
     print(json.dumps(settings.model_dump(mode="json"), indent=2))
 
 
@@ -19,7 +19,7 @@ def check_config(args: argparse.Namespace) -> None:
     settings = load_settings_from_args(args)
     statuses = check_tools(settings)
 
-    print(f"configuration is valid ({describe_config_file()})")
+    print(f"configuration is valid ({describe_config_files()})")
     print()
     print("tools:")
     _print_tool_statuses(statuses)

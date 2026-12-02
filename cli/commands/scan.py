@@ -2,8 +2,8 @@ import argparse
 import sys
 
 from cli.options import load_settings_from_args
-from config.paths import LOG_PATH
-from core.settings.sources import SettingsValues
+from config.load import SettingsValues
+from config.project import LOG_PATH
 from core.utils.logger import get_logger, setup_logging
 
 
@@ -29,7 +29,7 @@ def add_scan_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--max-depth",
         type=int,
-        help="Override agent.max_depth",
+        help="Override investigation.max_depth",
     )
     parser.add_argument(
         "--max-tool-calls",
@@ -60,7 +60,7 @@ def scan(args: argparse.Namespace) -> None:
 def _build_scan_overrides(args: argparse.Namespace) -> SettingsValues:
     overrides: SettingsValues = {}
     if args.max_depth is not None:
-        overrides["agent"] = {"max_depth": args.max_depth}
+        overrides["investigation"] = {"max_depth": args.max_depth}
     if args.max_tool_calls is not None:
         overrides["budget"] = {"max_tool_calls": args.max_tool_calls}
     if args.tor is not None:

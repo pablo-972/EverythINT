@@ -1,9 +1,9 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
-from config.settings import ENV_NESTED_DELIMITER, ENV_PREFIX
-from core.settings.schema.root import Settings
-from core.settings.schema.tools import ApiKeyToolSettings, ToolSettings
+from config.project import ENV_NESTED_DELIMITER, ENV_PREFIX
+from config.sections.tools import ApiKeyToolSettings, ToolSettings
+from config.settings import Settings
 
 
 class ToolState(StrEnum):
@@ -22,12 +22,13 @@ class ToolStatus:
 def check_tools(settings: Settings) -> list[ToolStatus]:
     """Report which tools the agent can use with these settings."""
     return [
-        _check_tool(name, tool)
+        check_tool(name, tool)
         for name, tool in settings.tools.by_name().items()
     ]
 
 
-def _check_tool(name: str, tool: ToolSettings) -> ToolStatus:
+def check_tool(name: str, tool: ToolSettings) -> ToolStatus:
+    """Report whether one tool can be used, and what it lacks."""
     if not tool.enabled:
         return ToolStatus(name=name, state=ToolState.DISABLED)
 

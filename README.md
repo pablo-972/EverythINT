@@ -5,15 +5,25 @@ exposure in one tool. Small and large language models act as agents that
 pick tools, fill their parameters, extract entities and write the report.
 The orchestrator runs everything; models never get shell access.
 
-Status: phase 1, milestone 1 (skeleton). `scan` is not functional yet.
+Status: phase 1. Single tools work (`tool`); `scan` is not functional yet.
 
 ## Setup
 
 ```bash
 uv sync
-cp evint.example.toml evint.toml
 cp .env.example .env
 ```
+
+EvINT works without any config file. To change something, copy its example
+in `config/user/` and edit the copy, which git ignores:
+
+| Example | Copy | Holds |
+| --- | --- | --- |
+| `evint.example.toml` | `evint.toml` | General options: log, database |
+| `tools.example.toml` | `tools.toml` | Tools, network and Tor |
+| `ai.example.toml` | `ai.toml` | Model, providers, investigation limits |
+
+Secrets (API keys, passwords) go in `.env`.
 
 ## Usage
 
@@ -22,6 +32,10 @@ installed:
 
 ```bash
 uv run main.py config check
+```
+
+```bash
+uv run main.py tool crtsh example.com
 ```
 
 ```bash
