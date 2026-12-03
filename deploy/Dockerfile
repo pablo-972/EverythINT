@@ -9,12 +9,9 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 WORKDIR /app
 
-# Dependencies only: EvINT is not installed, it runs from /app.
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev
 
-# Paths resolve from /app, so the work folder is /app/.evint (mounted as a
-# volume).
 COPY main.py ./
 COPY cli ./cli
 COPY config ./config

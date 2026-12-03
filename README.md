@@ -5,7 +5,9 @@ exposure in one tool. Small and large language models act as agents that
 pick tools, fill their parameters, extract entities and write the report.
 The orchestrator runs everything; models never get shell access.
 
-Status: phase 1. Single tools work (`tool`); `scan` is not functional yet.
+Status: starting. There is the configuration and `ask()`
+(`core/ai/ask.py`), which asks a model and returns a validated object.
+Agents and tools are still to be built.
 
 ## Setup
 
@@ -20,8 +22,7 @@ in `config/user/` and edit the copy, which git ignores:
 | Example | Copy | Holds |
 | --- | --- | --- |
 | `evint.example.toml` | `evint.toml` | General options: log, database |
-| `tools.example.toml` | `tools.toml` | Tools, network and Tor |
-| `ai.example.toml` | `ai.toml` | Model, providers, investigation limits |
+| `ai.example.toml` | `ai.toml` | Model providers |
 
 Secrets (API keys, passwords) go in `.env`.
 
@@ -32,14 +33,6 @@ installed:
 
 ```bash
 uv run main.py config check
-```
-
-```bash
-uv run main.py tool crtsh example.com
-```
-
-```bash
-uv run main.py scan example.com --purpose "..." --legal-basis "..."
 ```
 
 ## Docker
@@ -61,5 +54,4 @@ export PYTHONPYCACHEPREFIX="${TMPDIR:-/tmp}/pycache"
 uv run ruff check --no-cache .
 uv run ruff format --no-cache --check .
 uv run mypy
-uv run pytest
 ```

@@ -1,11 +1,10 @@
 import logging
 from pathlib import Path
 
-from config.project import LOG_FILENAME, LOG_FORMAT, LOGGER_NAME
+from config.sections.log import LOG_FILENAME, LOG_FORMAT, LOGGER_NAME
 
 
 def setup_logging(*, level: str, log_dir: Path | None = None) -> None:
-    """Send project logs to stderr and, if given, to a file in log_dir."""
     logger = logging.getLogger(LOGGER_NAME)
     logger.setLevel(level)
     logger.handlers.clear()
@@ -25,7 +24,6 @@ def setup_logging(*, level: str, log_dir: Path | None = None) -> None:
 
 
 def get_logger(name: str) -> logging.Logger:
-    """Logger under the project root logger, e.g. get_logger(__name__)."""
     if name == LOGGER_NAME or name.startswith(f"{LOGGER_NAME}."):
         return logging.getLogger(name)
 

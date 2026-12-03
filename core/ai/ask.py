@@ -6,8 +6,11 @@ import litellm
 from litellm.exceptions import LITELLM_EXCEPTION_TYPES
 from pydantic import BaseModel, ValidationError
 
-from config.project import RETRY_INSTRUCTION
-from config.sections.ai import ModelSettings, ProviderSettings
+from config.sections.ai import (
+    RETRY_INSTRUCTION,
+    ModelSettings,
+    ProviderSettings,
+)
 from core.exceptions import ModelError
 
 
@@ -15,14 +18,12 @@ Message = dict[str, str]
 
 LITELLM_ERRORS: tuple[type[Exception], ...] = tuple(LITELLM_EXCEPTION_TYPES)
 
-# LiteLLM prints help links on errors; ModelError already reports them.
+# Otherwise LiteLLM prints help links on errors.
 litellm.suppress_debug_info = True
 
 
 @dataclass(frozen=True)
 class Answer[T: BaseModel]:
-    """A validated answer, and what all its attempts used."""
-
     value: T
     attempts: int
     prompt_tokens: int
@@ -37,10 +38,8 @@ async def ask[T: BaseModel](
     model: ModelSettings,
     provider: ProviderSettings,
 ) -> Answer[T]:
-    """Ask a model for an answer that follows the JSON schema of output_type.
-
-    After an invalid answer the model gets the errors and tries again, up to
-    model.retries times. Raises ModelError if it never gets it right."""
+    """Ask a model for an output_type. After an invalid answer, it gets the
+    errors and tries again."""
     request = _build_request(output_type, model=model, provider=provider)
     conversation = list(messages)
     prompt_tokens = 0
@@ -78,10 +77,9 @@ def _build_request(
     model: ModelSettings,
     provider: ProviderSettings,
 ) -> dict[str, Any]:
-    """Everything LiteLLM needs except the messages."""
     api_key = provider.api_key
     return {
-        **provider.options,
+        **model.options,
         "model": model.name,
         "temperature": model.temperature,
         "seed": model.seed,
@@ -110,10 +108,10 @@ async def _send(request: dict[str, Any], messages: list[Message]) -> Any:
 def _get_content(response: Any, *, model: ModelSettings) -> str:
     choice = response.choices[0]
     if choice.finish_reason == "length":
-        # Another attempt would be cut at the same point.
+        # Trying again would cut it at the same point.
         raise ModelError(
             f"answer from {model.name} cut at {model.max_tokens} tokens: "
-            "raise model.max_tokens",
+            "raise its max_tokens",
         )
 
     return choice.message.content or ""

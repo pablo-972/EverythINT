@@ -2,8 +2,10 @@ import sys
 
 from cli.dispatch import run_command
 from cli.parser import build_parser
-from config.project import EXIT_INTERRUPTED
 from core.exceptions import EverythINTError
+
+
+EXIT_INTERRUPTED = 130
 
 
 def main() -> None:

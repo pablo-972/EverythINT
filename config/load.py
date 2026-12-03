@@ -11,8 +11,6 @@ SettingsValues = dict[str, Any]
 
 
 def load_settings(overrides: SettingsValues | None = None) -> Settings:
-    """Build the settings. Precedence, highest first: overrides (CLI flags),
-    environment variables, .env, the TOML files, defaults."""
     try:
         return Settings(**(overrides or {}))
     except ValidationError as exc:
@@ -47,7 +45,7 @@ def _allowed_keys(
             field = current.model_fields.get(str(part))
             current = field.annotation if field else None
         else:
-            # A dict of models: this part is a key, step into the value type.
+            # A dict of models: step into the type of its values.
             args = get_args(current)
             current = args[-1] if args else None
 

@@ -1,58 +1,7 @@
-# AI configuration: default model, providers and limits of an investigation.
-#
-# Copy this file to ai.toml (ignored by git) and change what you need.
-# Every option is optional: the values below are the defaults. Precedence
-# and environment variables work as explained in evint.example.toml.
+# Copy to ai.toml and change what you need. These are the defaults.
 
-[model]
-# LiteLLM name of the model, "<provider>/<model>". For example:
-# "ollama_chat/qwen2.5:3b", "openai/<model>", "huggingface/<org>/<model>".
-# https://docs.litellm.ai/docs/providers
-name = "ollama_chat/qwen2.5:3b"
-# Sampling temperature, 0 to 2. 0 keeps the answers stable.
-temperature = 0.0
-# Makes runs repeatable, where the provider supports it.
-seed = 42
-# Upper bound of generated tokens per answer.
-max_tokens = 1024
-# New attempts after an answer that does not follow the JSON schema.
-retries = 2
-
-
-# Connection to each provider. The section is named after the first part of
-# the model name: "ollama_chat/qwen2.5:3b" uses [providers.ollama_chat].
+# One section per provider, named like the first part of the model name.
 # API keys go in .env: EVINT_PROVIDERS__<PROVIDER>__API_KEY.
-
 [providers.ollama_chat]
-# Base URL. Unset, for other providers: the one LiteLLM knows. In Docker,
-# docker-compose sets it to http://ollama:11434.
 api_base = "http://localhost:11434"
-# Timeout of one request (seconds).
 timeout_seconds = 120.0
-
-[providers.ollama_chat.options]
-# Parameters only this provider understands, sent as they are.
-# Context window in tokens. Ollama silently cuts what does not fit.
-num_ctx = 8192
-# Thinking can use up max_tokens and leave the answer empty.
-think = false
-
-
-[investigation]
-# Hops away from the seed entities that may be explored.
-max_depth = 2
-# Frontier entities scored below this relevance (0 to 1) are not explored.
-relevance_threshold = 0.3
-# Tools that may run at the same time.
-tool_concurrency = 4
-
-[budget]
-# The investigation stops when any of these is reached.
-# Tool runs per investigation.
-max_tool_calls = 200
-# Model requests per investigation.
-max_model_calls = 500
-# Wall-clock time per investigation (seconds).
-max_duration_seconds = 1800.0
-# Credits of paid APIs, such as Shodan query credits. Unset: no cap.
-# max_api_credits = 100
