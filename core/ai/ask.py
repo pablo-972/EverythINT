@@ -6,17 +6,19 @@ import litellm
 from litellm.exceptions import LITELLM_EXCEPTION_TYPES
 from pydantic import BaseModel, ValidationError
 
-from config.sections.ai import (
-    RETRY_INSTRUCTION,
-    ModelSettings,
-    ProviderSettings,
-)
+from config.sections.ai import ModelSettings, ProviderSettings
 from core.exceptions import ModelError
 
 
+# One turn of the chat: {"role": "user", "content": "..."}.
 Message = dict[str, str]
 
 LITELLM_ERRORS: tuple[type[Exception], ...] = tuple(LITELLM_EXCEPTION_TYPES)
+
+RETRY_INSTRUCTION = (
+    "Your answer is not valid:\n{errors}\n"
+    "Answer again, following the JSON schema."
+)
 
 # Otherwise LiteLLM prints help links on errors.
 litellm.suppress_debug_info = True

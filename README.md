@@ -6,8 +6,8 @@ pick tools, fill their parameters, extract entities and write the report.
 The orchestrator runs everything; models never get shell access.
 
 Status: starting. There is the configuration and `ask()`
-(`core/ai/ask.py`), which asks a model and returns a validated object.
-Agents and tools are still to be built.
+(`core/ai/ask.py`), which asks a model and returns a validated object, two
+tools (crt.sh and DNS) and one agent (`domains`) that uses them.
 
 ## Setup
 
@@ -22,7 +22,7 @@ in `config/user/` and edit the copy, which git ignores:
 | Example | Copy | Holds |
 | --- | --- | --- |
 | `evint.example.toml` | `evint.toml` | General options: log, database |
-| `ai.example.toml` | `ai.toml` | Model providers |
+| `ai.example.toml` | `ai.toml` | Model providers, and the model of each agent |
 
 Secrets (API keys, passwords) go in `.env`.
 
@@ -33,6 +33,13 @@ installed:
 
 ```bash
 uv run main.py config check
+```
+
+The `domains` agent chooses its tools, fills their parameters and looks at the
+results, until it can answer the request. By default it needs `ollama pull qwen2.5:3b`:
+
+```bash
+uv run main.py agent domains example.com "which are test servers"
 ```
 
 ## Docker

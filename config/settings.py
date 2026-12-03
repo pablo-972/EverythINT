@@ -12,7 +12,11 @@ from pydantic_settings import (
     TomlConfigSettingsSource,
 )
 
-from config.sections.ai import DEFAULT_PROVIDERS, ProviderSettings
+from config.sections.ai import (
+    DEFAULT_PROVIDERS,
+    AgentsSettings,
+    ProviderSettings,
+)
 from config.sections.db import Neo4jSettings
 from config.sections.log import LogSettings
 from config.sections.path import CONFIG_PATHS, ENV_FILE_PATH
@@ -34,12 +38,12 @@ class Settings(BaseSettings):
         dotenv_filtering="match_prefix",
         extra="forbid",
         frozen=True,
-        nested_model_default_partial_update=True,
         use_attribute_docstrings=True,
     )
 
     log: LogSettings = LogSettings()
     providers: dict[str, ProviderSettings] = Field(default_factory=dict)
+    agents: AgentsSettings = AgentsSettings()
     neo4j: Neo4jSettings = Neo4jSettings()
 
     @classmethod

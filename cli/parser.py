@@ -1,5 +1,6 @@
 import argparse
 
+from cli.commands.agent import add_agent_arguments
 from cli.options import add_common_arguments
 
 
@@ -39,8 +40,10 @@ def _add_commands(parser: argparse.ArgumentParser) -> None:
     )
 
     config = subparsers.add_parser("config", help="Inspect the effective configuration")
+    agent = subparsers.add_parser("agent", help="Run one agent")
 
     _add_config_commands(config)
+    add_agent_arguments(agent)
 
 
 def _add_config_commands(parser: argparse.ArgumentParser) -> None:

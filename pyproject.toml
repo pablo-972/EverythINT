@@ -5,6 +5,7 @@ description = "AI-driven all-source intelligence."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "httpx>=0.28",
     "litellm>=1.111",
     "pydantic>=2.14",
     "pydantic-settings>=2.16",

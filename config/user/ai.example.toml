@@ -5,3 +5,19 @@
 [providers.ollama_chat]
 api_base = "http://localhost:11434"
 timeout_seconds = 120.0
+
+
+# Each agent has its own model. If you change one, write it whole.
+[agents.domains.model]
+# "<provider>/<model>": https://docs.litellm.ai/docs/providers
+name = "ollama_chat/qwen2.5:3b"
+# 0 to 2. 0 keeps the answers stable.
+temperature = 0.0
+seed = 42
+# Per answer.
+max_tokens = 1024
+# New tries after an invalid answer.
+retries = 2
+# Sent to the provider as they are. Ollama silently cuts what does not fit in
+# num_ctx, and thinking can use all max_tokens.
+options = { num_ctx = 8192, think = false }
