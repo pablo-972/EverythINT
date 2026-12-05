@@ -1,28 +1,18 @@
 import argparse
 
-from config.load import SettingsValues, load_settings
-from config.sections.path import CONFIG_PATHS
-from config.settings import Settings
+
+LOG_LEVELS = (
+    "DEBUG", 
+    "INFO", 
+    "WARNING", 
+    "ERROR",
+)
 
 
-def add_common_arguments(parser: argparse.ArgumentParser) -> None:
+def add_log_level_argument(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--log-level",
-        help="DEBUG, INFO, WARNING or ERROR (default: from the config)",
+        type=str.upper,
+        choices=LOG_LEVELS,
+        help="Overrides log.level of evint.toml",
     )
-
-
-def load_settings_from_args(
-    args: argparse.Namespace,
-    overrides: SettingsValues | None = None,
-) -> Settings:
-    values = dict(overrides or {})
-    if args.log_level is not None:
-        values["log"] = {"level": args.log_level.upper()}
-
-    return load_settings(values)
-
-
-def describe_config_files() -> str:
-    files = [path.name for path in CONFIG_PATHS if path.is_file()]
-    return ", ".join(files) or "none, defaults and environment only"

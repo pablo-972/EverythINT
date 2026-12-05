@@ -1,14 +1,13 @@
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
 from config.sections.ai import ModelSettings, ProviderSettings
 from core.ai.ask import ask
 from core.exceptions import AgentError
-from core.tools.tool import Tool, ToolParams, ToolResult
+from core.tools.tool import Params, Tool, ToolResult
 from core.utils.logger import get_logger
 
 
@@ -60,7 +59,7 @@ Look at the results. Answer in JSON:
 @dataclass(frozen=True)
 class Agent:
     name: str
-    tools: tuple[Tool[Any], ...]
+    tools: tuple[Tool, ...]
     clean_target: Callable[[str], str]
     """Raises ValueError if it cannot investigate that."""
 
@@ -80,7 +79,7 @@ class AgentResult(BaseModel):
     observation: Observation
 
 
-async def run_agent(
+async def run(
     agent: Agent,
     target: str,
     request: str,
@@ -122,16 +121,17 @@ async def run_agent(
         tool = tools[choice.tool]
         logger.info("%s chooses %s: %s", agent.name, tool.name, choice.reason)
 
-        params = await ask_model(
+        filled = await ask_model(
             FILL_PARAMS.format(
                 tool=tool.name,
-                description=tool.texts.description,
+                description=tool.description,
                 reason=choice.reason,
                 params=_list_params(tool),
                 target=target,
             ),
             tool.params,
         )
+        params = filled.model_dump()
         if any(_is_same(step, tool, params) for step in steps):
             logger.warning("%s was already run with that, stopping", tool.name)
             break
@@ -160,39 +160,42 @@ def _build_choice_type(names: list[str]) -> type[ToolChoice]:
 
 
 async def _run_tool(
-    tool: Tool[Any],
-    params: ToolParams,
+    tool: Tool,
+    params: Params,
     target: str,
 ) -> ToolResult:
-    logger.info("running %s %s", tool.name, params.model_dump_json())
+    logger.info("running %s %s", tool.name, json.dumps(params))
 
-    if not params.is_inside(target):
+    if not tool.is_inside(params, target):
         logger.warning("not run: it goes outside of %s", target)
         return ToolResult(
             tool=tool.name,
-            params=params.model_dump(),
+            params=params,
             error=f"not run, it goes outside of {target}",
         )
 
     return await tool.run(params)
 
 
-def _is_same(step: ToolResult, tool: Tool[Any], params: ToolParams) -> bool:
-    return step.tool == tool.name and step.params == params.model_dump()
+def _is_same(step: ToolResult, tool: Tool, params: Params) -> bool:
+    return step.tool == tool.name and step.params == params
 
 
 def _list_tools(agent: Agent) -> str:
     return "\n".join(
-        f"- {tool.name}: {tool.texts.description}" for tool in agent.tools
+        f"- {tool.name}: {tool.description}" for tool in agent.tools
     )
 
 
-def _list_params(tool: Tool[Any]) -> str:
+def _list_params(tool: Tool) -> str:
     properties = tool.params.model_json_schema()["properties"]
-    return "\n".join(
-        f"- {name}: {tool.texts.params[name]}\n  {json.dumps(schema)}"
-        for name, schema in properties.items()
-    )
+    lines = []
+    for name, schema in properties.items():
+        schema.pop("title", None)
+        lines.append(f"- {name}: {tool.param_descriptions[name]}")
+        lines.append(f"  {json.dumps(schema)}")
+
+    return "\n".join(lines)
 
 
 def _describe(step: ToolResult) -> str:

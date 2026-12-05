@@ -1,11 +1,11 @@
 # Copy to evint.toml and change what you need. These are the defaults.
 #
-# Highest precedence first: CLI flags, environment, .env, these files.
+# Highest precedence first: environment, .env, these files.
 # Environment: EVINT_<SECTION>__<KEY>, such as EVINT_LOG__LEVEL=DEBUG.
 # Passwords and API keys go in .env, never here.
 
 [log]
-# DEBUG, INFO, WARNING or ERROR.
+# DEBUG, INFO, WARNING or ERROR. --log-level overrides it for one run.
 level = "INFO"
 
 [neo4j]

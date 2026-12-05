@@ -3,22 +3,15 @@ import asyncio
 import httpx
 from pydantic import BaseModel, TypeAdapter
 
+from core.exceptions import ToolError
 from core.tools.domains.names import Domain, is_in_domain
-from core.tools.tool import Item, Tool, ToolParams, ToolResult
+from core.tools.tool import Item, tool
 
 
-NAME = "crtsh"
 URL = "https://crt.sh/"
 TIMEOUT_SECONDS = 60.0
 TRIES = 5
 WAIT_SECONDS = 5.0
-
-
-class CrtshParams(ToolParams):
-    domain: Domain
-
-    def is_inside(self, target: str) -> bool:
-        return is_in_domain(self.domain, target)
 
 
 class Certificate(BaseModel):
@@ -29,24 +22,22 @@ class Certificate(BaseModel):
 CERTIFICATES = TypeAdapter(list[Certificate])
 
 
-async def run(params: CrtshParams) -> ToolResult:
-    try:
-        certificates = await _download(params.domain)
-    except (httpx.HTTPError, ValueError) as exc:
-        return ToolResult(
-            tool=NAME,
-            params=params.model_dump(),
-            error=str(exc) or type(exc).__name__,
-        )
+@tool
+async def crtsh(domain: Domain) -> list[Item]:
+    """Finds the subdomains of a domain, such as www or mail. Slow.
 
-    return ToolResult(
-        tool=NAME,
-        params=params.model_dump(),
-        results=[
-            Item(name=params.domain, type="subdomain", value=name)
-            for name in _find_subdomains(certificates, params.domain)
-        ],
-    )
+    Args:
+        domain: The domain, such as example.com.
+    """
+    try:
+        certificates = await _download(domain)
+    except (httpx.HTTPError, ValueError) as exc:
+        raise ToolError(str(exc) or type(exc).__name__) from exc
+
+    return [
+        Item(name=domain, type="subdomain", value=name)
+        for name in _find_subdomains(certificates, domain)
+    ]
 
 
 async def _download(domain: str) -> list[Certificate]:
@@ -76,6 +67,3 @@ def _find_subdomains(certificates: list[Certificate], domain: str) -> list[str]:
                 names.add(name)
 
     return sorted(names)
-
-
-TOOL = Tool(name=NAME, params=CrtshParams, run=run)

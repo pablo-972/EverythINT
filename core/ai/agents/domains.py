@@ -1,10 +1,11 @@
 from core.ai.agent import Agent
-from core.tools.domains import crtsh, dns
+from core.tools.domains.crtsh import crtsh
+from core.tools.domains.dns import dns
 from core.tools.domains.names import clean_domain
 
 
 AGENT = Agent(
     name="domains",
-    tools=(crtsh.TOOL, dns.TOOL),
+    tools=(crtsh, dns),
     clean_target=clean_domain,
 )

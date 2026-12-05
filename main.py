@@ -1,6 +1,5 @@
 import sys
 
-from cli.dispatch import run_command
 from cli.parser import build_parser
 from core.exceptions import EverythINTError
 
@@ -13,7 +12,7 @@ def main() -> None:
     args = parser.parse_args()
 
     try:
-        run_command(args)
+        args.run(args)
     except EverythINTError as exc:
         sys.exit(f"error: {exc}")
     except KeyboardInterrupt:

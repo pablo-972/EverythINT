@@ -12,3 +12,7 @@ class ModelError(EverythINTError):
 
 class AgentError(EverythINTError):
     """An agent cannot do what it is asked."""
+
+
+class ToolError(EverythINTError):
+    """A tool got no answer from its service."""

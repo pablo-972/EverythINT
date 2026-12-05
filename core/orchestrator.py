@@ -1,0 +1,37 @@
+from typing import TYPE_CHECKING
+
+from config.load import load_settings
+from config.sections.ai import ProviderSettings
+from config.sections.path import LOG_PATH
+from core.exceptions import AgentError
+from core.utils.logger import setup_logging
+
+if TYPE_CHECKING:
+    from core.ai.agent import AgentResult
+    from core.ai.agents import domains
+    from core.ai import agent
+
+
+async def run_agent(
+    name: str,
+    target: str,
+    request: str,
+    log_level: str | None = None,
+) -> "AgentResult":
+    """Load the settings, set up the logs and run the agent with its model."""
+    settings = load_settings()
+    setup_logging(level=log_level or settings.log.level, log_dir=LOG_PATH)
+
+    agents = {item.name: item for item in (domains.AGENT,)}
+    if name not in agents:
+        raise AgentError(f"unknown agent: {name} (known: {', '.join(agents)})")
+
+    model = getattr(settings.agents, name).model
+    provider = settings.providers.get(model.provider, ProviderSettings())
+    return await agent.run(
+        agents[name],
+        target,
+        request,
+        model=model,
+        provider=provider,
+    )

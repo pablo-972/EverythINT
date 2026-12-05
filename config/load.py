@@ -7,12 +7,9 @@ from config.settings import Settings
 from core.exceptions import ConfigError
 
 
-SettingsValues = dict[str, Any]
-
-
-def load_settings(overrides: SettingsValues | None = None) -> Settings:
+def load_settings() -> Settings:
     try:
-        return Settings(**(overrides or {}))
+        return Settings()
     except ValidationError as exc:
         raise ConfigError(format_validation_error(exc)) from exc
 
