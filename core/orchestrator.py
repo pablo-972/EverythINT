@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from config.load import load_settings
 from config.sections.ai import ProviderSettings
 from config.sections.path import LOG_PATH
-from core.exceptions import AgentError
+from core.exceptions import AgentError, ConfigError
 from core.utils.logger import setup_logging
 
 
@@ -25,16 +25,25 @@ async def run_agent(
     settings = load_settings()
     setup_logging(level=log_level or settings.log.level, log_dir=LOG_PATH)
 
-    agents = {item.name: item for item in (domains.AGENT,)}
-    if name not in agents:
-        raise AgentError(f"unknown agent: {name} (known: {', '.join(agents)})")
+    available_agents = [domains.AGENT]
+    agents_by_name = {known.name: known for known in available_agents}
+    if name not in agents_by_name:
+        names = ", ".join(agents_by_name)
+        raise AgentError(f"unknown agent: {name} (known: {names})")
 
-    model = settings.agents.get_model(name)
-    provider = settings.providers.get(model.provider, ProviderSettings())
+    agent_settings = settings.agents.get(name)
+    if agent_settings is None:
+        raise ConfigError(f"ai.toml has no [agents.{name}]")
+
+    provider = settings.providers.get(
+        agent_settings.provider,
+        ProviderSettings(),
+    )
     return await agent.run(
-        agents[name],
+        agents_by_name[name],
         target,
         request,
-        model=model,
+        model=agent_settings,
         provider=provider,
+        max_steps=agent_settings.max_steps,
     )
