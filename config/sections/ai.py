@@ -3,7 +3,6 @@ from typing import Any
 from pydantic import Field, SecretStr, field_validator
 
 from config.sections.base import SettingsSection
-from core.exceptions import ConfigError
 
 
 class ModelSettings(SettingsSection):
@@ -28,15 +27,10 @@ class ModelSettings(SettingsSection):
         return self.name.partition("/")[0]
 
 
-class AgentsSettings(SettingsSection):
-    domains: ModelSettings
-
-    def get_model(self, name: str) -> ModelSettings:
-        if name not in type(self).model_fields:
-            raise ConfigError(f"ai.toml has no [agents.{name}]")
-
-        model: ModelSettings = getattr(self, name)
-        return model
+class AgentSettings(ModelSettings):
+    """The model of an agent, and how it works."""
+    max_steps: int = Field(ge=1)
+    """Tools it may run before it has to answer."""
 
 
 class ProviderSettings(SettingsSection):

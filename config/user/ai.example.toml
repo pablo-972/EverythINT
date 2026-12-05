@@ -9,8 +9,9 @@ api_base = "http://localhost:11434"
 timeout_seconds = 120.0
 
 
-# The model of each agent. Changing it to another provider, also write the options
-# of that one: options = {} for none, or these of Ollama would reach it.
+# Each agent: its model and how it works. Changing it to another provider, also
+# write the options of that one: options = {} for none, or these of Ollama would
+# reach it.
 [agents.domains]
 # "<provider>/<model>": https://docs.litellm.ai/docs/providers
 name = "ollama_chat/qwen2.5:3b"
@@ -24,3 +25,5 @@ retries = 2
 # Sent to the provider as they are. Ollama silently cuts what does not fit in
 # num_ctx, and thinking can use all max_tokens.
 options = { num_ctx = 8192, think = false }
+# Tools it may run before it has to answer.
+max_steps = 5
