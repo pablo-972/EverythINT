@@ -1,0 +1,26 @@
+# The defaults. To change one, write it in tools.toml: only what you change.
+
+[network]
+# Sent to every service, so that they know who asks.
+user_agent = "EverythINT/0.1"
+
+[tools.crtsh]
+# Subdomains, from the public record of certificates.
+url = "https://crt.sh/"
+# Per request. Good answers can take more than 30.
+timeout_seconds = 60.0
+# For the whole search, with its tries.
+max_seconds = 120.0
+# It fails often, for a few seconds.
+tries = 5
+# Between tries.
+wait_seconds = 5.0
+
+[tools.dns]
+# DNS over HTTPS, so that it can go through Tor, with the JSON of Cloudflare
+# or Google. That server sees every name that is looked up.
+url = "https://cloudflare-dns.com/dns-query"
+# Per request.
+timeout_seconds = 15.0
+# Lookups at the same time. With more, the server may refuse some.
+max_concurrent = 10

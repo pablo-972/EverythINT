@@ -3,8 +3,7 @@ import asyncio
 import json
 
 from core.orchestrator import run_agent
-from core.tools.tool import ToolResult
-from core.ai.loop.observe import Observation
+from core.tools.base.result import ToolResult
 
 
 def add_agent_arguments(parser: argparse.ArgumentParser) -> None:
@@ -29,7 +28,7 @@ def run_agent_command(args: argparse.Namespace) -> None:
         print(f"stopped: {result.error}")
 
     _print_steps(result.steps)
-    _print_answer(result.observation)
+    _print_answer(result.observation.answer, result.observation.is_answered)
 
     print()
     print(f"{result.tokens} tokens")
@@ -46,9 +45,9 @@ def _print_steps(steps: list[ToolResult]) -> None:
             print(f"  failed: {step.error}")
 
 
-def _print_answer(observation: Observation) -> None:
+def _print_answer(answer: str, is_answered: bool) -> None:
     print()
-    print(observation.answer)
+    print(answer)
     
-    if not observation.is_answered:
+    if not is_answered:
         print("(the agent stopped before answering everything)")

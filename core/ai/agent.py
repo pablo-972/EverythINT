@@ -1,22 +1,23 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
+import httpx
 from pydantic import BaseModel
 
 from config.sections.ai import ModelSettings, ProviderSettings
+from config.sections.tools import ToolsSettings
 from core.ai.loop.choose import choose_tool
 from core.ai.loop.context import Context
-from core.ai.loop.execute import execute_tool, is_repeated
+from core.ai.loop.execute import execute_tool
 from core.ai.loop.observe import Observation, observe
 from core.ai.loop.params import fill_params
-from core.exceptions import AgentError
-from core.tools.tool import Tool, ToolResult
+from core.exceptions import AgentError, ModelError
+from core.tools.base.result import ToolResult
+from core.tools.tool import Tool
 from core.utils.logger import get_logger
 
 
 logger = get_logger(__name__)
-
-MAX_STEPS = 5
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,10 @@ class Agent:
 class AgentResult(BaseModel):
     steps: list[ToolResult]
     observation: Observation
+    error: str | None = None
+    """Why it stopped early. What it found until then is kept."""
+
+    tokens: int
 
 
 async def run(
@@ -39,6 +44,9 @@ async def run(
     *,
     model: ModelSettings,
     provider: ProviderSettings,
+    max_steps: int,
+    client: httpx.AsyncClient,
+    tools: ToolsSettings,
 ) -> AgentResult:
     """In each step the model chooses a tool, fills its parameters and looks
     at the results, until the request is answered."""
@@ -47,21 +55,32 @@ async def run(
     except ValueError as exc:
         raise AgentError(str(exc)) from exc
 
-    context = Context(target, request, model, provider)
+    context = Context(target, request, model, provider, client, tools)
     observation = Observation(answer="", is_answered=False)
+    error = None
 
-    while len(context.steps) < MAX_STEPS and not observation.is_answered:
-        tool, reason = await choose_tool(context, agent.tools)
-        logger.info("%s chooses %s: %s", agent.name, tool.name, reason)
+    try:
+        while len(context.steps) < max_steps and not observation.is_answered:
+            tool, reason = await choose_tool(context, agent.tools)
+            logger.info("%s chooses %s: %s", agent.name, tool.name, reason)
 
-        params = await fill_params(context, tool, reason)
-        if is_repeated(context, tool, params):
-            logger.warning("%s was already run with that, stopping", tool.name)
-            break
+            params = await fill_params(context, tool, reason)
+            if context.has_run(tool, params):
+                logger.warning("%s was already run with that", tool.name)
+                break
 
-        await execute_tool(context, tool, params)
+            result = await execute_tool(context, tool, params)
+            context.steps.append(result)
 
-        observation = await observe(context)
-        logger.info("%s sees: %s", agent.name, observation.answer)
+            observation = await observe(context)
+            logger.info("%s sees: %s", agent.name, observation.answer)
+    except ModelError as exc:
+        logger.warning("%s stopped: %s", agent.name, exc)
+        error = str(exc)
 
-    return AgentResult(steps=context.steps, observation=observation)
+    return AgentResult(
+        steps=context.steps,
+        observation=observation,
+        error=error,
+        tokens=context.tokens,
+    )

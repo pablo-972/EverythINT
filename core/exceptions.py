@@ -1,3 +1,6 @@
+from typing import Any
+
+
 class EverythINTError(Exception):
     """Base exception for EverythINT."""
 
@@ -15,4 +18,9 @@ class AgentError(EverythINTError):
 
 
 class ToolError(EverythINTError):
-    """A tool got no answer from its service."""
+    """A tool got no answer from its service, or only part of it."""
+
+    def __init__(self, message: str, results: list[Any] | None = None) -> None:
+        super().__init__(message)
+        self.results = results or []
+        """What it found before failing."""

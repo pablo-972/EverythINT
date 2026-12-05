@@ -9,10 +9,12 @@ USER_PATH = ROOT_PATH / "config" / "user"
 DEFAULT_CONFIG_PATHS = (
     USER_PATH / "evint.example.toml",
     USER_PATH / "ai.example.toml",
+    USER_PATH / "tools.example.toml",
 )
 CONFIG_PATHS = (
     USER_PATH / "evint.toml",
     USER_PATH / "ai.toml",
+    USER_PATH / "tools.toml",
 )
 
 # Work folder

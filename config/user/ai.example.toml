@@ -8,7 +8,6 @@ api_base = "http://localhost:11434"
 # Seconds per request. Unset: the one of LiteLLM.
 timeout_seconds = 120.0
 
-
 # Each agent: its model and how it works. Changing it to another provider, also
 # write the options of that one: options = {} for none, or these of Ollama would
 # reach it.

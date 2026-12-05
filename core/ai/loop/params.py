@@ -1,7 +1,8 @@
 import json
 
 from core.ai.loop.context import Context
-from core.tools.tool import Params, Tool
+from core.tools.base.result import Params
+from core.tools.tool import Tool
 
 
 FILL_PARAMS = """
@@ -11,8 +12,8 @@ Because: {reason}
 Its parameters:
 {params}
 
-Answer in JSON with the parameters to use now. Only use {target} and what is
-in the results, copied exactly.
+Answer in JSON with the parameters to use now. For names, only use {target}
+and the names in the results, copied exactly.
 """
 
 

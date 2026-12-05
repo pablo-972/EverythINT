@@ -17,6 +17,7 @@ from config.sections.path import (
     DEFAULT_CONFIG_PATHS,
     ENV_FILE_PATH,
 )
+from config.sections.tools import NetworkSettings, ToolsSettings
 from core.exceptions import ConfigError
 
 
@@ -41,6 +42,8 @@ class Settings(BaseSettings):
     log: LogSettings
     providers: dict[str, ProviderSettings]
     agents: dict[str, AgentSettings]
+    network: NetworkSettings
+    tools: ToolsSettings
 
     @classmethod
     def settings_customise_sources(

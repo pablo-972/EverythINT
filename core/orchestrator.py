@@ -4,6 +4,7 @@ from config.load import load_settings
 from config.sections.ai import ProviderSettings
 from config.sections.path import LOG_PATH
 from core.exceptions import AgentError, ConfigError
+from core.tools.base.network import build_client
 from core.utils.logger import setup_logging
 
 
@@ -39,11 +40,14 @@ async def run_agent(
         agent_settings.provider,
         ProviderSettings(),
     )
-    return await agent.run(
-        agents_by_name[name],
-        target,
-        request,
-        model=agent_settings,
-        provider=provider,
-        max_steps=agent_settings.max_steps,
-    )
+    async with build_client(settings.network) as client:
+        return await agent.run(
+            agents_by_name[name],
+            target,
+            request,
+            model=agent_settings,
+            provider=provider,
+            max_steps=agent_settings.max_steps,
+            client=client,
+            tools=settings.tools,
+        )
