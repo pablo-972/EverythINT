@@ -12,18 +12,14 @@ BANNER = r"""
  | |___  \ V /  | |  | |\  |   | |
  |_____|  \_/  |___| |_| \_|   |_|
 """
-
-
-class _BannerParser(argparse.ArgumentParser):
-    """Shows the banner above the help of `evint`."""
-    def format_help(self) -> str:
-        return f"{BANNER}\n{super().format_help()}"
+DESCRIPTION = "EvINT (EverythINT): AI-driven all-source intelligence."
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = _BannerParser(
+    parser = argparse.ArgumentParser(
         prog="evint",
-        description="EvINT (EverythINT): AI-driven all-source intelligence.",
+        description=f"{BANNER}\n{DESCRIPTION}",
+        formatter_class=argparse.RawDescriptionHelpFormatter, # Keeps the lines of the banner.
     )
 
     add_log_level_argument(parser)
@@ -32,16 +28,8 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-
-
-
 def _add_commands(parser: argparse.ArgumentParser) -> None:
-    # The commands get a plain parser: the banner is only for `evint --help`.
-    subparsers = parser.add_subparsers(
-        dest="command",
-        required=True,
-        parser_class=argparse.ArgumentParser,
-    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
 
     config = subparsers.add_parser("config", help="Inspect the effective configuration")
     agent = subparsers.add_parser("agent", help="Run one agent")
