@@ -6,10 +6,9 @@ from config.sections.path import LOG_PATH
 from core.exceptions import AgentError
 from core.utils.logger import setup_logging
 
+
 if TYPE_CHECKING:
     from core.ai.agent import AgentResult
-    from core.ai.agents import domains
-    from core.ai import agent
 
 
 async def run_agent(
@@ -19,6 +18,10 @@ async def run_agent(
     log_level: str | None = None,
 ) -> "AgentResult":
     """Load the settings, set up the logs and run the agent with its model."""
+    # LiteLLM takes seconds to load: only an agent waits for it.
+    from core.ai import agent
+    from core.ai.agents import domains
+
     settings = load_settings()
     setup_logging(level=log_level or settings.log.level, log_dir=LOG_PATH)
 
@@ -26,7 +29,7 @@ async def run_agent(
     if name not in agents:
         raise AgentError(f"unknown agent: {name} (known: {', '.join(agents)})")
 
-    model = getattr(settings.agents, name).model
+    model = settings.agents.get_model(name)
     provider = settings.providers.get(model.provider, ProviderSettings())
     return await agent.run(
         agents[name],

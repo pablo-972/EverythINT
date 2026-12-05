@@ -10,14 +10,14 @@ from pydantic_settings import (
     TomlConfigSettingsSource,
 )
 
-from config.path import (
+from config.sections.ai import AgentsSettings, ProviderSettings
+from config.sections.log import LogSettings
+from config.sections.path import (
     CONFIG_PATHS,
     DEFAULT_CONFIG_PATHS,
     ENV_FILE_PATH,
 )
-from core.ai.models import AgentsSettings, ProviderSettings
 from core.exceptions import ConfigError
-from core.utils.logger import LogSettings
 
 
 ENV_PREFIX = "EVINT_"

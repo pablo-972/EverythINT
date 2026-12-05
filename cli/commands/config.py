@@ -3,7 +3,7 @@ import json
 import sys
 
 from config.load import load_settings
-from config.path import CONFIG_PATHS
+from config.sections.path import CONFIG_PATHS
 
 
 def add_config_arguments(parser: argparse.ArgumentParser) -> None:

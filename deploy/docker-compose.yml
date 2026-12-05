@@ -14,7 +14,6 @@ services:
         required: false
     environment:
       EVINT_PROVIDERS__OLLAMA_CHAT__API_BASE: http://ollama:11434
-      EVINT_NEO4J__URI: bolt://neo4j:7687
     volumes:
       - evint-data:/app/.evint
       - ../config/user:/app/config/user:ro

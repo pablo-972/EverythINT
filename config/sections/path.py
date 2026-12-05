@@ -1,7 +1,7 @@
 from pathlib import Path
 
 
-ROOT_PATH = Path(__file__).resolve().parent.parent
+ROOT_PATH = Path(__file__).resolve().parent.parent.parent
 ENV_FILE_PATH = ROOT_PATH / ".env"
 
 # User files: the examples are the defaults, and the others change them
