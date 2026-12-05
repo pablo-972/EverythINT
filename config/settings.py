@@ -3,24 +3,21 @@ from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any
 
-from pydantic import Field
 from pydantic_settings import (
     BaseSettings,
-    InitSettingsSource,
     PydanticBaseSettingsSource,
     SettingsConfigDict,
     TomlConfigSettingsSource,
 )
 
-from config.sections.ai import (
-    DEFAULT_PROVIDERS,
-    AgentsSettings,
-    ProviderSettings,
+from config.path import (
+    CONFIG_PATHS,
+    DEFAULT_CONFIG_PATHS,
+    ENV_FILE_PATH,
 )
-from config.sections.db import Neo4jSettings
-from config.sections.log import LogSettings
-from config.sections.path import CONFIG_PATHS, ENV_FILE_PATH
+from core.ai.models import AgentsSettings, ProviderSettings
 from core.exceptions import ConfigError
+from core.utils.logger import LogSettings
 
 
 ENV_PREFIX = "EVINT_"
@@ -33,7 +30,7 @@ class Settings(BaseSettings):
         env_nested_delimiter=ENV_NESTED_DELIMITER,
         env_file=ENV_FILE_PATH,
         env_file_encoding="utf-8",
-        toml_file=CONFIG_PATHS,
+        toml_file=DEFAULT_CONFIG_PATHS + CONFIG_PATHS,
         # docker-compose shares the same .env.
         dotenv_filtering="match_prefix",
         extra="forbid",
@@ -41,10 +38,9 @@ class Settings(BaseSettings):
         use_attribute_docstrings=True,
     )
 
-    log: LogSettings = LogSettings()
-    providers: dict[str, ProviderSettings] = Field(default_factory=dict)
-    agents: AgentsSettings = AgentsSettings()
-    neo4j: Neo4jSettings = Neo4jSettings()
+    log: LogSettings
+    providers: dict[str, ProviderSettings]
+    agents: AgentsSettings
 
     @classmethod
     def settings_customise_sources(
@@ -57,12 +53,9 @@ class Settings(BaseSettings):
     ) -> tuple[PydanticBaseSettingsSource, ...]:
         """Highest precedence first."""
         return (
-            init_settings,
             env_settings,
             dotenv_settings,
             _TomlFilesSource(settings_cls, deep_merge=True),
-            # Here and not as a default, so it merges with the user's values.
-            InitSettingsSource(settings_cls, {"providers": DEFAULT_PROVIDERS}),
         )
 
 

@@ -1,14 +1,17 @@
-# Copy to ai.toml and change what you need. These are the defaults.
+# The defaults. To change one, write it in ai.toml: only what you change.
 
-# One section per provider, named like the first part of the model name.
-# API keys go in .env: EVINT_PROVIDERS__<PROVIDER>__API_KEY.
+# One section per provider, named like the first part of the model name. Without
+# it, LiteLLM's defaults. API keys go in .env: EVINT_PROVIDERS__<PROVIDER>__API_KEY.
 [providers.ollama_chat]
+# Unset: the one LiteLLM knows, http://localhost:11434 for Ollama.
 api_base = "http://localhost:11434"
+# Seconds per request. Unset: the one of LiteLLM.
 timeout_seconds = 120.0
 
 
-# Each agent has its own model. If you change one, write it whole.
-[agents.domains.model]
+# The model of each agent. Changing it to another provider, also write the options
+# of that one: options = {} for none, or these of Ollama would reach it.
+[agents.domains]
 # "<provider>/<model>": https://docs.litellm.ai/docs/providers
 name = "ollama_chat/qwen2.5:3b"
 # 0 to 2. 0 keeps the answers stable.

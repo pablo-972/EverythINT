@@ -3,11 +3,16 @@ from typing import Any, get_args
 from pydantic import BaseModel, ValidationError
 from pydantic_core import ErrorDetails
 
+from config.path import DEFAULT_CONFIG_PATHS
 from config.settings import Settings
 from core.exceptions import ConfigError
 
 
 def load_settings() -> Settings:
+    for path in DEFAULT_CONFIG_PATHS:
+        if not path.is_file():
+            raise ConfigError(f"missing {path.name}: it has the defaults")
+
     try:
         return Settings()
     except ValidationError as exc:

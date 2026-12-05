@@ -1,14 +1,10 @@
-# Copy to evint.toml and change what you need. These are the defaults.
+# The defaults. To change one, write it in evint.toml: only what you change.
 #
-# Highest precedence first: environment, .env, these files.
+# Highest precedence first: environment, .env, evint.toml and ai.toml, these
+# examples.
 # Environment: EVINT_<SECTION>__<KEY>, such as EVINT_LOG__LEVEL=DEBUG.
 # Passwords and API keys go in .env, never here.
 
 [log]
 # DEBUG, INFO, WARNING or ERROR. --log-level overrides it for one run.
 level = "INFO"
-
-[neo4j]
-uri = "bolt://localhost:7687"
-user = "neo4j"
-database = "neo4j"
