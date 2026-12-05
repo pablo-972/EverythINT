@@ -19,7 +19,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="evint",
         description=f"{BANNER}\n{DESCRIPTION}",
-        formatter_class=argparse.RawDescriptionHelpFormatter, # Keeps the lines of the banner.
+        # Keeps the lines of the banner.
+        formatter_class=argparse.RawDescriptionHelpFormatter, 
     )
 
     add_log_level_argument(parser)
