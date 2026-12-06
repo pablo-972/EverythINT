@@ -6,8 +6,15 @@ from pydantic import BaseModel, TypeAdapter
 from config.sections.tools import CrtshSettings
 from core.exceptions import ToolError
 from core.tools.base.result import Item
-from core.tools.domains.names import Domain, is_domain, is_in_domain
 from core.tools.tool import tool
+from core.tools.domains.names import (
+    RELATED_DOMAIN,
+    SUBDOMAIN,
+    Domain,
+    is_domain,
+    is_in_domain,
+)
+
 
 
 # When it is overloaded it also answers 404 for domains it has.
@@ -49,8 +56,8 @@ async def crtsh(
         max_related=settings.max_related_names,
     )
     return [
-        *_to_items(domain, "subdomain", subdomains),
-        *_to_items(domain, "related_domain", related),
+        *_to_items(domain, SUBDOMAIN, subdomains),
+        *_to_items(domain, RELATED_DOMAIN, related),
     ]
 
 
@@ -120,11 +127,11 @@ def _read_names(certificate: Certificate) -> set[str]:
     return {name for name in names if is_domain(name)}
 
 
-def _to_items(domain: str, type_: str, names: list[str]) -> list[Item]:
-    return [Item(name=domain, type=type_, value=name) for name in names]
-
-
 def _registered_domain(name: str) -> str:
     """Its last two parts: example.net for a.example.net. With suffixes such
     as co.uk it counts more domains, which only makes it stricter."""
     return ".".join(name.split(".")[-2:])
+
+
+def _to_items(domain: str, type_: str, names: list[str]) -> list[Item]:
+    return [Item(name=domain, type=type_, value=name) for name in names]

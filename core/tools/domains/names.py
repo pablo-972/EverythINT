@@ -4,6 +4,11 @@ from typing import Annotated
 from pydantic import AfterValidator
 
 
+# Types of the results of the domain tools.
+SUBDOMAIN = "subdomain"
+RELATED_DOMAIN = "related_domain"
+STATUS = "status"
+
 # The last part needs a letter, so that an IP address is not a domain.
 DOMAIN = re.compile(r"[a-z0-9_-]+(\.[a-z0-9_-]+)*\.[a-z0-9-]*[a-z][a-z0-9-]*")
 

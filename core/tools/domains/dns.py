@@ -8,11 +8,12 @@ from pydantic import BaseModel, Field
 from config.sections.tools import DnsSettings
 from core.exceptions import ToolError
 from core.tools.base.result import Item
-from core.tools.domains.names import Domain
+from core.tools.domains.names import STATUS, Domain
 from core.tools.tool import tool
 
 
 RecordType = Literal["A", "AAAA", "MX", "NS", "TXT"]
+
 
 # Names the model may ask about in one call.
 MAX_DOMAINS = 20
@@ -31,8 +32,8 @@ TYPE_NAMES = {
 # A long TXT comes in several quoted pieces.
 QUOTED_TEXT = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
-STATUS_OK = 0
-STATUS_NO_SUCH_NAME = 3
+RCODE_OK = 0
+RCODE_NXDOMAIN = 3
 
 
 class Record(BaseModel):
@@ -72,11 +73,21 @@ async def dns(
             for domain in dict.fromkeys(domains)
             for record_type in dict.fromkeys(types)
         ),
+        return_exceptions=True,
     )
 
+    items: list[Item] = []
+    errors: list[str] = []
+    for lookup in lookups:
+        if isinstance(lookup, ToolError):
+            errors.append(str(lookup))
+        elif isinstance(lookup, BaseException):
+            raise lookup
+        else:
+            items.extend(lookup)
+
     # The CNAME comes once per type.
-    items = list(dict.fromkeys(item for found, _ in lookups for item in found))
-    errors = [error for _, error in lookups if error]
+    items = list(dict.fromkeys(items))
     if errors:
         raise ToolError("; ".join(errors), items)
 
@@ -89,9 +100,7 @@ async def _look_up(
     limit: asyncio.Semaphore,
     domain: str,
     record_type: str,
-) -> tuple[list[Item], str | None]:
-    """The records, or why there are none. One failure does not stop the
-    others."""
+) -> list[Item]:
     try:
         async with limit:
             response = await client.get(
@@ -104,20 +113,21 @@ async def _look_up(
         answer = DnsAnswer.model_validate_json(response.content)
     except (httpx.HTTPError, ValueError) as exc:
         reason = str(exc) or type(exc).__name__
-        return [], f"{record_type} of {domain}: {reason}"
+        raise ToolError(f"{record_type} of {domain}: {reason}") from exc
 
-    if answer.status == STATUS_NO_SUCH_NAME:
-        return [Item(name=domain, type="status", value="does not exist")], None
+    if answer.status == RCODE_NXDOMAIN:
+        return [Item(name=domain, type=STATUS, value="does not exist")]
 
-    if answer.status != STATUS_OK:
-        return [], f"{record_type} of {domain}: DNS status {answer.status}"
+    if answer.status != RCODE_OK:
+        message = f"{record_type} of {domain}: DNS status {answer.status}"
+        raise ToolError(message)
 
     items = [
         _to_item(domain, TYPE_NAMES[record.type], record.data)
         for record in answer.records
         if record.type in TYPE_NAMES
     ]
-    return items, None
+    return items
 
 
 def _to_item(domain: str, type_name: str, data: str) -> Item:

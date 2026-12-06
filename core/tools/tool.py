@@ -153,12 +153,11 @@ def _build_params(
         default = _get_default(parameters[param_name])
         fields[param_name] = (param_type, default)
 
-    params: type[BaseModel] = create_model(
+    return create_model(
         f"{function.__name__}_params",
         __config__=ConfigDict(extra="forbid", frozen=True),
         **fields,
     )
-    return params
 
 
 def _get_default(parameter: inspect.Parameter) -> Any:
