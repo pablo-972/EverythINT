@@ -13,7 +13,7 @@ timeout_seconds = 120.0
 # reach it.
 [agents.domains]
 # "<provider>/<model>": https://docs.litellm.ai/docs/providers
-name = "ollama_chat/qwen2.5:3b"
+name = "ollama_chat/qwen3.5:2b"
 # 0 to 2. 0 keeps the answers stable.
 temperature = 0.0
 seed = 42

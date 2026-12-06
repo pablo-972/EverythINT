@@ -5,8 +5,8 @@ from pydantic import BaseModel, TypeAdapter
 
 from config.sections.tools import CrtshSettings
 from core.exceptions import ToolError
+from core.tools.base.network import describe_error
 from core.tools.base.result import Item
-from core.tools.tool import tool
 from core.tools.domains.names import (
     RELATED_DOMAIN,
     SUBDOMAIN,
@@ -14,7 +14,7 @@ from core.tools.domains.names import (
     is_domain,
     is_in_domain,
 )
-
+from core.tools.tool import tool
 
 
 # When it is overloaded it also answers 404 for domains it has.
@@ -48,7 +48,7 @@ async def crtsh(
         message = f"no answer in {settings.max_seconds:g} seconds"
         raise ToolError(message) from exc
     except (httpx.HTTPError, ValueError) as exc:
-        raise ToolError(str(exc) or type(exc).__name__) from exc
+        raise ToolError(describe_error(exc)) from exc
 
     subdomains, related = _find_names(
         certificates,

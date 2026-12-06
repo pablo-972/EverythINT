@@ -45,9 +45,8 @@ async def run_agent(
             agents_by_name[name],
             target,
             request,
-            model=agent_settings,
+            settings=agent_settings,
             provider=provider,
-            max_steps=agent_settings.max_steps,
             client=client,
             tools=settings.tools,
         )

@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from config.sections.tools import DnsSettings
 from core.exceptions import ToolError
+from core.tools.base.network import describe_error
 from core.tools.base.result import Item
 from core.tools.domains.names import STATUS, Domain
 from core.tools.tool import tool
@@ -112,7 +113,7 @@ async def _look_up(
         response.raise_for_status()
         answer = DnsAnswer.model_validate_json(response.content)
     except (httpx.HTTPError, ValueError) as exc:
-        reason = str(exc) or type(exc).__name__
+        reason = describe_error(exc)
         raise ToolError(f"{record_type} of {domain}: {reason}") from exc
 
     if answer.status == RCODE_NXDOMAIN:

@@ -1,4 +1,6 @@
-from pydantic import BaseModel, Field, field_validator
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, create_model
 
 from core.ai.loop.context import Context
 from core.tools.tool import Tool
@@ -36,15 +38,7 @@ async def choose_tool(
 
 
 def _build_choice_type(names: list[str]) -> type[ToolChoice]:
-    class NextTool(ToolChoice):
-        tool: str = Field(json_schema_extra={"enum": [*names]})
-
-        @field_validator("tool")
-        @classmethod
-        def check_tool(cls, value: str) -> str:
-            if value not in names:
-                raise ValueError(f"must be one of: {', '.join(names)}")
-
-            return value
-
-    return NextTool
+    """ToolChoice with tool limited to these names."""
+    # A type built at run time, which mypy cannot check.
+    tool_type: Any = Literal[*names]
+    return create_model("ToolChoice", __base__=ToolChoice, tool=tool_type)

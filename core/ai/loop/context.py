@@ -1,4 +1,3 @@
-import json
 from dataclasses import dataclass, field
 
 import httpx
@@ -10,10 +9,6 @@ from core.ai.ask import Message, ask
 from core.tools.base.result import Params, ToolResult
 from core.tools.tool import Tool
 
-
-# More may not fit in the context of a small model.
-MAX_RESULT_LINES = 150
-MAX_VALUE_LENGTH = 150
 
 INTRO = """\
 You investigate {target} with public information, using tools. You choose
@@ -66,31 +61,8 @@ class Context:
         )
 
 
-def describe_result(step: ToolResult) -> str:
-    """The results of a step, delimited: they come from outside."""
-    lines = [f"{step.tool} {json.dumps(step.params)}"]
-    lines += [
-        f"  {_clean(item.name)} {item.type} {_clean(item.value)}"
-        for item in step.results[:MAX_RESULT_LINES]
-    ]
-    if len(step.results) > MAX_RESULT_LINES:
-        lines.append(f"  and {len(step.results) - MAX_RESULT_LINES} more")
-    if step.error:
-        lines.append(f"  failed: {_clean(step.error)}")
-    if not step.results and not step.error:
-        lines.append("  nothing found")
-
-    return "<results>\n" + "\n".join(lines) + "\n</results>"
-
-
 def _sort_lists(params: Params) -> Params:
     return {
         key: sorted(value) if isinstance(value, list) else value
         for key, value in params.items()
     }
-
-
-def _clean(text: str) -> str:
-    """One short line that cannot close the block of the results."""
-    line = " ".join(text.split()).replace("<", " ").replace(">", " ")
-    return line[:MAX_VALUE_LENGTH]

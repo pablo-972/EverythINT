@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import httpx
 from pydantic import BaseModel
 
-from config.sections.ai import ModelSettings, ProviderSettings
+from config.sections.ai import AgentSettings, ProviderSettings
 from config.sections.tools import ToolsSettings
 from core.ai.loop.choose import choose_tool
 from core.ai.loop.context import Context
@@ -42,9 +42,8 @@ async def run(
     target: str,
     request: str,
     *,
-    model: ModelSettings,
+    settings: AgentSettings,
     provider: ProviderSettings,
-    max_steps: int,
     client: httpx.AsyncClient,
     tools: ToolsSettings,
 ) -> AgentResult:
@@ -55,12 +54,15 @@ async def run(
     except ValueError as exc:
         raise AgentError(str(exc)) from exc
 
-    context = Context(target, request, model, provider, client, tools)
+    context = Context(target, request, settings, provider, client, tools)
     observation = Observation(answer="", is_answered=False)
     error = None
 
     try:
-        while len(context.steps) < max_steps and not observation.is_answered:
+        while (
+            len(context.steps) < settings.max_steps
+            and not observation.is_answered
+        ):
             tool, reason = await choose_tool(context, agent.tools)
             logger.info("%s chooses %s: %s", agent.name, tool.name, reason)
 

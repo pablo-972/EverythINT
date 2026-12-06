@@ -15,12 +15,7 @@ def add_agent_arguments(parser: argparse.ArgumentParser) -> None:
 
 def run_agent_command(args: argparse.Namespace) -> None:
     result = asyncio.run(
-        run_agent(
-            args.name, 
-            args.target, 
-            args.request, 
-            args.log_level
-        ),
+        run_agent(args.name, args.target, args.request, args.log_level),
     )
 
     if result.error:
@@ -48,6 +43,6 @@ def _print_steps(steps: list[ToolResult]) -> None:
 def _print_answer(answer: str, is_answered: bool) -> None:
     print()
     print(answer)
-    
+
     if not is_answered:
         print("(the agent stopped before answering everything)")
