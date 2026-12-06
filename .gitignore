@@ -11,8 +11,9 @@ build/
 .ruff_cache/
 .pytest_cache/
 
-# EverythINT: work folder, user config, secrets
+# EverythINT: work folder, reports, user config, secrets
 /.evint/
+/reports/
 /config/user/*
 !/config/user/*.example.toml
 .env

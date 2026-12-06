@@ -1,6 +1,6 @@
 import json
 
-from core.ai.loop.context import Context
+from core.ai.loop.context import Context, describe_leads
 from core.tools.base.result import Params
 from core.tools.tool import Tool
 
@@ -8,7 +8,7 @@ from core.tools.tool import Tool
 FILL_PARAMS = """\
 You have chosen the tool {tool}: {description}
 Because: {reason}
-
+{leads}
 Its parameters:
 {params}
 
@@ -23,6 +23,7 @@ async def fill_params(context: Context, tool: Tool, reason: str) -> Params:
         tool=tool.name,
         description=tool.description,
         reason=reason,
+        leads=describe_leads(context),
         params=_list_params(tool),
         target=context.target,
     )

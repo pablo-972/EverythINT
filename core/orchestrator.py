@@ -1,52 +1,75 @@
 from typing import TYPE_CHECKING
 
 from config.load import load_settings
-from config.sections.ai import ProviderSettings
+from config.sections.ai import ModelSettings, ProviderSettings
 from config.sections.path import LOG_PATH
-from core.exceptions import AgentError, ConfigError
+from config.settings import Settings
+from core.exceptions import ConfigError
 from core.tools.base.network import build_client
 from core.utils.logger import setup_logging
 
 
 if TYPE_CHECKING:
-    from core.ai.agent import AgentResult
+    from core.ai.agent import Agent
+    from core.ai.planner import SearchResult, Task, TaskResult
 
 
-async def run_agent(
-    name: str,
-    target: str,
+async def run_search(
     request: str,
     log_level: str | None = None,
-) -> "AgentResult":
-    """Load the settings, set up the logs and run the agent with its model."""
-    # LiteLLM takes seconds to load: only an agent waits for it.
-    from core.ai import agent
+) -> "SearchResult":
+    """Load the settings, set up the logs and let the planner search with the
+    agents, one after another."""
+    # LiteLLM takes seconds to load: only a search waits for it.
+    from core.ai import agent, planner
     from core.ai.agents import domains
 
-    settings = load_settings()
-    setup_logging(level=log_level or settings.log.level, log_dir=LOG_PATH)
-
+    settings = _load_settings(log_level)
     available_agents = [domains.AGENT]
     agents_by_name = {known.name: known for known in available_agents}
-    if name not in agents_by_name:
-        names = ", ".join(agents_by_name)
-        raise AgentError(f"unknown agent: {name} (known: {names})")
+    _check_agent_settings(settings, agents_by_name)
 
-    agent_settings = settings.agents.get(name)
-    if agent_settings is None:
-        raise ConfigError(f"ai.toml has no [agents.{name}]")
-
-    provider = settings.providers.get(
-        agent_settings.provider,
-        ProviderSettings(),
+    search_planner = planner.Planner(
+        settings.planner,
+        _get_provider(settings, settings.planner),
+        available_agents,
     )
+
     async with build_client(settings.network) as client:
-        return await agent.run(
-            agents_by_name[name],
-            target,
-            request,
-            settings=agent_settings,
-            provider=provider,
-            client=client,
-            tools=settings.tools,
-        )
+
+        async def run_task(task: "Task") -> "TaskResult":
+            agent_settings = settings.agents[task.agent]
+            result = await agent.run(
+                agents_by_name[task.agent],
+                task.target,
+                task.objective,
+                settings=agent_settings,
+                provider=_get_provider(settings, agent_settings),
+                client=client,
+                tools=settings.tools,
+            )
+            return planner.TaskResult(task=task, result=result)
+
+        return await search_planner.search(request, run_task)
+
+
+def _load_settings(log_level: str | None) -> Settings:
+    settings = load_settings()
+    setup_logging(level=log_level or settings.log.level, log_dir=LOG_PATH)
+    return settings
+
+
+def _check_agent_settings(
+    settings: Settings,
+    agents_by_name: dict[str, "Agent"],
+) -> None:
+    """Before planning, so that a missing section does not stop it halfway."""
+    missing = [name for name in agents_by_name if name not in settings.agents]
+    if missing:
+        sections = ", ".join(f"[agents.{name}]" for name in missing)
+        raise ConfigError(f"ai.toml has no {sections}")
+
+
+def _get_provider(settings: Settings, model: ModelSettings) -> ProviderSettings:
+    """Its section in ai.toml, or LiteLLM's defaults without one."""
+    return settings.providers.get(model.provider, ProviderSettings())

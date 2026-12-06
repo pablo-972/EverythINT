@@ -20,3 +20,6 @@ CONFIG_PATHS = (
 # Work folder
 WORK_PATH = ROOT_PATH / ".evint"
 LOG_PATH = WORK_PATH / "logs"
+
+# What the user keeps
+REPORTS_PATH = ROOT_PATH / "reports"

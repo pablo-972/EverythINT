@@ -8,6 +8,20 @@ api_base = "http://localhost:11434"
 # Seconds per request. Unset: the one of LiteLLM.
 timeout_seconds = 120.0
 
+# The planner reads the request and gives tasks to the agents. It may use a
+# bigger model than them: it makes few calls.
+[planner]
+name = "ollama_chat/qwen2.5:3b"
+temperature = 0.0
+seed = 42
+max_tokens = 1024
+retries = 2
+options = { num_ctx = 8192, think = false }
+# Agents it may launch in one round.
+max_tasks = 5
+# Rounds of tasks: after the first, only for what is missing.
+max_rounds = 2
+
 # Each agent: its model and how it works. Changing it to another provider, also
 # write the options of that one: options = {} for none, or these of Ollama would
 # reach it.

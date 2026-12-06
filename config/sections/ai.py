@@ -33,6 +33,14 @@ class AgentSettings(ModelSettings):
     """Tools it may run before it has to answer."""
 
 
+class PlannerSettings(ModelSettings):
+    """The model of the planner, and how it works."""
+    max_tasks: int = Field(ge=1)
+    """Agents it may launch in one round."""
+    max_rounds: int = Field(ge=1)
+    """Rounds of tasks: after the first, only for what is missing."""
+
+
 class ProviderSettings(SettingsSection):
     api_base: str | None = None
     api_key: SecretStr | None = None

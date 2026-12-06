@@ -1,7 +1,7 @@
 import argparse
 
-from cli.commands.agent import add_agent_arguments
 from cli.commands.config import add_config_arguments
+from cli.commands.search import add_search_arguments
 from cli.options import add_log_level_argument
 
 
@@ -19,7 +19,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="evint",
         description=f"{BANNER}\n{DESCRIPTION}",
-        # Keeps the lines of the banner.
         formatter_class=argparse.RawDescriptionHelpFormatter, 
     )
 
@@ -33,7 +32,7 @@ def _add_commands(parser: argparse.ArgumentParser) -> None:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     config = subparsers.add_parser("config", help="Inspect the effective configuration")
-    agent = subparsers.add_parser("agent", help="Run one agent")
+    search = subparsers.add_parser("search", help="Plan a search and run its agents")
 
     add_config_arguments(config)
-    add_agent_arguments(agent)
+    add_search_arguments(search)

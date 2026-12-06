@@ -10,7 +10,11 @@ from pydantic_settings import (
     TomlConfigSettingsSource,
 )
 
-from config.sections.ai import AgentSettings, ProviderSettings
+from config.sections.ai import (
+    AgentSettings,
+    PlannerSettings,
+    ProviderSettings,
+)
 from config.sections.log import LogSettings
 from config.sections.path import (
     CONFIG_PATHS,
@@ -41,6 +45,7 @@ class Settings(BaseSettings):
 
     log: LogSettings
     providers: dict[str, ProviderSettings]
+    planner: PlannerSettings
     agents: dict[str, AgentSettings]
     network: NetworkSettings
     tools: ToolsSettings

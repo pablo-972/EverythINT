@@ -2,14 +2,14 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, create_model
 
-from core.ai.loop.context import Context
+from core.ai.loop.context import Context, describe_leads
 from core.tools.tool import Tool
 
 
 CHOOSE_TOOL = """\
 Tools:
 {tools}
-
+{leads}
 Choose the tool to use now. Answer in JSON:
 - "reason": one sentence about what is still missing to answer the request.
 - "tool": the name of the tool that finds it.
@@ -31,7 +31,7 @@ async def choose_tool(
         f"- {tool.name}: {tool.description}" for tool in tools
     )
     choice = await context.ask(
-        CHOOSE_TOOL.format(tools=tools_text),
+        CHOOSE_TOOL.format(tools=tools_text, leads=describe_leads(context)),
         _build_choice_type(list(by_name)),
     )
     return by_name[choice.tool], choice.reason
