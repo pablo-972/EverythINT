@@ -5,7 +5,7 @@ from core.tools.base.result import Params
 from core.tools.tool import Tool
 
 
-FILL_PARAMS = """
+FILL_PARAMS = """\
 You have chosen the tool {tool}: {description}
 Because: {reason}
 

@@ -15,6 +15,10 @@ max_seconds = 120.0
 tries = 5
 # Between tries.
 wait_seconds = 5.0
+# The names of other domains in a certificate of the domain are related to it,
+# unless they belong to more domains than these: then the certificate is
+# shared, as some CDNs do.
+max_related_names = 5
 
 [tools.dns]
 # DNS over HTTPS, so that it can go through Tor, with the JSON of Cloudflare

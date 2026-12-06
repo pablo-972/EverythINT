@@ -14,14 +14,17 @@ from core.tools.tool import tool
 
 RecordType = Literal["A", "AAAA", "MX", "NS", "TXT"]
 
+# Names the model may ask about in one call.
+MAX_DOMAINS = 20
 
-# CNAME comes with the others when the name is an alias.
+# The number of each type in the answers. CNAME is not asked for: it comes with
+# the others when the name is an alias.
 TYPE_NAMES = {
-    1: "a", 
-    2: "ns", 
-    5: "cname", 
-    15: "mx", 
-    16: "txt", 
+    1: "a",
+    2: "ns",
+    5: "cname",
+    15: "mx",
+    16: "txt",
     28: "aaaa",
 }
 
@@ -46,15 +49,18 @@ class DnsAnswer(BaseModel):
 async def dns(
     client: httpx.AsyncClient,
     settings: DnsSettings,
-    domains: Annotated[list[Domain], Field(min_length=1, max_length=20)],
+    domains: Annotated[
+        list[Domain],
+        Field(min_length=1, max_length=MAX_DOMAINS),
+    ],
     types: Annotated[list[RecordType], Field(min_length=1)],
 ) -> list[Item]:
     """Looks up DNS records: IP addresses, mail servers, services.
 
     Args:
-        domains: Full names to look up: the domain or its subdomains. The name
-            of a subdomain tells what it is for, such as mail, vpn, dev or
-            test.
+        domains: Full names to look up: the domain, its subdomains or names
+            found in the results. The name of a subdomain tells what it is
+            for, such as mail, vpn, dev or test.
         types: Records to ask for. A: IPv4 addresses. AAAA: IPv6 addresses.
             MX: mail servers. NS: DNS servers. TXT: texts that show the
             services it uses, such as SPF or verifications.
@@ -97,24 +103,31 @@ async def _look_up(
         response.raise_for_status()
         answer = DnsAnswer.model_validate_json(response.content)
     except (httpx.HTTPError, ValueError) as exc:
-        return [], f"{record_type} of {domain}: {exc or type(exc).__name__}"
+        reason = str(exc) or type(exc).__name__
+        return [], f"{record_type} of {domain}: {reason}"
 
-    if answer.status not in (STATUS_OK, STATUS_NO_SUCH_NAME):
+    if answer.status == STATUS_NO_SUCH_NAME:
+        return [Item(name=domain, type="status", value="does not exist")], None
+
+    if answer.status != STATUS_OK:
         return [], f"{record_type} of {domain}: DNS status {answer.status}"
 
     items = [
-        Item(
-            name=domain,
-            type=TYPE_NAMES[record.type],
-            value=_clean_value(TYPE_NAMES[record.type], record.data),
-        )
+        _to_item(domain, TYPE_NAMES[record.type], record.data)
         for record in answer.records
         if record.type in TYPE_NAMES
     ]
     return items, None
 
 
+def _to_item(domain: str, type_name: str, data: str) -> Item:
+    value = _clean_value(type_name, data)
+    return Item(name=domain, type=type_name, value=value)
+
+
 def _clean_value(record_type: str, data: str) -> str:
+    """The value as a model reads it best: TXT without quotes, names without
+    the last dot, and an MX that takes no mail said in words."""
     match record_type:
         case "txt":
             pieces = QUOTED_TEXT.findall(data)

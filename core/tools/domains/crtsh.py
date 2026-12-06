@@ -6,7 +6,7 @@ from pydantic import BaseModel, TypeAdapter
 from config.sections.tools import CrtshSettings
 from core.exceptions import ToolError
 from core.tools.base.result import Item
-from core.tools.domains.names import Domain, is_in_domain
+from core.tools.domains.names import Domain, is_domain, is_in_domain
 from core.tools.tool import tool
 
 
@@ -28,7 +28,8 @@ async def crtsh(
     settings: CrtshSettings,
     domain: Domain,
 ) -> list[Item]:
-    """Finds the subdomains of a domain, such as www or mail. Slow.
+    """Finds the subdomains of a domain, such as www or mail, and other
+    domains in its certificates, which often belong to the same owner. Slow.
 
     Args:
         domain: The domain, such as example.com.
@@ -42,9 +43,14 @@ async def crtsh(
     except (httpx.HTTPError, ValueError) as exc:
         raise ToolError(str(exc) or type(exc).__name__) from exc
 
+    subdomains, related = _find_names(
+        certificates,
+        domain,
+        max_related=settings.max_related_names,
+    )
     return [
-        Item(name=domain, type="subdomain", value=name)
-        for name in _find_subdomains(certificates, domain)
+        *_to_items(domain, "subdomain", subdomains),
+        *_to_items(domain, "related_domain", related),
     ]
 
 
@@ -82,13 +88,43 @@ def _is_temporary(exc: Exception) -> bool:
     return True
 
 
-def _find_subdomains(certificates: list[Certificate], domain: str) -> list[str]:
-    names = set()
+def _find_names(
+    certificates: list[Certificate],
+    domain: str,
+    *,
+    max_related: int,
+) -> tuple[list[str], list[str]]:
+    """The subdomains, and the names of other domains in the same
+    certificates, unless a certificate is shared by too many domains."""
+    subdomains: set[str] = set()
+    related: set[str] = set()
     for certificate in certificates:
-        for line in certificate.name_value.splitlines():
-            name = line.lower().removeprefix("*.")
-            # There are also emails and names of other domains.
-            if is_in_domain(name, domain) and name != domain:
-                names.add(name)
+        names = _read_names(certificate)
+        own = {name for name in names if is_in_domain(name, domain)}
+        subdomains |= own - {domain}
 
-    return sorted(names)
+        others = names - own
+        if len({_registered_domain(name) for name in others}) <= max_related:
+            related |= others
+
+    return sorted(subdomains), sorted(related)
+
+
+def _read_names(certificate: Certificate) -> set[str]:
+    """Its domains: without the * of wildcards, and without the emails and
+    free text that some certificates hold."""
+    names = {
+        line.strip().lower().removeprefix("*.")
+        for line in certificate.name_value.splitlines()
+    }
+    return {name for name in names if is_domain(name)}
+
+
+def _to_items(domain: str, type_: str, names: list[str]) -> list[Item]:
+    return [Item(name=domain, type=type_, value=name) for name in names]
+
+
+def _registered_domain(name: str) -> str:
+    """Its last two parts: example.net for a.example.net. With suffixes such
+    as co.uk it counts more domains, which only makes it stricter."""
+    return ".".join(name.split(".")[-2:])

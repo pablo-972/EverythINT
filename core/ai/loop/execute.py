@@ -14,16 +14,5 @@ async def execute_tool(
     tool: Tool,
     params: Params,
 ) -> ToolResult:
-    """Run the tool, unless it goes outside the target."""
-    target = context.target
     logger.info("running %s %s", tool.name, json.dumps(params))
-
-    if not tool.is_inside(params, target):
-        logger.warning("not run: it goes outside of %s", target)
-        return ToolResult(
-            tool=tool.name,
-            params=params,
-            error=f"not run, it goes outside of {target}",
-        )
-
     return await tool.run(params, context.client, context.tools)

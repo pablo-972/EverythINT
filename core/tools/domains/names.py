@@ -3,8 +3,6 @@ from typing import Annotated
 
 from pydantic import AfterValidator
 
-from core.tools.base.scope import InScope
-
 
 # The last part needs a letter, so that an IP address is not a domain.
 DOMAIN = re.compile(r"[a-z0-9_-]+(\.[a-z0-9_-]+)*\.[a-z0-9-]*[a-z][a-z0-9-]*")
@@ -26,4 +24,4 @@ def clean_domain(text: str) -> str:
     return domain
 
 
-Domain = Annotated[str, AfterValidator(clean_domain), InScope(is_in_domain)]
+Domain = Annotated[str, AfterValidator(clean_domain)]

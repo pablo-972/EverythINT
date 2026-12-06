@@ -4,7 +4,7 @@ from core.ai.loop.context import Context
 from core.tools.tool import Tool
 
 
-CHOOSE_TOOL = """
+CHOOSE_TOOL = """\
 Tools:
 {tools}
 

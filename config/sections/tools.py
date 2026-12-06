@@ -15,6 +15,9 @@ class CrtshSettings(SettingsSection):
     
     tries: int = Field(ge=1)
     wait_seconds: float = Field(ge=0)
+    max_related_names: int = Field(ge=0)
+    """A certificate with names of more other domains is shared, as some CDNs
+    do, and they are not related."""
 
 
 class DnsSettings(SettingsSection):
