@@ -7,8 +7,8 @@ from core.tools.base.result import Item, Params
 
 
 if TYPE_CHECKING:
-    from core.ai.agent import Step
-    from core.ai.planner import SearchResult, TaskResult
+    from core.ai.agents.loop.models import Step
+    from core.ai.planning.models import SearchResult, TaskResult
 
 
 # Values by name and type, each once.

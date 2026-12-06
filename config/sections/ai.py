@@ -32,6 +32,15 @@ class AgentSettings(ModelSettings):
     max_steps: int = Field(ge=1)
     """Turns it may take, a repeated one too: each runs a tool at most."""
 
+    max_leads: int = Field(ge=0)
+    """Names from the results of a step it may follow."""
+
+    max_result_lines: int = Field(ge=1)
+    """Results of a step the model sees. The rest are only counted."""
+
+    max_value_length: int = Field(ge=1)
+    """Characters of each result the model sees."""
+
 
 class PlannerSettings(ModelSettings):
     """The model of the planner, and how it works."""

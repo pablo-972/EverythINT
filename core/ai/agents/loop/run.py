@@ -1,20 +1,15 @@
-from collections.abc import Callable
-from dataclasses import dataclass
-
 import httpx
-from pydantic import BaseModel
 
 from config.sections.ai import AgentSettings, ProviderSettings
 from config.sections.tools import ToolsSettings
-from core.ai.conversation import Conversation
-from core.ai.loop.choose import choose_tool
-from core.ai.loop.context import Context
-from core.ai.loop.execute import execute_tool
-from core.ai.loop.observe import observe
-from core.ai.loop.params import fill_params
+from core.ai.agents.loop.choose import choose_tool
+from core.ai.agents.loop.context import Context
+from core.ai.agents.loop.execute import execute_tool
+from core.ai.agents.loop.models import Agent, AgentResult, Step
+from core.ai.agents.loop.observe import observe
+from core.ai.agents.loop.params import fill_params
+from core.ai.chat.conversation import Conversation
 from core.exceptions import AgentError, ModelError
-from core.tools.base.result import ToolResult
-from core.tools.tool import Tool
 from core.utils.logger import get_logger
 
 
@@ -26,40 +21,6 @@ what the program does and it does it. You only answer JSON.
 
 Request of the user: {request}
 """
-
-
-@dataclass(frozen=True)
-class Agent:
-    name: str
-    description: str
-    """What it finds and what its target is, for the planner."""
-
-    tools: tuple[Tool, ...]
-    clean_target: Callable[[str], str]
-    """Raises ValueError if it cannot investigate that."""
-
-
-class Step(BaseModel):
-    """One turn of the loop: why the model chose the tool, what the tool
-    returned, and what the model saw in it."""
-    reason: str
-    result: ToolResult
-    seen: str = ""
-    leads: list[str] = []
-
-
-class AgentResult(BaseModel):
-    steps: list[Step]
-    answer: str
-    """What the model saw in the last step."""
-
-    leads: list[str]
-    """The ones it did not look into before it stopped."""
-
-    error: str | None = None
-    """Why it stopped early. What it found until then is kept."""
-
-    tokens: int
 
 
 async def run(
@@ -82,7 +43,14 @@ async def run(
     intro = INTRO.format(target=target, request=request)
     conversation = Conversation(intro, settings, provider)
     tool_names = tuple(tool.name for tool in agent.tools)
-    context = Context(target, conversation, client, tools, tool_names)
+    context = Context(
+        target=target,
+        settings=settings,
+        conversation=conversation,
+        client=client,
+        tools=tools,
+        tool_names=tool_names,
+    )
     steps: list[Step] = []
     answer = ""
     error = None

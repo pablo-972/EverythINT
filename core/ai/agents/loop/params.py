@@ -1,6 +1,6 @@
 import json
 
-from core.ai.loop.context import Context, describe_leads
+from core.ai.agents.loop.context import Context, describe_leads
 from core.tools.base.result import Params
 from core.tools.tool import Tool
 

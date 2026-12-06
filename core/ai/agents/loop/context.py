@@ -4,8 +4,9 @@ from typing import Any
 import httpx
 from pydantic import BaseModel
 
+from config.sections.ai import AgentSettings
 from config.sections.tools import ToolsSettings
-from core.ai.conversation import Conversation
+from core.ai.chat.conversation import Conversation
 from core.tools.base.result import Params, ToolResult
 from core.tools.tool import Tool
 
@@ -15,6 +16,7 @@ class Context:
     """What the phases of a step share: one conversation with the model for
     the whole run, the steps so far and the leads it wants to follow."""
     target: str
+    settings: AgentSettings
     conversation: Conversation
     client: httpx.AsyncClient
     tools: ToolsSettings

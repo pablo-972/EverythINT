@@ -10,8 +10,8 @@ from core.utils.logger import setup_logging
 
 
 if TYPE_CHECKING:
-    from core.ai.agent import Agent, AgentResult
-    from core.ai.planner import SearchResult, Task
+    from core.ai.agents.loop.models import Agent, AgentResult
+    from core.ai.planning.models import SearchResult, Task
 
 
 async def run_search(
@@ -21,15 +21,16 @@ async def run_search(
     """Load the settings, set up the logs and let the planner search with the
     agents, one after another."""
     # LiteLLM takes seconds to load: only a search waits for it.
-    from core.ai import agent, planner
     from core.ai.agents import domains
+    from core.ai.agents.loop.run import run
+    from core.ai.planner import Planner
 
     settings = _load_settings(log_level)
     available_agents = [domains.AGENT]
     agents_by_name = {known.name: known for known in available_agents}
     _check_agent_settings(settings, agents_by_name)
 
-    search_planner = planner.Planner(
+    search_planner = Planner(
         settings.planner,
         _get_provider(settings, settings.planner),
         available_agents,
@@ -39,7 +40,7 @@ async def run_search(
 
         async def run_task(task: "Task") -> "AgentResult":
             agent_settings = settings.agents[task.agent]
-            return await agent.run(
+            return await run(
                 agents_by_name[task.agent],
                 task.target,
                 task.objective,

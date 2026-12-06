@@ -1,0 +1,115 @@
+from typing import Annotated, Any, Literal
+
+from pydantic import Field, create_model, model_validator
+
+from core.ai.agents.loop.models import Agent
+from core.ai.chat.conversation import Conversation
+from core.ai.planning.models import Plan, Task
+from core.utils.logger import get_logger
+
+
+logger = get_logger(__name__)
+
+PLAN = """\
+Request of the user: {request}
+
+Agents:
+{agents}
+
+Plan the tasks that answer the request. Answer in JSON:
+- "tasks": as few as possible, at most {max_tasks}. Each one has:
+  - "agent": the agent that does it.
+  - "target": what it investigates, copied exactly from the request.
+  - "objective": one sentence with what that agent has to find for the
+    request.
+"""
+
+REPLAN = """\
+Still missing: {missing}
+
+Agents:
+{agents}
+
+Plan new tasks only for what is missing. Answer in JSON:
+- "tasks": as few as possible, at most {max_tasks}. Each one has:
+  - "agent": the agent that does it.
+  - "target": what it investigates, copied exactly from the request or the
+    results.
+  - "objective": one sentence with what is missing that this agent has to
+    find.
+"""
+
+
+async def plan_tasks(
+    conversation: Conversation,
+    agents: list[Agent],
+    max_tasks: int,
+    request: str,
+) -> Plan:
+    """The first tasks for the agents."""
+    prompt = PLAN.format(
+        request=request,
+        agents=_list_agents(agents),
+        max_tasks=max_tasks,
+    )
+    return await _ask_plan(conversation, prompt, agents, max_tasks)
+
+
+async def replan_tasks(
+    conversation: Conversation,
+    agents: list[Agent],
+    max_tasks: int,
+    missing: str,
+) -> Plan:
+    """New tasks for what the last round did not find."""
+    prompt = REPLAN.format(
+        missing=missing,
+        agents=_list_agents(agents),
+        max_tasks=max_tasks,
+    )
+    return await _ask_plan(conversation, prompt, agents, max_tasks)
+
+
+async def _ask_plan(
+    conversation: Conversation,
+    prompt: str,
+    agents: list[Agent],
+    max_tasks: int,
+) -> Plan:
+    """Tasks for the agents, with their targets checked."""
+    plan_type = _build_plan_type(agents, max_tasks)
+    plan = await conversation.ask(prompt, plan_type)
+
+    tasks = [f"{task.agent} on {task.target}" for task in plan.tasks]
+    logger.info("plan: %s", "; ".join(tasks))
+    return plan
+
+
+def _list_agents(agents: list[Agent]) -> str:
+    lines = [f"- {agent.name}: {agent.description}" for agent in agents]
+    return "\n".join(lines)
+
+
+def _build_plan_type(agents: list[Agent], max_tasks: int) -> type[Plan]:
+    """Plan with only these agents, and targets that each one can take."""
+    by_name = {agent.name: agent for agent in agents}
+
+    def check_target(task: Task) -> Task:
+        clean_target = by_name[task.agent].clean_target
+        task.target = clean_target(task.target)
+        return task
+
+    # Types built at run time, which mypy cannot check.
+    agent_type: Any = Literal[*by_name]
+    target_validator: Any = model_validator(mode="after")(check_target)
+    task_type: Any = create_model(
+        "Task",
+        __base__=Task,
+        __validators__={"check_target": target_validator},
+        agent=agent_type,
+    )
+    tasks_type: Any = Annotated[
+        list[task_type],
+        Field(min_length=1, max_length=max_tasks),
+    ]
+    return create_model("Plan", __base__=Plan, tasks=tasks_type)

@@ -1,6 +1,6 @@
 import json
 
-from core.ai.loop.context import Context
+from core.ai.agents.loop.context import Context
 from core.tools.base.result import Params, ToolResult
 from core.tools.tool import Tool
 from core.utils.logger import get_logger

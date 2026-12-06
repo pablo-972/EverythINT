@@ -40,3 +40,8 @@ retries = 2
 options = { num_ctx = 8192, think = false }
 # Turns it may take, a repeated one too: each runs a tool at most.
 max_steps = 5
+# Names from the results of a step it may follow.
+max_leads = 25
+# What the model sees of the results of a step. More needs a bigger num_ctx.
+max_result_lines = 150
+max_value_length = 150

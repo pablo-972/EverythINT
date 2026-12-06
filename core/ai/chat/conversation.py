@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel
 
 from config.sections.ai import ModelSettings, ProviderSettings
-from core.ai.ask import Message, ask
+from core.ai.chat.ask import Message, ask
 
 
 @dataclass

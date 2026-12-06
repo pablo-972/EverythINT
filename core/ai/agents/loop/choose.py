@@ -2,7 +2,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, create_model
 
-from core.ai.loop.context import Context, describe_leads
+from core.ai.agents.loop.context import Context, describe_leads
 from core.tools.tool import Tool
 
 
