@@ -10,8 +10,8 @@ from core.utils.logger import setup_logging
 
 
 if TYPE_CHECKING:
-    from core.ai.agent import Agent
-    from core.ai.planner import SearchResult, Task, TaskResult
+    from core.ai.agent import Agent, AgentResult
+    from core.ai.planner import SearchResult, Task
 
 
 async def run_search(
@@ -37,9 +37,9 @@ async def run_search(
 
     async with build_client(settings.network) as client:
 
-        async def run_task(task: "Task") -> "TaskResult":
+        async def run_task(task: "Task") -> "AgentResult":
             agent_settings = settings.agents[task.agent]
-            result = await agent.run(
+            return await agent.run(
                 agents_by_name[task.agent],
                 task.target,
                 task.objective,
@@ -48,14 +48,16 @@ async def run_search(
                 client=client,
                 tools=settings.tools,
             )
-            return planner.TaskResult(task=task, result=result)
 
         return await search_planner.search(request, run_task)
 
 
 def _load_settings(log_level: str | None) -> Settings:
     settings = load_settings()
-    setup_logging(level=log_level or settings.log.level, log_dir=LOG_PATH)
+    if log_level is None:
+        log_level = settings.log.level
+
+    setup_logging(level=log_level, log_dir=LOG_PATH)
     return settings
 
 
@@ -64,7 +66,11 @@ def _check_agent_settings(
     agents_by_name: dict[str, "Agent"],
 ) -> None:
     """Before planning, so that a missing section does not stop it halfway."""
-    missing = [name for name in agents_by_name if name not in settings.agents]
+    missing = []
+    for name in agents_by_name:
+        if name not in settings.agents:
+            missing.append(name)
+
     if missing:
         sections = ", ".join(f"[agents.{name}]" for name in missing)
         raise ConfigError(f"ai.toml has no {sections}")

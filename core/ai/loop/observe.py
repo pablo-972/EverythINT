@@ -45,10 +45,16 @@ def _build_observation_type(step: ToolResult) -> type[Observation]:
     name, a value or a word of a value, such as the server of an MX."""
     names: set[str] = set()
     for item in step.results:
-        names |= {item.name, item.value, *item.value.split()}
+        names.add(item.name)
+        names.add(item.value)
+        names.update(item.value.split())
 
     def check_leads(observation: Observation) -> Observation:
-        unknown = [lead for lead in observation.leads if lead not in names]
+        unknown = []
+        for lead in observation.leads:
+            if lead not in names:
+                unknown.append(lead)
+
         if unknown:
             raise ValueError(f"not in the results: {', '.join(unknown)}")
 
@@ -66,10 +72,9 @@ def _build_observation_type(step: ToolResult) -> type[Observation]:
 def _describe_result(step: ToolResult) -> str:
     """The results of a step, delimited: they come from outside."""
     lines = [f"{step.tool} {json.dumps(step.params)}"]
-    lines += [
-        f"  {_clean(item.name)} {item.type} {_clean(item.value)}"
-        for item in step.results[:MAX_RESULT_LINES]
-    ]
+    for item in step.results[:MAX_RESULT_LINES]:
+        lines.append(f"  {_clean(item.name)} {item.type} {_clean(item.value)}")
+
     if len(step.results) > MAX_RESULT_LINES:
         lines.append(f"  and {len(step.results) - MAX_RESULT_LINES} more")
     if step.error:

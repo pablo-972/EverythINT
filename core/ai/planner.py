@@ -77,16 +77,20 @@ class Plan(BaseModel):
     @model_validator(mode="after")
     def check_tasks(self) -> Self:
         """Two tasks of one agent on one target would repeat its searches."""
-        pairs = [(task.agent, task.target) for task in self.tasks]
-        if len(set(pairs)) < len(pairs):
-            message = "one task per agent and target: join their objectives"
-            raise ValueError(message)
+        seen = set()
+        for task in self.tasks:
+            pair = (task.agent, task.target)
+            if pair in seen:
+                message = "one task per agent and target: join their objectives"
+                raise ValueError(message)
+            seen.add(pair)
 
         return self
 
 
 class TaskResult(BaseModel):
     task: Task
+    round: int
     result: AgentResult
 
 
@@ -98,15 +102,22 @@ class Evaluation(BaseModel):
 
 # How the caller runs the agent of a task: the planner does not know their
 # settings nor the HTTP client.
-TaskRunner = Callable[[Task], Awaitable[TaskResult]]
+TaskRunner = Callable[[Task], Awaitable[AgentResult]]
 
 
 class SearchResult(BaseModel):
     request: str
     tasks: list[TaskResult]
-    evaluation: Evaluation
+    evaluations: list[Evaluation]
+    """One per round."""
+
     tokens: int
     """Of the planner and the agents."""
+
+    @property
+    def evaluation(self) -> Evaluation:
+        """The last one, with the answer to the request."""
+        return self.evaluations[-1]
 
 
 @dataclass
@@ -126,12 +137,16 @@ class Planner:
         """Rounds of tasks until the request is achieved or max_rounds."""
         plan = await self.plan(request)
         tasks: list[TaskResult] = []
+        evaluations: list[Evaluation] = []
         round_number = 1
         while True:
-            results = [await self._run(task, run_task) for task in plan.tasks]
+            results = []
+            for task in plan.tasks:
+                results.append(await self._run(task, round_number, run_task))
             tasks += results
 
             evaluation = await self.evaluate(results)
+            evaluations.append(evaluation)
             is_last = round_number == self.settings.max_rounds
             if evaluation.is_achieved or is_last:
                 break
@@ -139,12 +154,15 @@ class Planner:
             round_number += 1
             plan = await self.replan(evaluation.missing)
 
-        agent_tokens = sum(task.result.tokens for task in tasks)
+        tokens = self.conversation.tokens
+        for task_result in tasks:
+            tokens += task_result.result.tokens
+
         return SearchResult(
             request=request,
             tasks=tasks,
-            evaluation=evaluation,
-            tokens=self.conversation.tokens + agent_tokens,
+            evaluations=evaluations,
+            tokens=tokens,
         )
 
     async def plan(self, request: str) -> Plan:
@@ -157,8 +175,8 @@ class Planner:
 
     async def evaluate(self, results: list[TaskResult]) -> Evaluation:
         """The answer to the request, and what is still missing."""
-        described = "\n\n".join(_describe_task(result) for result in results)
-        prompt = EVALUATE.format(results=described)
+        described = [_describe_task(result) for result in results]
+        prompt = EVALUATE.format(results="\n\n".join(described))
         evaluation = await self.conversation.ask(prompt, Evaluation)
 
         logger.info(
@@ -187,9 +205,15 @@ class Planner:
         logger.info("plan: %s", "; ".join(tasks))
         return plan
 
-    async def _run(self, task: Task, run_task: TaskRunner) -> TaskResult:
+    async def _run(
+        self,
+        task: Task,
+        round_number: int,
+        run_task: TaskRunner,
+    ) -> TaskResult:
         logger.info("%s on %s: %s", task.agent, task.target, task.objective)
-        return await run_task(task)
+        result = await run_task(task)
+        return TaskResult(task=task, round=round_number, result=result)
 
 
 def _build_plan_type(agents: list[Agent], max_tasks: int) -> type[Plan]:
@@ -224,14 +248,18 @@ def _describe_task(task_result: TaskResult) -> str:
 
     lines = [f"{task.agent} on {task.target}: {task.objective}"]
     for step in result.steps:
-        found = f"{len(step.results)} results"
-        if step.error:
-            found += f", failed: {step.error}"
-        lines.append(f"  ran {step.tool} {json.dumps(step.params)}: {found}")
+        run = step.result
+        found = f"{len(run.results)} results"
+        if run.error:
+            found += f", failed: {run.error}"
+        lines.append(f"  ran {run.tool} {json.dumps(run.params)}: {found}")
 
     if result.error:
         lines.append(f"  stopped: {result.error}")
-    lines.append(f"  answer: {result.answer or 'none'}")
+    if result.answer:
+        lines.append(f"  answer: {result.answer}")
+    else:
+        lines.append("  answer: none")
     if result.leads:
         lines.append(f"  not looked into: {', '.join(result.leads)}")
 

@@ -116,13 +116,19 @@ def _get_content(response: Any, *, model: ModelSettings) -> str:
             "raise its max_tokens",
         )
 
-    return choice.message.content or ""
+    content: str | None = choice.message.content
+    if content is None:
+        return ""
+
+    return content
 
 
 def _describe_errors(exc: ValidationError) -> str:
     lines = []
     for error in exc.errors():
-        location = ".".join(str(part) for part in error["loc"]) or "answer"
+        parts = [str(part) for part in error["loc"]]
+        # An error of the whole answer has no field.
+        location = ".".join(parts) if parts else "answer"
         lines.append(f"- {location}: {error['msg']}")
 
     return "\n".join(lines)

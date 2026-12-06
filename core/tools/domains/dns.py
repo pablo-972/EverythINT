@@ -68,27 +68,26 @@ async def dns(
             services it uses, such as SPF or verifications.
     """
     limit = asyncio.Semaphore(settings.max_concurrent)
-    lookups = await asyncio.gather(
-        *(
-            _look_up(client, settings, limit, domain, record_type)
-            for domain in dict.fromkeys(domains)
-            for record_type in dict.fromkeys(types)
-        ),
-        return_exceptions=True,
-    )
+    lookups = []
+    for domain in _unique(domains):
+        for record_type in _unique(types):
+            lookup = _look_up(client, settings, limit, domain, record_type)
+            lookups.append(lookup)
+
+    answers = await asyncio.gather(*lookups, return_exceptions=True)
 
     items: list[Item] = []
     errors: list[str] = []
-    for lookup in lookups:
-        if isinstance(lookup, ToolError):
-            errors.append(str(lookup))
-        elif isinstance(lookup, BaseException):
-            raise lookup
+    for answer in answers:
+        if isinstance(answer, ToolError):
+            errors.append(str(answer))
+        elif isinstance(answer, BaseException):
+            raise answer
         else:
-            items.extend(lookup)
+            items += answer
 
     # The CNAME comes once per type.
-    items = list(dict.fromkeys(items))
+    items = _unique(items)
     if errors:
         raise ToolError("; ".join(errors), items)
 
@@ -123,11 +122,12 @@ async def _look_up(
         message = f"{record_type} of {domain}: DNS status {answer.status}"
         raise ToolError(message)
 
-    items = [
-        _to_item(domain, TYPE_NAMES[record.type], record.data)
-        for record in answer.records
-        if record.type in TYPE_NAMES
-    ]
+    items = []
+    for record in answer.records:
+        if record.type in TYPE_NAMES:
+            type_name = TYPE_NAMES[record.type]
+            items.append(_to_item(domain, type_name, record.data))
+
     return items
 
 
@@ -142,7 +142,9 @@ def _clean_value(record_type: str, data: str) -> str:
     match record_type:
         case "txt":
             pieces = QUOTED_TEXT.findall(data)
-            return "".join(pieces) if pieces else data
+            if not pieces:
+                return data
+            return "".join(pieces)
         case "mx":
             priority, _, server = data.partition(" ")
             # A lone dot means that the domain takes no mail.
@@ -153,3 +155,13 @@ def _clean_value(record_type: str, data: str) -> str:
             return data.removesuffix(".")
         case _:
             return data
+
+
+def _unique[T](values: list[T]) -> list[T]:
+    """Without repeated values, in their order."""
+    unique: list[T] = []
+    for value in values:
+        if value not in unique:
+            unique.append(value)
+
+    return unique

@@ -92,10 +92,11 @@ def tool(function: ToolFunction) -> Tool:
 
 def _read_docstring(function: ToolFunction) -> tuple[str, dict[str, str]]:
     """What the tool does, and the text of each parameter in Args."""
-    text = inspect.cleandoc(function.__doc__ or "")
-    description, _, args = text.partition("\n\nArgs:\n")
-    if not description:
+    if not function.__doc__:
         raise TypeError(f"{function.__name__}: no docstring")
+
+    text = inspect.cleandoc(function.__doc__)
+    description, _, args = text.partition("\n\nArgs:\n")
 
     descriptions: dict[str, str] = {}
     current = ""
@@ -166,3 +167,4 @@ def _get_default(parameter: inspect.Parameter) -> Any:
         return ...
 
     return parameter.default
+

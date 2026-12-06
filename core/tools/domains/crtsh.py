@@ -36,7 +36,8 @@ async def crtsh(
     domain: Domain,
 ) -> list[Item]:
     """Finds the subdomains of a domain, such as www or mail, and other
-    domains in its certificates, which often belong to the same owner. Slow.
+    domains in its certificates, which often belong to the same owner. Use
+    it to find the names of a domain before looking them up.
 
     Args:
         domain: The domain, such as example.com.
@@ -55,10 +56,9 @@ async def crtsh(
         domain,
         max_related=settings.max_related_names,
     )
-    return [
-        *_to_items(domain, SUBDOMAIN, subdomains),
-        *_to_items(domain, RELATED_DOMAIN, related),
-    ]
+    items = _to_items(domain, SUBDOMAIN, subdomains)
+    items += _to_items(domain, RELATED_DOMAIN, related)
+    return items
 
 
 async def _download(
@@ -106,13 +106,16 @@ def _find_names(
     subdomains: set[str] = set()
     related: set[str] = set()
     for certificate in certificates:
-        names = _read_names(certificate)
-        own = {name for name in names if is_in_domain(name, domain)}
-        subdomains |= own - {domain}
+        others: set[str] = set()
+        for name in _read_names(certificate):
+            if not is_in_domain(name, domain):
+                others.add(name)
+            elif name != domain:
+                subdomains.add(name)
 
-        others = names - own
-        if len({_registered_domain(name) for name in others}) <= max_related:
-            related |= others
+        # Big providers put hundreds of their clients in one certificate.
+        if _count_domains(others) <= max_related:
+            related.update(others)
 
     return sorted(subdomains), sorted(related)
 
@@ -120,11 +123,22 @@ def _find_names(
 def _read_names(certificate: Certificate) -> set[str]:
     """Its domains: without the * of wildcards, and without the emails and
     free text that some certificates hold."""
-    names = {
-        line.strip().lower().removeprefix("*.")
-        for line in certificate.name_value.splitlines()
-    }
-    return {name for name in names if is_domain(name)}
+    names = set()
+    for line in certificate.name_value.splitlines():
+        name = line.strip().lower().removeprefix("*.")
+        if is_domain(name):
+            names.add(name)
+
+    return names
+
+
+def _count_domains(names: set[str]) -> int:
+    """How many registered domains the names belong to."""
+    domains = set()
+    for name in names:
+        domains.add(_registered_domain(name))
+
+    return len(domains)
 
 
 def _registered_domain(name: str) -> str:

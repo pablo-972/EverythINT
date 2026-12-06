@@ -39,8 +39,17 @@ class Agent:
     """Raises ValueError if it cannot investigate that."""
 
 
+class Step(BaseModel):
+    """One turn of the loop: why the model chose the tool, what the tool
+    returned, and what the model saw in it."""
+    reason: str
+    result: ToolResult
+    seen: str = ""
+    leads: list[str] = []
+
+
 class AgentResult(BaseModel):
-    steps: list[ToolResult]
+    steps: list[Step]
     answer: str
     """What the model saw in the last step."""
 
@@ -74,23 +83,33 @@ async def run(
     conversation = Conversation(intro, settings, provider)
     tool_names = tuple(tool.name for tool in agent.tools)
     context = Context(target, conversation, client, tools, tool_names)
+    steps: list[Step] = []
     answer = ""
     error = None
+    repeated = None
 
     try:
-        while len(context.steps) < settings.max_steps:
-            tool, reason = await choose_tool(context, agent.tools)
+        # A turn that repeats a step counts too, so that it cannot go on.
+        for _ in range(settings.max_steps):
+            tool, reason = await choose_tool(context, agent.tools, repeated)
             logger.info("%s chooses %s: %s", agent.name, tool.name, reason)
 
             params = await fill_params(context, tool, reason)
             if context.has_run(tool, params):
                 logger.warning("%s was already run with that", tool.name)
-                break
+                repeated = tool.name
+                continue
+            repeated = None
 
             result = await execute_tool(context, tool, params)
             context.steps.append(result)
+            # Kept before observing, in case the model fails then.
+            steps.append(Step(reason=reason, result=result))
 
             observation = await observe(context)
+            steps[-1] = steps[-1].model_copy(
+                update={"seen": observation.answer, "leads": observation.leads},
+            )
             answer = observation.answer
             context.add_leads(observation.leads)
             logger.info("%s sees: %s", agent.name, answer)
@@ -104,7 +123,7 @@ async def run(
         error = str(exc)
 
     return AgentResult(
-        steps=context.steps,
+        steps=steps,
         answer=answer,
         leads=context.pending_leads(),
         error=error,

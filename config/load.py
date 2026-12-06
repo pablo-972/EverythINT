@@ -20,8 +20,11 @@ def load_settings() -> Settings:
 
 
 def format_validation_error(exc: ValidationError) -> str:
-    lines = [_format_error_details(error) for error in exc.errors()]
-    return "invalid configuration:\n" + "\n".join(f"  {line}" for line in lines)
+    lines = ["invalid configuration:"]
+    for error in exc.errors():
+        lines.append(f"  {_format_error_details(error)}")
+
+    return "\n".join(lines)
 
 
 def _format_error_details(error: ErrorDetails) -> str:
@@ -45,11 +48,15 @@ def _allowed_keys(
     for part in path:
         if isinstance(current, type) and issubclass(current, BaseModel):
             field = current.model_fields.get(str(part))
-            current = field.annotation if field else None
+            if field is None:
+                return []
+            current = field.annotation
         else:
             # A dict of models: step into the type of its values.
             args = get_args(current)
-            current = args[-1] if args else None
+            if not args:
+                return []
+            current = args[-1]
 
     if isinstance(current, type) and issubclass(current, BaseModel):
         return sorted(current.model_fields)

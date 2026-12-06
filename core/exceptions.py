@@ -22,5 +22,7 @@ class ToolError(EverythINTError):
 
     def __init__(self, message: str, results: list[Any] | None = None) -> None:
         super().__init__(message)
-        self.results = results or []
+        if results is None:
+            results = []
+        self.results = results
         """What it found before failing."""

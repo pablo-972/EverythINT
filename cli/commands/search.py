@@ -4,7 +4,8 @@ from pathlib import Path
 
 from config.sections.path import REPORTS_PATH
 from core.orchestrator import run_search
-from core.report import console
+from core.report.formats import console
+from core.report.models import Report
 from core.report.save import ReportFormat, save_report
 
 
@@ -32,8 +33,11 @@ def add_search_arguments(parser: argparse.ArgumentParser) -> None:
 
 def run_search_command(args: argparse.Namespace) -> None:
     search = asyncio.run(run_search(args.request, args.log_level))
-    print(console.render(search))
+    report = Report.from_search(search)
+    
+    print()
+    print(console.render(report))
 
     if args.format:
-        path = save_report(search, args.format, args.output)
+        path = save_report(report, args.format, args.output)
         print(f"saved: {path}")

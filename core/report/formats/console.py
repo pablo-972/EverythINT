@@ -1,0 +1,248 @@
+from rich import box
+from rich.console import Console, Group, RenderableType
+from rich.padding import Padding
+from rich.table import Table
+from rich.text import Text
+from rich.tree import Tree
+
+from core.report.models import (
+    AgentReport,
+    Evaluation,
+    Found,
+    Report,
+    StepReport,
+    TaskReport,
+)
+
+
+# Wider lines are hard to read, even on a wide terminal.
+MAX_WIDTH = 100
+
+# Values of one name and type on the screen. The saved reports have all.
+MAX_VALUES = 5
+
+# Of "answer" and "stopped", the longest labels of a task.
+LABEL_WIDTH = 7
+
+# Before each step. Not a quote, as ruff thinks.
+STEP_MARK = "›"  # noqa: RUF001
+
+
+def render(report: Report) -> str:
+    """For a terminal, with colors when it has them. The same parts as the
+    JSON: prompt, answer, planner, agents and stats."""
+    console = Console(highlight=False)
+    console.width = min(console.width, MAX_WIDTH)
+
+    with console.capture() as capture:
+        console.print(_render_section("Prompt", Text(report.request)))
+        console.print()
+        console.print(_render_section("Answer", _render_answer(report)))
+        console.print()
+        console.print(_render_section("Planner", _render_planner(report)))
+        console.print()
+        console.print(_render_section("Agents", _render_agents(report)))
+        console.print()
+        console.print(Text(_summarize(report), style="dim"))
+
+    return capture.get().rstrip("\n")
+
+
+def _render_section(title: str, content: RenderableType) -> RenderableType:
+    return Group(
+        Text(title, style="bold blue"),
+        Text("─" * len(title), style="blue"),
+        content,
+    )
+
+
+def _render_answer(report: Report) -> RenderableType:
+    answer = report.answer
+    mark = ("✓ ", "green") if answer.achieved else ("✗ ", "yellow")
+
+    parts: list[RenderableType] = [Text.assemble(mark, answer.text)]
+    if answer.missing:
+        parts.append(Text(f"  missing: {answer.missing}", "yellow"))
+    return Group(*parts)
+
+
+def _render_planner(report: Report) -> RenderableType:
+    """One row per task it gave, by round, with its evaluation of the round
+    in the first row."""
+    table = Table(box=box.SIMPLE_HEAD, show_edge=False, pad_edge=False)
+    table.add_column("Round", style="dim")
+    table.add_column("Agent", style="cyan")
+    table.add_column("Target", no_wrap=True)
+    table.add_column("Task", ratio=3, overflow="fold")
+    table.add_column("Evaluation", ratio=2, overflow="fold")
+
+    for round_ in report.planner:
+        for index, task in enumerate(round_.tasks):
+            # The round and its evaluation only in its first row.
+            if index == 0:
+                number = str(round_.round)
+                evaluation = _describe_evaluation(round_.evaluation)
+            else:
+                number = ""
+                evaluation = Text()
+
+            # Text, so that what a model writes is never read as markup.
+            table.add_row(
+                number,
+                task.agent,
+                Text(task.target),
+                Text(task.task),
+                evaluation,
+            )
+
+    return table
+
+
+def _render_agents(report: Report) -> RenderableType:
+    parts: list[RenderableType] = []
+    for name, agent in report.agents.items():
+        if parts:
+            parts.append(Text())
+        parts += [
+            Text(name.capitalize(), style="bold cyan"),
+            _indent(_render_agent(agent), 2),
+        ]
+
+    return Group(*parts)
+
+
+def _render_agent(agent: AgentReport) -> RenderableType:
+    parts: list[RenderableType] = [Text("Found", style="bold")]
+    if agent.found:
+        parts.append(_render_found(agent.found))
+    else:
+        parts.append(Text("nothing", style="dim"))
+
+    parts += [Text(), Text("Tasks", style="bold")]
+    for index, task in enumerate(agent.tasks):
+        if index:
+            parts.append(Text())
+        parts.append(_render_task(task))
+
+    return Group(*parts)
+
+
+def _render_found(found: Found) -> RenderableType:
+    """A tree per name. The types have the same width in every tree, so that
+    the values line up."""
+    type_width = 0
+    for types in found.values():
+        for type_ in types:
+            type_width = max(type_width, len(type_))
+
+    trees = []
+    for name, types in found.items():
+        # Text, so that what a service returns is never read as markup.
+        tree = Tree(Text(name, style="bold"), guide_style="dim")
+        for type_, values in types.items():
+            row = Table.grid(padding=(0, 2))
+            row.add_column(width=type_width, style="dim")
+            row.add_column(overflow="fold")
+            row.add_row(type_, Text(_join_values(values)))
+            tree.add(row)
+        trees.append(tree)
+
+    return Group(*trees)
+
+
+def _render_task(task: TaskReport) -> RenderableType:
+    title = Text.assemble(
+        (f"Round {task.round}", "dim"),
+        " · ",
+        (task.target, "bold"),
+        "  ",
+        (task.task, "italic"),
+    )
+    parts: list[RenderableType] = [title]
+    for number, step in enumerate(task.steps, start=1):
+        parts.append(_indent(_render_step(number, step), 2))
+
+    closing = _build_details()
+    closing.add_row("answer", _or_none(task.answer))
+    if task.stopped:
+        closing.add_row("stopped", Text(task.stopped, style="red"))
+    parts.append(_indent(closing, 2))
+
+    return Group(*parts)
+
+
+def _render_step(number: int, step: StepReport) -> RenderableType:
+    """Which tool with what, its result, why the model chose it and what it
+    saw."""
+    line = Table.grid(expand=True, padding=(0, 2))
+    line.add_column(ratio=1, overflow="fold")
+    line.add_column(justify="right")
+    line.add_row(
+        Text.assemble(
+            (f"{number} {STEP_MARK} ", "dim"),
+            (step.tool, "cyan"),
+            "  ",
+            step.describe_params(),
+        ),
+        _describe_outcome(step),
+    )
+
+    details = _build_details()
+    details.add_row("why", Text(step.reason))
+    details.add_row("saw", _or_none(step.seen))
+    if step.leads:
+        details.add_row("leads", Text(", ".join(step.leads)))
+
+    return Group(line, _indent(details, 4))
+
+
+def _build_details() -> Table:
+    """Label and text, as in "why  the model chose it because..."."""
+    details = Table.grid(padding=(0, 2))
+    details.add_column(width=LABEL_WIDTH, style="dim", no_wrap=True)
+    details.add_column(overflow="fold")
+    return details
+
+
+def _describe_outcome(step: StepReport) -> Text:
+    style = "red" if step.error else "dim"
+    return Text(step.describe_outcome(), style=style)
+
+
+def _describe_evaluation(evaluation: Evaluation) -> Text:
+    if evaluation.achieved:
+        return Text("✓ achieved", style="green")
+
+    return Text(f"✗ missing: {evaluation.missing}", style="yellow")
+
+
+def _join_values(values: list[str]) -> str:
+    shown = ", ".join(values[:MAX_VALUES])
+    hidden = len(values) - MAX_VALUES
+    if hidden <= 0:
+        return shown
+
+    return f"{shown} … and {hidden} more"
+
+
+def _summarize(report: Report) -> str:
+    stats = report.stats
+    parts = [
+        f"rounds: {stats.rounds}",
+        f"tools run: {stats.tools_run}",
+        f"results: {stats.results}",
+        f"tokens: {stats.tokens:,}",
+    ]
+    return " · ".join(parts)
+
+
+def _or_none(text: str) -> Text:
+    """Text, so that what a model writes is never read as markup."""
+    if not text:
+        return Text("none", style="dim")
+
+    return Text(text)
+
+
+def _indent(renderable: RenderableType, spaces: int) -> RenderableType:
+    return Padding(renderable, (0, 0, 0, spaces))

@@ -9,10 +9,16 @@ from core.tools.tool import Tool
 CHOOSE_TOOL = """\
 Tools:
 {tools}
-{leads}
+{leads}{repeated}
 Choose the tool to use now. Answer in JSON:
 - "reason": one sentence about what is still missing to answer the request.
 - "tool": the name of the tool that finds it.
+"""
+
+
+REPEATED = """
+You already ran {tool} with those parameters. Choose another tool, or other
+parameters.
 """
 
 
@@ -24,16 +30,21 @@ class ToolChoice(BaseModel):
 async def choose_tool(
     context: Context,
     tools: tuple[Tool, ...],
+    repeated: str | None = None,
 ) -> tuple[Tool, str]:
-    """The tool the model chooses, and why."""
+    """The tool the model chooses, and why. repeated is the tool it ran
+    again with the same parameters in the last turn, if it did."""
     by_name = {tool.name: tool for tool in tools}
     tools_text = "\n".join(
         f"- {tool.name}: {tool.description}" for tool in tools
     )
-    choice = await context.ask(
-        CHOOSE_TOOL.format(tools=tools_text, leads=describe_leads(context)),
-        _build_choice_type(list(by_name)),
+    repeated_text = REPEATED.format(tool=repeated) if repeated else ""
+    prompt = CHOOSE_TOOL.format(
+        tools=tools_text,
+        leads=describe_leads(context),
+        repeated=repeated_text,
     )
+    choice = await context.ask(prompt, _build_choice_type(list(by_name)))
     return by_name[choice.tool], choice.reason
 
 

@@ -30,5 +30,11 @@ def check_config(args: argparse.Namespace) -> None:
 
 
 def _describe_config_files() -> str:
-    files = [path.name for path in CONFIG_PATHS if path.is_file()]
-    return ", ".join(files) or "none, defaults and environment only"
+    files = []
+    for path in CONFIG_PATHS:
+        if path.is_file():
+            files.append(path.name)
+
+    if not files:
+        return "none, defaults and environment only"
+    return ", ".join(files)
