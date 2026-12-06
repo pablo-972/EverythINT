@@ -1,0 +1,150 @@
+# Configuration
+
+EvINT works without any configuration file: the defaults are in the
+`*.example.toml` files of `config/user/`. To change an option, write it in the
+file without `.example`, which git ignores. Only what you change goes there.
+
+
+## Files
+
+| Example | Your file | Holds |
+| --- | --- | --- |
+| `evint.example.toml` | `evint.toml` | General options: the logs |
+| `ai.example.toml` | `ai.toml` | Model providers, the planner and each agent |
+| `tools.example.toml` | `tools.toml` | The network and each tool |
+| `.env.example` (project root) | `.env` | Secrets: API keys and passwords |
+
+The values are read in this order, highest first:
+
+1. Environment variables.
+2. `.env`.
+3. `evint.toml`, `ai.toml` and `tools.toml`.
+4. The `*.example.toml` files.
+
+An environment variable starts with `EVINT_` and uses `__` between levels:
+
+```bash
+EVINT_LOG__LEVEL=DEBUG
+```
+
+```bash
+EVINT_AGENTS__DOMAINS__MAX_STEPS=8
+```
+
+Settings go in the TOML files and secrets in `.env`, so that the TOML files
+can be shared without leaking keys.
+
+
+## Models
+
+`ai.toml` has the model of the planner and of each agent. A model is named as
+LiteLLM names it, `"<provider>/<model>"`:
+
+```toml
+[planner]
+name = "ollama_chat/qwen2.5:3b"
+
+[agents.domains]
+name = "ollama_chat/qwen3.5:2b"
+```
+
+| Option | Meaning |
+| --- | --- |
+| `name` | `"<provider>/<model>"`, see the [LiteLLM providers](https://docs.litellm.ai/docs/providers) |
+| `temperature` | 0 to 2. 0 keeps the answers stable |
+| `seed` | The same seed and prompt give the same answer |
+| `max_tokens` | Per answer. An answer cut by it is an error |
+| `retries` | New tries after an invalid answer |
+| `options` | Sent to the provider as they are, such as `num_ctx` and `think` for Ollama |
+
+The planner has two more:
+
+| Option | Meaning |
+| --- | --- |
+| `max_tasks` | Agents it may launch in one round |
+| `max_rounds` | Rounds of tasks: after the first, only for what is missing |
+
+And each agent four more:
+
+| Option | Meaning |
+| --- | --- |
+| `max_steps` | Turns it may take, a repeated one too |
+| `max_leads` | Names from the results of a step it may follow |
+| `max_result_lines` | Results of a step the model sees; the rest are only counted |
+| `max_value_length` | Characters of each result the model sees |
+
+`max_result_lines` and `max_value_length` decide how much of the context of
+the model the results take. Raising them needs a bigger `num_ctx`, or Ollama
+cuts the prompt without saying so.
+
+When you change the provider of a model, write its `options` too: `options =
+{}` for none, or the Ollama ones of the example would reach the new provider.
+
+
+## Providers
+
+A provider section is named like the first part of the model name. Without
+one, LiteLLM's defaults are used:
+
+```toml
+[providers.ollama_chat]
+api_base = "http://localhost:11434"
+timeout_seconds = 120.0
+```
+
+| Option | Meaning |
+| --- | --- |
+| `api_base` | The address of the server |
+| `api_key` | Only in `.env`: `EVINT_PROVIDERS__<PROVIDER>__API_KEY` |
+| `timeout_seconds` | Per request. Unset: LiteLLM's |
+
+
+## Tools
+
+`tools.toml` has the network and one section per tool:
+
+```toml
+[network]
+user_agent = "EverythINT/0.1"
+
+[tools.crtsh]
+timeout_seconds = 60.0
+
+[tools.dns]
+url = "https://cloudflare-dns.com/dns-query"
+```
+
+Every option is described in `tools.example.toml`, and the tools in
+[Tools](../tools/README.md).
+
+
+## Checking the Configuration
+
+```bash
+python main.py config check
+```
+
+```text
+configuration is valid (ai.toml)
+```
+
+`config show` prints the whole configuration in use as JSON, with the secrets
+masked:
+
+```bash
+python main.py config show
+```
+
+A wrong value or an unknown key stops EvINT with the place and the reason:
+
+```text
+error: invalid configuration:
+  unknown key "agents.domains.max_step" (allowed: max_leads, max_result_lines, max_steps, ...)
+```
+
+
+## Related Pages
+
+- [Command Line](cli.md)
+- [Agents](../agents/README.md)
+- [Troubleshooting](../troubleshooting/README.md)

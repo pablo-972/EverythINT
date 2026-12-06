@@ -1,0 +1,101 @@
+# Troubleshooting
+
+Known issues and their fixes, grouped by where they happen.
+
+
+## Categories
+
+- [Configuration](#configuration)
+- [Models](#models)
+- [Tools](#tools)
+- [Results](#results)
+
+
+## Configuration
+
+### `error: missing ai.example.toml: it has the defaults`
+
+An example file of `config/user/` was deleted or renamed. They are the
+defaults of every option, so EvINT cannot start without them. Get it back
+from git:
+
+```bash
+git checkout -- config/user/
+```
+
+### `unknown key "..."`
+
+A key in a TOML file or an `EVINT_*` variable is not an option. The error
+lists the valid keys of that section. Check the spelling, such as `max_steps`
+and not `max_step`.
+
+### `error: ai.toml has no [agents.<name>]`
+
+The agent has no model. Add its section to `ai.toml`, or check that the
+example has it.
+
+
+## Models
+
+### `call to ollama_chat/... failed`
+
+Ollama is not running, the model is not pulled, or `api_base` points
+elsewhere. Check:
+
+```bash
+ollama list
+```
+
+### `litellm.Timeout ... Timeout passed=120.0`
+
+The model took more than `timeout_seconds` for one answer. It happens on a
+CPU, with long prompts, or while Ollama loads the model. Raise
+`timeout_seconds` in `[providers.ollama_chat]` of `ai.toml`, or use a smaller
+model.
+
+### `answer from ... cut at 1024 tokens: raise its max_tokens`
+
+The answer did not fit in `max_tokens`. Raise it for that model in
+`ai.toml`. With models that think, check that `think = false` is in their
+`options`, or the thinking can use all the tokens.
+
+### `invalid answer from ...`
+
+The model gave answers that did not follow the schema, even after `retries`
+tries. Small models do it more. Use a bigger model for that agent, or raise
+`retries`.
+
+### The agent repeats the same tool
+
+Small models sometimes choose a tool they already ran. EvINT tells them and
+lets them choose again, but each try counts for `max_steps`. A bigger model,
+or a higher `max_steps`, helps.
+
+
+## Tools
+
+### crt.sh answers `502`, `503` or nothing
+
+crt.sh is often overloaded. The tool tries `tries` times, `wait_seconds`
+apart, within `max_seconds`. If it still fails, try again later: the agent
+goes on with DNS meanwhile.
+
+### Few subdomains are looked up in DNS
+
+An agent follows at most `max_leads` names per step. Raise it in
+`[agents.<name>]` of `ai.toml`.
+
+
+## Results
+
+### The answer says something the tools did not find
+
+The answer is written by a model, and small models sometimes invent. The
+facts are what the tools returned: check them in the Agents part of the
+output, or in the JSON with `-f json`.
+
+
+## Related Pages
+
+- [Configuration](../getting-started/configuration.md)
+- [Command Line](../getting-started/cli.md)

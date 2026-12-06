@@ -1,0 +1,51 @@
+# The domains Agent
+
+Finds the subdomains of a domain and their DNS records: IP addresses, mail
+servers and services.
+
+| | |
+| --- | --- |
+| Target | A domain, such as `example.com` |
+| Tools | [crtsh](../tools/crtsh.md), [dns](../tools/dns.md) |
+| Model | `qwen3.5:2b` by default, in `[agents.domains]` of `ai.toml` |
+
+
+## How It Works
+
+A typical search for the IP addresses of the subdomains of a domain goes
+like this:
+
+1. It runs `crtsh` on the domain and gets its subdomains from the public
+   record of certificates.
+2. It marks the subdomains that matter for the request as leads.
+3. It runs `dns` on the domain and on those leads, with the record types it
+   needs: `A` and `AAAA` for addresses, `MX` for mail, `TXT` for services.
+4. If the DNS records point to other names, such as a mail server, it may
+   follow them too.
+
+Every tool must run on the target, so the agent always ends up with both the
+names and the records of the domain itself.
+
+
+## Requests It Fits
+
+- "the test servers of example.com and their IP addresses"
+- "the mail servers of example.com"
+- "which services does example.com use, from its TXT records"
+- "all the subdomains of example.com"
+
+
+## Limits
+
+- It only knows what is public: certificates and DNS.
+- crt.sh only has the names that appear in certificates. A subdomain without
+  its own certificate, or under a wildcard one, does not appear.
+- With the default `max_leads` of 10, a domain with many subdomains is only
+  partly looked up in DNS. Raise it in `ai.toml` if you need more.
+
+
+## Related Pages
+
+- [Agents](README.md)
+- [crt.sh](../tools/crtsh.md)
+- [DNS](../tools/dns.md)

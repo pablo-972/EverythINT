@@ -1,0 +1,88 @@
+# Command Line
+
+```text
+python main.py [--log-level LEVEL] <command> ...
+```
+
+`--log-level` (`DEBUG`, `INFO`, `WARNING` or `ERROR`) changes the logs of one
+run. It goes before the command, and overrides `log.level` of `evint.toml`.
+
+
+## search
+
+Plans a request, runs the agents, and shows what they found:
+
+```bash
+python main.py search "all the IP addresses of the subdomains of example.com"
+```
+
+| Option | Meaning |
+| --- | --- |
+| `request` | What to find, in your own words and in any language |
+| `-f`, `--format` | Also save the result: `json`, `csv` or `stix` |
+| `-o`, `--output` | Folder of the saved result. Default: `reports/` |
+
+The result is always shown in the terminal, in four parts:
+
+| Part | What it shows |
+| --- | --- |
+| Prompt | Your request |
+| Answer | The answer of the planner, `✓` when it is achieved, and what is missing |
+| Planner | The tasks of each round, and its evaluation of the round |
+| Agents | For each agent, what it found, and each step: the tool, why, what it saw and its leads |
+
+With `-f`, the same result is saved in `reports/`, named by its time in UTC:
+
+```text
+saved: reports/search-20261206-215835.json
+```
+
+The formats are described in [Reports](../reports/README.md).
+
+A search takes from seconds to minutes: each answer of a model takes time,
+and some services, such as crt.sh, are slow.
+
+
+## config
+
+```bash
+python main.py config check
+```
+
+Validates the configuration and says which of your files it read.
+
+```bash
+python main.py config show
+```
+
+Prints the configuration in use as JSON, with the secrets masked.
+
+
+## Logs
+
+Every run writes its logs to the terminal and to `.evint/logs/evint.log`. At
+`INFO` they show each decision of the planner and the agents (here without
+the time and the module):
+
+```text
+plan: domains on example.com
+domains on example.com: Identify all subdomains of example.com and their IP addresses.
+domains chooses crtsh: The subdomains are needed first.
+running crtsh {"domain": "example.com"}
+domains sees: The tool found 42 subdomains, including www and mail.
+domains follows: www.example.com, mail.example.com
+evaluation (achieved: True): ...
+```
+
+
+## Errors
+
+Errors of the configuration, the models or the request are printed as one
+line, and EvINT exits:
+
+```text
+error: ai.toml has no [agents.domains]
+```
+
+A tool that fails does not stop the search: its error is shown in its step,
+and the agent goes on. See [Troubleshooting](../troubleshooting/README.md).
