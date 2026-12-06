@@ -38,5 +38,5 @@ retries = 2
 # Sent to the provider as they are. Ollama silently cuts what does not fit in
 # num_ctx, and thinking can use all max_tokens.
 options = { num_ctx = 8192, think = false }
-# Tools it may run before it has to answer.
+# Turns it may take, a repeated one too: each runs a tool at most.
 max_steps = 5

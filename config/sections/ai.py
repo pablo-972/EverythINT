@@ -30,7 +30,7 @@ class ModelSettings(SettingsSection):
 class AgentSettings(ModelSettings):
     """The model of an agent, and how it works."""
     max_steps: int = Field(ge=1)
-    """Tools it may run before it has to answer."""
+    """Turns it may take, a repeated one too: each runs a tool at most."""
 
 
 class PlannerSettings(ModelSettings):

@@ -14,4 +14,9 @@ def describe_error(exc: Exception) -> str:
     if isinstance(exc, httpx.HTTPStatusError):
         return f"HTTP {exc.response.status_code}"
 
-    return str(exc) or type(exc).__name__
+    # Some exceptions, such as timeouts, have no message.
+    message = str(exc)
+    if not message:
+        return type(exc).__name__
+
+    return message
