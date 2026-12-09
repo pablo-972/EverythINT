@@ -23,9 +23,9 @@ max_tasks = 5
 # Rounds of tasks: after the first, only for what is missing.
 max_rounds = 2
 
-# Each agent: its model and how it works. Changing it to another provider, also
-# write the options of that one: options = {} for none, or these of Ollama would
-# reach it.
+# Each agent: its model and how it works. options is written whole, not merged:
+# changing it to another provider, also write the options of that one, or
+# options = {} for none, or these of Ollama would reach it.
 [agents.domains]
 # "<provider>/<model>": https://docs.litellm.ai/docs/providers
 name = "ollama_chat/qwen3.5:2b"
