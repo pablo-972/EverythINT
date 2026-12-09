@@ -1,7 +1,7 @@
-# The defaults. To change one, write it in evint.toml: only what you change.
+# The defaults of EvINT. Do not edit them: write what you change in
+# config/user/evint.toml, only that.
 #
-# Highest precedence first: environment, .env, evint.toml and ai.toml, these
-# examples.
+# Highest precedence first: environment, .env, config/user/, config/defaults/.
 # Environment: EVINT_<SECTION>__<KEY>, such as EVINT_LOG__LEVEL=DEBUG.
 # Passwords and API keys go in .env, never here.
 

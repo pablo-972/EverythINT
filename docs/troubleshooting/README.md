@@ -13,15 +13,19 @@ Known issues and their fixes, grouped by where they happen.
 
 ## Configuration
 
-### `error: missing ai.example.toml: it has the defaults`
+### `error: missing config/defaults/ai.toml: restore it with git`
 
-An example file of `config/user/` was deleted or renamed. They are the
-defaults of every option, so EvINT cannot start without them. Get it back
-from git:
+A file of `config/defaults/` was deleted or renamed. It has the defaults of
+every option, so EvINT cannot start without it. Get it back from git:
 
 ```bash
-git checkout -- config/user/
+git checkout -- config/defaults/
 ```
+
+### `invalid TOML file: .../config/user/ai.toml: ...`
+
+One of your files is not valid TOML. The error says which file, and the line
+and column of the mistake.
 
 ### `unknown key "..."`
 
@@ -31,8 +35,9 @@ and not `max_step`.
 
 ### `error: ai.toml has no [agents.<name>]`
 
-The agent has no model. Add its section to `ai.toml`, or check that the
-example has it.
+The agent has no model in `config/defaults/ai.toml` nor in yours. Every agent
+of EvINT has its section in the defaults; an agent of your own needs it in
+`config/user/ai.toml`.
 
 
 ## Models

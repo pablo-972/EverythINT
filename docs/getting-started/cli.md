@@ -49,7 +49,8 @@ and some services, such as crt.sh, are slow.
 python main.py config check
 ```
 
-Validates the configuration and says which of your files it read.
+Validates the configuration: `config/defaults/` with your changes of
+`config/user/` and the environment.
 
 ```bash
 python main.py config show

@@ -1,4 +1,4 @@
-from typing import Literal
+from enum import StrEnum
 
 from config.sections.base import SettingsSection
 
@@ -8,5 +8,12 @@ LOG_FILENAME = "evint.log"
 LOG_FORMAT = "%(asctime)s %(levelname)-7s %(name)s: %(message)s"
 
 
+class LogLevel(StrEnum):
+    DEBUG = "DEBUG"
+    INFO = "INFO"
+    WARNING = "WARNING"
+    ERROR = "ERROR"
+
+
 class LogSettings(SettingsSection):
-    level: Literal["DEBUG", "INFO", "WARNING", "ERROR"]
+    level: LogLevel

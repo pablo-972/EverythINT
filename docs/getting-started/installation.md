@@ -78,8 +78,8 @@ Run a command:
 docker compose -f deploy/docker-compose.yml --env-file .env run --rm app config check
 ```
 
-The container reads `config/user/` from the project, and keeps its logs in a
-volume.
+The container has the defaults of `config/defaults/`, reads your changes from
+`config/user/` of the project, and keeps its logs in a volume.
 
 
 ## Related Pages

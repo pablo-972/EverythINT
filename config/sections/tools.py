@@ -12,7 +12,7 @@ class CrtshSettings(SettingsSection):
     timeout_seconds: float = Field(gt=0)
     max_seconds: float = Field(gt=0)
     """The whole search, with its tries."""
-    
+
     tries: int = Field(ge=1)
     wait_seconds: float = Field(ge=0)
     max_related_names: int = Field(ge=0)

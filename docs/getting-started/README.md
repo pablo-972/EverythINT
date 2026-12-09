@@ -47,7 +47,7 @@ python main.py --help
 
 | Command | What it does |
 | --- | --- |
-| `config check` | Validates the configuration and says which files it read |
+| `config check` | Validates the configuration |
 | `config show` | Prints the configuration in use as JSON, with secrets masked |
 | `search "<request>"` | Plans the request, runs the agents and shows the result |
 

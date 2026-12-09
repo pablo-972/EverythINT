@@ -11,7 +11,7 @@ from core.report.save import ReportFormat, save_report
 
 def add_search_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
-        "request", 
+        "request",
         help="What to find, in your own words",
     )
     parser.add_argument(
@@ -28,13 +28,14 @@ def add_search_arguments(parser: argparse.ArgumentParser) -> None:
         default=REPORTS_PATH,
         help="Folder of the saved results (default: reports/)",
     )
+
     parser.set_defaults(run=run_search_command)
 
 
 def run_search_command(args: argparse.Namespace) -> None:
     search = asyncio.run(run_search(args.request, args.log_level))
     report = Report.from_search(search)
-    
+
     print()
     print(console.render(report))
 

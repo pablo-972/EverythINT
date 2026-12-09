@@ -1,4 +1,5 @@
-# The defaults. To change one, write it in tools.toml: only what you change.
+# The defaults of EvINT. Do not edit them: write what you change in
+# config/user/tools.toml, only that.
 
 [network]
 # Sent to every service, so that they know who asks.

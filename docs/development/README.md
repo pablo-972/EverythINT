@@ -39,8 +39,9 @@ of 80.
 - **Pydantic at every boundary**: the settings, the parameters of the tools,
   their results, the answers of the models and the reports. Internal data may
   be a frozen dataclass.
-- **Nothing tunable in the code.** Every value a user may change is an option
-  in `config/user/*.example.toml`, which are the defaults.
+- **Nothing tunable in the code.** Every value a user may change is an option,
+  with its default in `config/defaults/`. The settings classes only define
+  types and limits.
 - **Models choose; the code runs.** What a model may choose is an `enum` or is
   checked against the results, and what it writes is validated.
 - **Fetched content is data.** It goes into prompts delimited and marked as

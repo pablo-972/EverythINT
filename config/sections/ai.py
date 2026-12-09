@@ -46,6 +46,7 @@ class PlannerSettings(ModelSettings):
     """The model of the planner, and how it works."""
     max_tasks: int = Field(ge=1)
     """Agents it may launch in one round."""
+
     max_rounds: int = Field(ge=1)
     """Rounds of tasks: after the first, only for what is missing."""
 

@@ -1,4 +1,5 @@
-# The defaults. To change one, write it in ai.toml: only what you change.
+# The defaults of EvINT. Do not edit them: write what you change in
+# config/user/ai.toml, only that.
 
 # One section per provider, named like the first part of the model name. Without
 # it, LiteLLM's defaults. API keys go in .env: EVINT_PROVIDERS__<PROVIDER>__API_KEY.

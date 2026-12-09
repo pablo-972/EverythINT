@@ -3,15 +3,16 @@ from typing import Any, get_args
 from pydantic import BaseModel, ValidationError
 from pydantic_core import ErrorDetails
 
-from config.sections.path import DEFAULT_CONFIG_PATHS
+from config.sections.path import CONFIG_FILES, DEFAULTS_PATH
 from config.settings import Settings
 from core.exceptions import ConfigError
 
 
 def load_settings() -> Settings:
-    for path in DEFAULT_CONFIG_PATHS:
-        if not path.is_file():
-            raise ConfigError(f"missing {path.name}: it has the defaults")
+    for name in CONFIG_FILES:
+        if not (DEFAULTS_PATH / name).is_file():
+            message = f"missing config/defaults/{name}: restore it with git"
+            raise ConfigError(message)
 
     try:
         return Settings()
@@ -45,17 +46,21 @@ def _allowed_keys(
     path: tuple[int | str, ...],
 ) -> list[str]:
     current: Any = model
+
     for part in path:
         if isinstance(current, type) and issubclass(current, BaseModel):
             field = current.model_fields.get(str(part))
             if field is None:
                 return []
+            
             current = field.annotation
+
         else:
             # A dict of models: step into the type of its values.
             args = get_args(current)
             if not args:
                 return []
+            
             current = args[-1]
 
     if isinstance(current, type) and issubclass(current, BaseModel):

@@ -49,7 +49,8 @@ EverythINT/
     reports/                Saved results, ignored by git
     cli/
     config/
-        user/               The *.example.toml files and your copies
+        defaults/           The values of EvINT
+        user/               Your changes, ignored by git
     core/
     deploy/                 Dockerfile and docker-compose.yml
     docs/
@@ -101,7 +102,8 @@ config/
     settings.py             Settings: every section, and where values come from
     load.py                 load_settings() and its error messages
     sections/               ai.py, tools.py, log.py, path.py, base.py
-    user/                   The example files, and the user's copies
+    defaults/               evint.toml, ai.toml and tools.toml: the defaults
+    user/                   The user's changes, optional
 core/
     orchestrator.py         run_search(): settings, logs, planner and agents
     exceptions.py           Every project exception
@@ -171,7 +173,7 @@ are checked against the request and the results.
    ```
 
 3. Add it to `available_agents` in `core/orchestrator.py`.
-4. Add `[agents.<name>]` with its model to `config/user/ai.example.toml`.
+4. Add `[agents.<name>]` with its model to `config/defaults/ai.toml`.
 
 The planner reads its `description` to decide when to use it.
 
@@ -181,7 +183,7 @@ The planner reads its `description` to decide when to use it.
 1. Create a module in `core/tools/<topic>/` with an async function and
    `@tool`, as described in [Tools](../tools/README.md).
 2. Add its settings class to `config/sections/tools.py`, and its section to
-   `config/user/tools.example.toml`.
+   `config/defaults/tools.toml`.
 3. Add it to the `tools` of the agents that use it.
 
 

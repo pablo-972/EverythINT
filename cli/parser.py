@@ -19,7 +19,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="evint",
         description=f"{BANNER}\n{DESCRIPTION}",
-        formatter_class=argparse.RawDescriptionHelpFormatter, 
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
 
     add_log_level_argument(parser)
@@ -31,8 +31,14 @@ def build_parser() -> argparse.ArgumentParser:
 def _add_commands(parser: argparse.ArgumentParser) -> None:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    config = subparsers.add_parser("config", help="Inspect the effective configuration")
-    search = subparsers.add_parser("search", help="Plan a search and run its agents")
+    config = subparsers.add_parser(
+        "config",
+        help="Inspect the effective configuration",
+    )
+    search = subparsers.add_parser(
+        "search",
+        help="Plan a search and run its agents",
+    )
 
     add_config_arguments(config)
     add_search_arguments(search)

@@ -1,25 +1,49 @@
 # Configuration
 
-EvINT works without any configuration file: the defaults are in the
-`*.example.toml` files of `config/user/`. To change an option, write it in the
-file without `.example`, which git ignores. Only what you change goes there.
+The configuration is in two folders, with the same three files:
+
+```text
+config/
+    defaults/       The values of EvINT. Do not edit them.
+        evint.toml
+        ai.toml
+        tools.toml
+    user/           Yours, ignored by git. Optional: only what you change.
+        evint.toml
+        ai.toml
+        tools.toml
+```
+
+EvINT works without `config/user/`. To change an option, create the file of
+`config/user/` with the same name, and write only that option. Everything
+else keeps the value of `config/defaults/`. For example, to give the
+`domains` agent more turns:
+
+```toml
+# config/user/ai.toml
+[agents.domains]
+max_steps = 9
+```
+
+When a new version of EvINT adds options, they come with their defaults, so
+your files keep working as they are.
 
 
 ## Files
 
-| Example | Your file | Holds |
-| --- | --- | --- |
-| `evint.example.toml` | `evint.toml` | General options: the logs |
-| `ai.example.toml` | `ai.toml` | Model providers, the planner and each agent |
-| `tools.example.toml` | `tools.toml` | The network and each tool |
-| `.env.example` (project root) | `.env` | Secrets: API keys and passwords |
+| File | Holds |
+| --- | --- |
+| `evint.toml` | General options: the logs |
+| `ai.toml` | Model providers, the planner and each agent |
+| `tools.toml` | The network and each tool |
+| `.env` (project root, copied from `.env.example`) | Secrets: API keys and passwords |
 
 The values are read in this order, highest first:
 
 1. Environment variables.
 2. `.env`.
-3. `evint.toml`, `ai.toml` and `tools.toml`.
-4. The `*.example.toml` files.
+3. `config/user/`.
+4. `config/defaults/`.
 
 An environment variable starts with `EVINT_` and uses `__` between levels:
 
@@ -114,7 +138,7 @@ timeout_seconds = 60.0
 url = "https://cloudflare-dns.com/dns-query"
 ```
 
-Every option is described in `tools.example.toml`, and the tools in
+Every option is described in `config/defaults/tools.toml`, and the tools in
 [Tools](../tools/README.md).
 
 
@@ -125,7 +149,7 @@ python main.py config check
 ```
 
 ```text
-configuration is valid (ai.toml)
+configuration is valid
 ```
 
 `config show` prints the whole configuration in use as JSON, with the secrets
