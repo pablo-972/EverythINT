@@ -101,8 +101,26 @@ And each agent four more:
 the model the results take. Raising them needs a bigger `num_ctx`, or Ollama
 cuts the prompt without saying so.
 
-When you change the provider of a model, write its `options` too: `options =
-{}` for none, or the Ollama ones of the example would reach the new provider.
+`options` is the only option that is not merged: if your file has it, it
+replaces the one of `config/defaults/` whole. Write every option you want in
+it, not only the one you change:
+
+```toml
+# config/user/ai.toml
+[agents.domains]
+options = { num_ctx = 16384, think = false }
+```
+
+When you change the provider of a model, write its `options` too, with
+`options = {}` for none. If not, the options of Ollama of the defaults reach
+the new provider, which does not know them:
+
+```toml
+# config/user/ai.toml
+[agents.domains]
+name = "openai/gpt-4o-mini"
+options = {}
+```
 
 
 ## Providers

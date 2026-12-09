@@ -69,7 +69,8 @@ flowchart LR
 The code is split into a few folders:
 
 - `cli/`: the commands and their arguments.
-- `config/`: the settings, and the user files in `config/user/`.
+- `config/`: the settings, their defaults in `config/defaults/`, and your
+  changes in `config/user/`.
 - `core/ai/`: the planner, the agents and their loop, and the chat with the
   models.
 - `core/tools/`: one module per tool, grouped by topic.
