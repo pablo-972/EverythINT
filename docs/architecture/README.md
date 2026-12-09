@@ -1,8 +1,8 @@
 # Architecture
 
-EvINT is a Python program in layers. The command line turns the arguments
-into a request, the orchestrator loads the settings and starts the planner,
-the planner gives tasks to the agents, and the agents run the tools. Models
+EvINT is a Python program in layers. The command line loads the settings and
+calls the orchestrator, the orchestrator starts the planner, the planner gives
+tasks to the agents, and the agents run the tools. Models
 only choose and fill in; the code runs everything.
 
 
@@ -72,9 +72,10 @@ flowchart LR
     Report --> Formats[console, json, csv, stix]
 ```
 
-1. `cli/commands/search.py` calls `run_search()` of `core/orchestrator.py`.
-2. The orchestrator loads the settings, sets up the logs, checks that every
-   agent has its section in `ai.toml`, and creates the `Planner`.
+1. `cli/commands/search.py` loads the settings, sets up the logs, and calls
+   `run_search(request, settings)` of `core/orchestrator.py`.
+2. The orchestrator creates the `Planner` with the agents of the registry,
+   and the HTTP client the tools share.
 3. `Planner.search()` asks its model for a plan: which agent, on which
    target, to find what.
 4. Each task runs the loop of its agent (see [Agents](../agents/README.md)),
@@ -105,7 +106,7 @@ config/
     defaults/               evint.toml, ai.toml and tools.toml: the defaults
     user/                   The user's changes, optional
 core/
-    orchestrator.py         run_search(): settings, logs, planner and agents
+    orchestrator.py         run_search(): the planner, the agents and the client
     exceptions.py           Every project exception
     ai/
         planner.py          Planner: the entry point of the AI
@@ -122,6 +123,7 @@ core/
                 params.py   Fill its parameters
                 execute.py  Run it
                 observe.py  Look at the results
+            registry.py     AGENTS: every agent the planner may launch
             domains.py      The domains agent
         chat/
             ask.py          ask(): one answer of a model, validated
@@ -172,7 +174,7 @@ are checked against the request and the results.
    )
    ```
 
-3. Add it to `available_agents` in `core/orchestrator.py`.
+3. Add it to `AGENTS` in `core/ai/agents/registry.py`.
 4. Add `[agents.<name>]` with its model to `config/defaults/ai.toml`.
 
 The planner reads its `description` to decide when to use it.

@@ -2,11 +2,13 @@ import argparse
 import asyncio
 from pathlib import Path
 
-from config.sections.path import REPORTS_PATH
+from config.load import load_settings
+from config.sections.path import LOG_PATH, REPORTS_PATH
 from core.orchestrator import run_search
 from core.report.formats import console
 from core.report.models import Report
 from core.report.save import ReportFormat, save_report
+from core.utils.logger import setup_logging
 
 
 def add_search_arguments(parser: argparse.ArgumentParser) -> None:
@@ -33,7 +35,14 @@ def add_search_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def run_search_command(args: argparse.Namespace) -> None:
-    search = asyncio.run(run_search(args.request, args.log_level))
+    settings = load_settings()
+    
+    log_level = args.log_level
+    if log_level is None:
+        log_level = settings.log.level
+    setup_logging(level=log_level, log_dir=LOG_PATH)
+
+    search = asyncio.run(run_search(args.request, settings))
     report = Report.from_search(search)
 
     print()

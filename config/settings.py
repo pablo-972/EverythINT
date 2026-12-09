@@ -13,6 +13,7 @@ from pydantic_settings.sources import ConfigFileSourceType
 
 from config.sections.ai import (
     AgentSettings,
+    ModelSettings,
     PlannerSettings,
     ProviderSettings,
 )
@@ -67,6 +68,10 @@ class Settings(BaseSettings):
     agents: dict[str, AgentSettings]
     network: NetworkSettings
     tools: ToolsSettings
+
+    def provider_of(self, model: ModelSettings) -> ProviderSettings:
+        """Its section of [providers], or LiteLLM's defaults without one."""
+        return self.providers.get(model.provider, ProviderSettings())
 
     @classmethod
     def settings_customise_sources(
