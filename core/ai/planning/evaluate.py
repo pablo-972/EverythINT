@@ -1,6 +1,6 @@
 import json
 
-from core.ai.chat.conversation import Conversation
+from core.ai.chat import Chat
 from core.ai.planning.models import Evaluation, TaskResult
 from core.utils.logger import get_logger
 
@@ -24,13 +24,13 @@ Evaluate everything found so far against the request. Answer in JSON:
 
 
 async def evaluate(
-    conversation: Conversation,
+    chat: Chat,
     results: list[TaskResult],
 ) -> Evaluation:
     """The answer to the request, and what is still missing."""
     described = [_describe_task(result) for result in results]
     prompt = EVALUATE.format(results="\n\n".join(described))
-    evaluation = await conversation.ask(prompt, Evaluation)
+    evaluation = await chat.ask(prompt, Evaluation)
 
     logger.info(
         "evaluation (achieved: %s): %s",

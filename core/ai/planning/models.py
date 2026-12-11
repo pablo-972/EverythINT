@@ -3,7 +3,7 @@ from typing import Self
 
 from pydantic import BaseModel, Field, model_validator
 
-from core.ai.agents.loop.models import AgentResult
+from core.ai.agents.loop import AgentResult
 
 
 class Task(BaseModel):

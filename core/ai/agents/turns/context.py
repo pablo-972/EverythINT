@@ -1,31 +1,21 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-import httpx
-from pydantic import BaseModel
-
 from config.sections.ai import AgentSettings
-from config.sections.tools import ToolsSettings
-from core.ai.chat.conversation import Conversation
-from core.tools.base.result import Params, ToolResult
-from core.tools.tool import Tool
+from core.ai.chat import Chat
+from core.tools.tool import Params, Tool, ToolResult
 
 
 @dataclass
 class Context:
-    """What the phases of a step share: one conversation with the model for
+    """What the phases of a step share: one chat with the model for
     the whole run, the steps so far and the leads it wants to follow."""
     target: str
     settings: AgentSettings
-    conversation: Conversation
-    client: httpx.AsyncClient
-    tools: ToolsSettings
-    tool_names: tuple[str, ...]
+    chat: Chat
+    tools: tuple[Tool, ...]
     steps: list[ToolResult] = field(default_factory=list)
     leads: list[str] = field(default_factory=list)
-
-    async def ask[T: BaseModel](self, prompt: str, output_type: type[T]) -> T:
-        return await self.conversation.ask(prompt, output_type)
 
     def has_run(self, tool: Tool, params: Params) -> bool:
         """Whether a step already ran the tool with these parameters, in any
@@ -59,9 +49,9 @@ class Context:
     def unused_tools(self) -> list[str]:
         """The tools no step has run on the target yet."""
         unused = []
-        for name in self.tool_names:
-            if not self._has_used(self.target, name):
-                unused.append(name)
+        for tool in self.tools:
+            if not self._has_used(self.target, tool.name):
+                unused.append(tool.name)
 
         return unused
 

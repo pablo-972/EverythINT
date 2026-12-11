@@ -1,8 +1,8 @@
 from dataclasses import dataclass, field
 
 from config.sections.ai import PlannerSettings, ProviderSettings
-from core.ai.agents.loop.models import Agent
-from core.ai.chat.conversation import Conversation
+from core.ai.agents.loop import Agent
+from core.ai.chat import Chat
 from core.ai.planning.evaluate import evaluate
 from core.ai.planning.models import (
     Evaluation,
@@ -28,21 +28,21 @@ JSON.
 @dataclass
 class Planner:
     """Plans a search, runs its tasks, evaluates what the agents found and
-    plans again what is missing, in one conversation, so that it remembers
+    plans again what is missing, in one chat, so that it remembers
     what it planned and found."""
     settings: PlannerSettings
     provider: ProviderSettings
     agents: list[Agent]
-    conversation: Conversation = field(init=False)
+    chat: Chat = field(init=False)
 
     def __post_init__(self) -> None:
-        self.conversation = Conversation(INTRO, self.settings, self.provider)
+        self.chat = Chat(INTRO, self.settings, self.provider)
 
     async def search(self, request: str, run_task: TaskRunner) -> SearchResult:
         """Rounds of tasks until the request is achieved or max_rounds."""
         max_tasks = self.settings.max_tasks
         plan = await plan_tasks(
-            self.conversation,
+            self.chat,
             self.agents,
             max_tasks,
             request,
@@ -56,7 +56,7 @@ class Planner:
                 results.append(await self._run(task, round_number, run_task))
             tasks += results
 
-            evaluation = await evaluate(self.conversation, results)
+            evaluation = await evaluate(self.chat, results)
             evaluations.append(evaluation)
             is_last = round_number == self.settings.max_rounds
             if evaluation.is_achieved or is_last:
@@ -64,13 +64,13 @@ class Planner:
 
             round_number += 1
             plan = await replan_tasks(
-                self.conversation,
+                self.chat,
                 self.agents,
                 max_tasks,
                 evaluation.missing,
             )
 
-        tokens = self.conversation.tokens
+        tokens = self.chat.tokens
         for task_result in tasks:
             tokens += task_result.result.tokens
 

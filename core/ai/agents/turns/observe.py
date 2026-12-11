@@ -4,8 +4,8 @@ from typing import Annotated, Any
 from pydantic import BaseModel, Field, create_model, model_validator
 
 from config.sections.ai import AgentSettings
-from core.ai.agents.loop.context import Context
-from core.tools.base.result import ToolResult
+from core.ai.agents.turns.context import Context
+from core.tools.tool import ToolResult
 
 
 OBSERVE = """\
@@ -35,7 +35,7 @@ async def observe(context: Context) -> Observation:
         max_leads=settings.max_leads,
     )
     observation_type = _build_observation_type(step, settings.max_leads)
-    return await context.ask(prompt, observation_type)
+    return await context.chat.ask(prompt, observation_type)
 
 
 def _build_observation_type(

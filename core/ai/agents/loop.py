@@ -1,15 +1,18 @@
-import httpx
+import json
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from pydantic import BaseModel
 
 from config.sections.ai import AgentSettings, ProviderSettings
 from config.sections.tools import ToolsSettings
-from core.ai.agents.loop.choose import choose_tool
-from core.ai.agents.loop.context import Context
-from core.ai.agents.loop.execute import execute_tool
-from core.ai.agents.loop.models import Agent, AgentResult, Step
-from core.ai.agents.loop.observe import observe
-from core.ai.agents.loop.params import fill_params
-from core.ai.chat.conversation import Conversation
+from core.ai.agents.turns.context import Context
+from core.ai.agents.turns.observe import observe
+from core.ai.agents.turns.tool import choose_tool, fill_params
+from core.ai.chat import Chat
 from core.exceptions import AgentError, ModelError
+from core.tools.network import Network
+from core.tools.tool import Tool, ToolResult
 from core.utils.logger import get_logger
 
 
@@ -23,6 +26,40 @@ Request of the user: {request}
 """
 
 
+@dataclass(frozen=True)
+class Agent:
+    name: str
+    description: str
+    """What it finds and what its target is, for the planner."""
+
+    tools: tuple[Tool, ...]
+    clean_target: Callable[[str], str]
+    """Raises ValueError if it cannot investigate that."""
+
+
+class Step(BaseModel):
+    """One turn of the loop: why the model chose the tool, what the tool
+    returned, and what the model saw in it."""
+    reason: str
+    result: ToolResult
+    seen: str = ""
+    leads: list[str] = []
+
+
+class AgentResult(BaseModel):
+    steps: list[Step]
+    answer: str
+    """What the model saw in the last step."""
+
+    leads: list[str]
+    """The ones it did not look into before it stopped."""
+
+    error: str | None = None
+    """Why it stopped early. What it found until then is kept."""
+
+    tokens: int
+
+
 async def run(
     agent: Agent,
     target: str,
@@ -30,8 +67,8 @@ async def run(
     *,
     settings: AgentSettings,
     provider: ProviderSettings,
-    client: httpx.AsyncClient,
-    tools: ToolsSettings,
+    network: Network,
+    tool_settings: ToolsSettings,
 ) -> AgentResult:
     """In each step the model chooses a tool, fills its parameters and looks
     at the results for leads to follow, until none is left."""
@@ -41,15 +78,12 @@ async def run(
         raise AgentError(str(exc)) from exc
 
     intro = INTRO.format(target=target, request=request)
-    conversation = Conversation(intro, settings, provider)
-    tool_names = tuple(tool.name for tool in agent.tools)
+    chat = Chat(intro, settings, provider)
     context = Context(
         target=target,
         settings=settings,
-        conversation=conversation,
-        client=client,
-        tools=tools,
-        tool_names=tool_names,
+        chat=chat,
+        tools=agent.tools,
     )
     steps: list[Step] = []
     answer = ""
@@ -59,7 +93,7 @@ async def run(
     try:
         # A turn that repeats a step counts too, so that it cannot go on.
         for _ in range(settings.max_steps):
-            tool, reason = await choose_tool(context, agent.tools, repeated)
+            tool, reason = await choose_tool(context, repeated)
             logger.info("%s chooses %s: %s", agent.name, tool.name, reason)
 
             params = await fill_params(context, tool, reason)
@@ -69,15 +103,16 @@ async def run(
                 continue
             repeated = None
 
-            result = await execute_tool(context, tool, params)
+            logger.info("running %s %s", tool.name, json.dumps(params))
+            result = await tool.run(params, network, tool_settings)
             context.steps.append(result)
+            step = Step(reason=reason, result=result)
             # Kept before observing, in case the model fails then.
-            steps.append(Step(reason=reason, result=result))
+            steps.append(step)
 
             observation = await observe(context)
-            steps[-1] = steps[-1].model_copy(
-                update={"seen": observation.answer, "leads": observation.leads},
-            )
+            step.seen = observation.answer
+            step.leads = observation.leads
             answer = observation.answer
             context.add_leads(observation.leads)
             logger.info("%s sees: %s", agent.name, answer)
@@ -95,5 +130,5 @@ async def run(
         answer=answer,
         leads=context.pending_leads(),
         error=error,
-        tokens=conversation.tokens,
+        tokens=chat.tokens,
     )

@@ -2,8 +2,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field, create_model, model_validator
 
-from core.ai.agents.loop.models import Agent
-from core.ai.chat.conversation import Conversation
+from core.ai.agents.loop import Agent
+from core.ai.chat import Chat
 from core.ai.planning.models import Plan, Task
 from core.utils.logger import get_logger
 
@@ -41,7 +41,7 @@ Plan new tasks only for what is missing. Answer in JSON:
 
 
 async def plan_tasks(
-    conversation: Conversation,
+    chat: Chat,
     agents: list[Agent],
     max_tasks: int,
     request: str,
@@ -52,11 +52,11 @@ async def plan_tasks(
         agents=_list_agents(agents),
         max_tasks=max_tasks,
     )
-    return await _ask_plan(conversation, prompt, agents, max_tasks)
+    return await _ask_plan(chat, prompt, agents, max_tasks)
 
 
 async def replan_tasks(
-    conversation: Conversation,
+    chat: Chat,
     agents: list[Agent],
     max_tasks: int,
     missing: str,
@@ -67,18 +67,18 @@ async def replan_tasks(
         agents=_list_agents(agents),
         max_tasks=max_tasks,
     )
-    return await _ask_plan(conversation, prompt, agents, max_tasks)
+    return await _ask_plan(chat, prompt, agents, max_tasks)
 
 
 async def _ask_plan(
-    conversation: Conversation,
+    chat: Chat,
     prompt: str,
     agents: list[Agent],
     max_tasks: int,
 ) -> Plan:
     """Tasks for the agents, with their targets checked."""
     plan_type = _build_plan_type(agents, max_tasks)
-    plan = await conversation.ask(prompt, plan_type)
+    plan = await chat.ask(prompt, plan_type)
 
     tasks = [f"{task.agent} on {task.target}" for task in plan.tasks]
     logger.info("plan: %s", "; ".join(tasks))
