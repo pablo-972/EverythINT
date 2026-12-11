@@ -5,7 +5,7 @@ from datetime import UTC
 from typing import Any
 
 from core.report.models import Report
-from core.tools.domains.names import is_domain
+from core.tools.domains.domain import is_domain
 
 
 # The namespace of the ids of observables, fixed by STIX 2.1.

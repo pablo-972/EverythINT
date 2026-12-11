@@ -182,7 +182,7 @@ def _render_step(number: int, step: StepReport) -> RenderableType:
             (f"{number} {STEP_MARK} ", "dim"),
             (step.tool, "cyan"),
             "  ",
-            step.describe_params(),
+            _describe_params(step),
         ),
         _describe_outcome(step),
     )
@@ -204,9 +204,27 @@ def _build_details() -> Table:
     return details
 
 
+def _describe_params(step: StepReport) -> str:
+    """name: value, lists joined by commas and params by dots."""
+    described = []
+    for name, value in step.params.items():
+        if isinstance(value, list):
+            text = ", ".join(str(item) for item in value)
+        else:
+            text = str(value)
+        described.append(f"{name}: {text}")
+
+    return " · ".join(described)
+
+
 def _describe_outcome(step: StepReport) -> Text:
-    style = "red" if step.error else "dim"
-    return Text(step.describe_outcome(), style=style)
+    """Its error, or how many results it gave."""
+    if step.error:
+        return Text(f"failed: {step.error}", style="red")
+    if step.results == 1:
+        return Text("1 result", style="dim")
+
+    return Text(f"{step.results} results", style="dim")
 
 
 def _describe_evaluation(evaluation: Evaluation) -> Text:

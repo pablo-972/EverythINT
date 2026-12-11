@@ -1,6 +1,7 @@
 # Reports
 
-Every search ends in a `Report` (`core/report/models.py`): the request, the
+Every search ends in a `Report` (`core/report/models.py`, built by
+`build_report()` in `core/report/build.py`): the request, the
 answer, what the planner decided, and what each agent found and did. The
 formats only show it in different ways.
 
