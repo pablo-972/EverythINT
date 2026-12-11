@@ -7,11 +7,13 @@ from config.sections.base import SettingsSection
 
 class ModelSettings(SettingsSection):
     name: str
-    temperature: float = Field(ge=0.0, le=2.0)
-    seed: int
+    temperature: float | None = Field(default=None, ge=0.0, le=2.0)
+    """None: not sent, for providers that do not take it."""
+
+    seed: int | None = None
     max_tokens: int = Field(gt=0)
     retries: int = Field(ge=0)
-    options: dict[str, Any]
+    options: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("name")
     @classmethod

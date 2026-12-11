@@ -31,10 +31,10 @@ from core.exceptions import ConfigError
 ENV_PREFIX = "EVINT_"
 ENV_NESTED_DELIMITER = "__"
 
-# Written whole: a later file replaces them, not merged key by key. The
-# options of a model depend on its provider, and those of Ollama must not
-# reach another one.
-REPLACED_KEYS = ("options",)
+# What only makes sense for the provider of a model: a file that changes the
+# provider does not take them from an earlier file, so that those of Ollama
+# never reach another one.
+PROVIDER_KEYS = ("temperature", "seed", "options")
 
 
 def _list_toml_files() -> list[Path]:
@@ -113,12 +113,28 @@ class _TomlFilesSource(TomlConfigSettingsSource):
 
 
 def _merge(base: dict[str, Any], update: dict[str, Any]) -> None:
-    """Put update over base: tables merged key by key, except REPLACED_KEYS,
-    and the rest replaced."""
+    """Put update over base: tables merged key by key, and the rest
+    replaced."""
+    if _changes_provider(base, update):
+        for key in PROVIDER_KEYS:
+            base.pop(key, None)
+
     for key, value in update.items():
         current = base.get(key)
-        can_merge = key not in REPLACED_KEYS and isinstance(value, dict)
-        if can_merge and isinstance(current, dict):
+        if isinstance(value, dict) and isinstance(current, dict):
             _merge(current, value)
         else:
             base[key] = value
+
+
+def _changes_provider(base: dict[str, Any], update: dict[str, Any]) -> bool:
+    """Whether both are a model, and update names another provider: the part
+    of name before the /."""
+    old_name = base.get("name")
+    new_name = update.get("name")
+    if not isinstance(old_name, str) or not isinstance(new_name, str):
+        return False
+
+    old_provider = old_name.partition("/")[0]
+    new_provider = new_name.partition("/")[0]
+    return old_provider != new_provider

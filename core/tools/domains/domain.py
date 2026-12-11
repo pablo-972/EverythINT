@@ -1,16 +1,31 @@
 import re
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AfterValidator
 
 
-# Types of the results of the domain tools.
-SUBDOMAIN = "subdomain"
-RELATED_DOMAIN = "related_domain"
-STATUS = "status"
-
 # The last part needs a letter, so that an IP address is not a domain.
 DOMAIN = re.compile(r"[a-z0-9_-]+(\.[a-z0-9_-]+)*\.[a-z0-9-]*[a-z][a-z0-9-]*")
+
+
+class DomainResult(StrEnum):
+    """The kinds of results the domain tools return.
+
+    Each value is the type of an Item, so it says what its value means: an
+    IPv4 address for a, a mail server for mx. The reports show these values,
+    so changing one changes their output.
+    """
+    SUBDOMAIN = "subdomain"
+    RELATED_DOMAIN = "related_domain"
+    A = "a"
+    AAAA = "aaaa"
+    CNAME = "cname"
+    MX = "mx"
+    NS = "ns"
+    TXT = "txt"
+    STATUS = "status"
+    """The name does not exist."""
 
 
 def is_domain(text: str) -> bool:

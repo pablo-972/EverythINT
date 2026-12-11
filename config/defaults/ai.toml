@@ -23,14 +23,15 @@ max_tasks = 5
 # Rounds of tasks: after the first, only for what is missing.
 max_rounds = 2
 
-# Each agent: its model and how it works. options is written whole, not merged:
-# changing it to another provider, also write the options of that one, or
-# options = {} for none, or these of Ollama would reach it.
+# Each agent: its model and how it works. Changing the provider of name, its
+# temperature, seed and options are not taken from here: write those that the
+# new provider takes, if any.
 [agents.domains]
 # "<provider>/<model>": https://docs.litellm.ai/docs/providers
 name = "ollama_chat/qwen3.5:2b"
-# 0 to 2. 0 keeps the answers stable.
+# 0 to 2. 0 keeps the answers stable. Unset: not sent.
 temperature = 0.0
+# Unset: not sent.
 seed = 42
 # Per answer.
 max_tokens = 1024

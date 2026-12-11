@@ -1,6 +1,7 @@
 from pydantic import Field
 
 from config.sections.base import SettingsSection
+from core.exceptions import ConfigError
 
 
 class NetworkSettings(SettingsSection):
@@ -27,6 +28,17 @@ class DnsSettings(SettingsSection):
 
 
 class ToolsSettings(SettingsSection):
-    """One section per tool, named like it."""
+    """One section per tool."""
     crtsh: CrtshSettings
     dns: DnsSettings
+
+    def section_of[T: SettingsSection](self, section_type: type[T]) -> T:
+        """The section of that class, such as CrtshSettings, whatever its
+        name."""
+        for name in type(self).model_fields:
+            section = getattr(self, name)
+            if isinstance(section, section_type):
+                return section
+
+        message = f"tools.toml has no section of {section_type.__name__}"
+        raise ConfigError(message)

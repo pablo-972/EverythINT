@@ -2,39 +2,35 @@ import asyncio
 import re
 from typing import Annotated, Literal
 
-import httpx
 from pydantic import BaseModel, Field
 
 from config.sections.tools import DnsSettings
-from core.exceptions import ToolError
-from core.tools.base.network import describe_error
-from core.tools.base.result import Item
-from core.tools.domains.names import STATUS, Domain
-from core.tools.tool import tool
+from core.exceptions import NetworkError, ToolError
+from core.tools.domains.domain import Domain, DomainResult
+from core.tools.network import Network
+from core.tools.tool import Item, tool
 
 
 RecordType = Literal["A", "AAAA", "MX", "NS", "TXT"]
 
 
-# Names the model may ask about in one call.
-MAX_DOMAINS = 20
+# The status of an answer.
+RCODE_OK = 0
+RCODE_NXDOMAIN = 3
 
 # The number of each type in the answers. CNAME is not asked for: it comes with
 # the others when the name is an alias.
-TYPE_NAMES = {
-    1: "a",
-    2: "ns",
-    5: "cname",
-    15: "mx",
-    16: "txt",
-    28: "aaaa",
+RESULTS_BY_TYPE = {
+    1: DomainResult.A,
+    2: DomainResult.NS,
+    5: DomainResult.CNAME,
+    15: DomainResult.MX,
+    16: DomainResult.TXT,
+    28: DomainResult.AAAA,
 }
 
 # A long TXT comes in several quoted pieces.
 QUOTED_TEXT = re.compile(r'"((?:[^"\\]|\\.)*)"')
-
-RCODE_OK = 0
-RCODE_NXDOMAIN = 3
 
 
 class Record(BaseModel):
@@ -43,18 +39,16 @@ class Record(BaseModel):
 
 
 class DnsAnswer(BaseModel):
+    """The JSON answer of DNS over HTTPS, as Cloudflare and Google give it."""
     status: int = Field(alias="Status")
     records: list[Record] = Field(alias="Answer", default=[])
 
 
 @tool
 async def dns(
-    client: httpx.AsyncClient,
+    network: Network,
     settings: DnsSettings,
-    domains: Annotated[
-        list[Domain],
-        Field(min_length=1, max_length=MAX_DOMAINS),
-    ],
+    domains: Annotated[list[Domain], Field(min_length=1)],
     types: Annotated[list[RecordType], Field(min_length=1)],
 ) -> list[Item]:
     """Looks up DNS records: IP addresses, mail servers, services.
@@ -68,23 +62,20 @@ async def dns(
             services it uses, such as SPF or verifications.
     """
     limit = asyncio.Semaphore(settings.max_concurrent)
-    lookups = []
-    for domain in _unique(domains):
-        for record_type in _unique(types):
-            lookup = _look_up(client, settings, limit, domain, record_type)
-            lookups.append(lookup)
-
-    answers = await asyncio.gather(*lookups, return_exceptions=True)
+    tasks = []
+    async with asyncio.TaskGroup() as group:
+        for domain in _unique(domains):
+            for record_type in _unique(types):
+                lookup = _look_up(network, settings, limit, domain, record_type)
+                tasks.append(group.create_task(lookup))
 
     items: list[Item] = []
     errors: list[str] = []
-    for answer in answers:
-        if isinstance(answer, ToolError):
-            errors.append(str(answer))
-        elif isinstance(answer, BaseException):
-            raise answer
-        else:
-            items += answer
+    for task in tasks:
+        found, error = task.result()
+        items += found
+        if error:
+            errors.append(error)
 
     # The CNAME comes once per type.
     items = _unique(items)
@@ -95,63 +86,64 @@ async def dns(
 
 
 async def _look_up(
-    client: httpx.AsyncClient,
+    network: Network,
     settings: DnsSettings,
     limit: asyncio.Semaphore,
     domain: str,
-    record_type: str,
-) -> list[Item]:
+    record_type: RecordType,
+) -> tuple[list[Item], str | None]:
+    """The records found, or why they could not be looked up. A failure is
+    returned, not raised, so that the other lookups go on."""
+    label = f"{record_type} of {domain}"
     try:
         async with limit:
-            response = await client.get(
+            response = await network.get(
                 settings.url,
                 params={"name": domain, "type": record_type},
                 headers={"Accept": "application/dns-json"},
-                timeout=settings.timeout_seconds,
+                timeout_seconds=settings.timeout_seconds,
             )
-        response.raise_for_status()
         answer = DnsAnswer.model_validate_json(response.content)
-    except (httpx.HTTPError, ValueError) as exc:
-        reason = describe_error(exc)
-        raise ToolError(f"{record_type} of {domain}: {reason}") from exc
+    except NetworkError as exc:
+        return [], f"{label}: {exc}"
+    except ValueError:
+        return [], f"{label}: the answer is not the expected JSON"
 
     if answer.status == RCODE_NXDOMAIN:
-        return [Item(name=domain, type=STATUS, value="does not exist")]
+        status = DomainResult.STATUS
+        return [Item(name=domain, type=status, value="does not exist")], None
 
     if answer.status != RCODE_OK:
-        message = f"{record_type} of {domain}: DNS status {answer.status}"
-        raise ToolError(message)
+        return [], f"{label}: DNS status {answer.status}"
 
     items = []
     for record in answer.records:
-        if record.type in TYPE_NAMES:
-            type_name = TYPE_NAMES[record.type]
-            items.append(_to_item(domain, type_name, record.data))
+        if record.type not in RESULTS_BY_TYPE:
+            continue
 
-    return items
+        result = RESULTS_BY_TYPE[record.type]
+        value = _clean_value(result, record.data)
+        items.append(Item(name=domain, type=result, value=value))
 
-
-def _to_item(domain: str, type_name: str, data: str) -> Item:
-    value = _clean_value(type_name, data)
-    return Item(name=domain, type=type_name, value=value)
+    return items, None
 
 
-def _clean_value(record_type: str, data: str) -> str:
+def _clean_value(result: DomainResult, data: str) -> str:
     """The value as a model reads it best: TXT without quotes, names without
     the last dot, and an MX that takes no mail said in words."""
-    match record_type:
-        case "txt":
+    match result:
+        case DomainResult.TXT:
             pieces = QUOTED_TEXT.findall(data)
             if not pieces:
                 return data
             return "".join(pieces)
-        case "mx":
+        case DomainResult.MX:
             priority, _, server = data.partition(" ")
             # A lone dot means that the domain takes no mail.
             if server in (".", ""):
                 return "no mail server: it takes no mail"
             return f"{priority} {server.removesuffix('.')}"
-        case "cname" | "ns":
+        case DomainResult.CNAME | DomainResult.NS:
             return data.removesuffix(".")
         case _:
             return data

@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from config.settings import Settings
-from core.tools.base.network import build_client
+from core.tools.network import Network
 
 
 if TYPE_CHECKING:
@@ -23,7 +23,7 @@ async def run_search(request: str, settings: Settings) -> "SearchResult":
         list(AGENTS),
     )
 
-    async with build_client(settings.network) as client:
+    async with Network(settings.network) as network:
 
         async def run_task(task: "Task") -> "AgentResult":
             agent_settings = settings.agents[task.agent]
@@ -33,8 +33,8 @@ async def run_search(request: str, settings: Settings) -> "SearchResult":
                 task.objective,
                 settings=agent_settings,
                 provider=settings.provider_of(agent_settings),
-                client=client,
-                tools=settings.tools,
+                network=network,
+                tool_settings=settings.tools,
             )
 
         return await planner.search(request, run_task)

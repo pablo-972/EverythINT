@@ -1,20 +1,17 @@
 import asyncio
 
-import httpx
 from pydantic import BaseModel, TypeAdapter
 
 from config.sections.tools import CrtshSettings
-from core.exceptions import ToolError
-from core.tools.base.network import describe_error
-from core.tools.base.result import Item
-from core.tools.domains.names import (
-    RELATED_DOMAIN,
-    SUBDOMAIN,
+from core.exceptions import NetworkError, ToolError
+from core.tools.domains.domain import (
     Domain,
+    DomainResult,
     is_domain,
     is_in_domain,
 )
-from core.tools.tool import tool
+from core.tools.network import Network
+from core.tools.tool import Item, tool
 
 
 # When it is overloaded it also answers 404 for domains it has.
@@ -22,6 +19,7 @@ TEMPORARY_CODES = (404, 429)
 
 
 class Certificate(BaseModel):
+    """An entry of the JSON of crt.sh: only the names of a certificate."""
     name_value: str
     """Several names, one per line."""
 
@@ -31,7 +29,7 @@ CERTIFICATES = TypeAdapter(list[Certificate])
 
 @tool
 async def crtsh(
-    client: httpx.AsyncClient,
+    network: Network,
     settings: CrtshSettings,
     domain: Domain,
 ) -> list[Item]:
@@ -44,25 +42,25 @@ async def crtsh(
     """
     try:
         async with asyncio.timeout(settings.max_seconds):
-            certificates = await _download(client, settings, domain)
+            certificates = await _download(network, settings, domain)
     except TimeoutError as exc:
         message = f"no answer in {settings.max_seconds:g} seconds"
         raise ToolError(message) from exc
-    except (httpx.HTTPError, ValueError) as exc:
-        raise ToolError(describe_error(exc)) from exc
+    except ValueError as exc:
+        raise ToolError("the answer is not the expected JSON") from exc
 
     subdomains, related = _find_names(
         certificates,
         domain,
         max_related=settings.max_related_names,
     )
-    items = _to_items(domain, SUBDOMAIN, subdomains)
-    items += _to_items(domain, RELATED_DOMAIN, related)
+    items = _to_items(domain, DomainResult.SUBDOMAIN, subdomains)
+    items += _to_items(domain, DomainResult.RELATED_DOMAIN, related)
     return items
 
 
 async def _download(
-    client: httpx.AsyncClient,
+    network: Network,
     settings: CrtshSettings,
     domain: str,
 ) -> list[Certificate]:
@@ -70,14 +68,13 @@ async def _download(
     attempt = 1
     while True:
         try:
-            response = await client.get(
+            response = await network.get(
                 settings.url,
                 params=params,
-                timeout=settings.timeout_seconds,
+                timeout_seconds=settings.timeout_seconds,
             )
-            response.raise_for_status()
             return CERTIFICATES.validate_json(response.content)
-        except (httpx.HTTPError, ValueError) as exc:
+        except (NetworkError, ValueError) as exc:
             if attempt == settings.tries or not _is_temporary(exc):
                 raise
 
@@ -88,8 +85,8 @@ async def _download(
 def _is_temporary(exc: Exception) -> bool:
     """Whether trying again may work: no answer, an overloaded server or an
     error page instead of JSON."""
-    if isinstance(exc, httpx.HTTPStatusError):
-        code = exc.response.status_code
+    if isinstance(exc, NetworkError) and exc.status_code is not None:
+        code = exc.status_code
         return code >= 500 or code in TEMPORARY_CODES
 
     return True
@@ -147,5 +144,5 @@ def _registered_domain(name: str) -> str:
     return ".".join(name.split(".")[-2:])
 
 
-def _to_items(domain: str, type_: str, names: list[str]) -> list[Item]:
+def _to_items(domain: str, type_: DomainResult, names: list[str]) -> list[Item]:
     return [Item(name=domain, type=type_, value=name) for name in names]
