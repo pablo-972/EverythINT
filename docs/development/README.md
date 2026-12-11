@@ -54,8 +54,8 @@ of 80.
 ## Testing Without Models
 
 The models are slow, so the logic is checked without them: `ask()` can be
-replaced by a function that returns written answers, and the HTTP client by
-an `httpx.MockTransport` that answers as each service would.
+replaced by a function that returns written answers, and the client inside
+`Network` by an `httpx.MockTransport` that answers as each service would.
 
 
 ## Documentation

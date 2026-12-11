@@ -12,7 +12,7 @@ A tool is an async function with `@tool`, as in the OpenAI Agents SDK:
 ```python
 @tool
 async def crtsh(
-    client: httpx.AsyncClient,
+    network: Network,
     settings: CrtshSettings,
     domain: Domain,
 ) -> list[Item]:
@@ -27,17 +27,23 @@ async def crtsh(
 - Its name is the name of the tool.
 - Its docstring says what it does: the model reads it to choose the tool. The
   `Args:` section has a line for every parameter.
-- The first two parameters are given by the code: the HTTP client and its
-  section of `tools.toml`. The model never sees them.
+- Some parameters are given by the code, found by their type: a `Network`
+  for a tool that goes out to the internet, and its class of settings
+  (`CrtshSettings`) for one with a section in `tools.toml`. Both are
+  optional, and the model never sees them.
 - The types of the other parameters build the class that validates what the
-  model writes. Limits go in `Annotated` with `Field`:
-  `Annotated[list[Domain], Field(min_length=1, max_length=20)]`.
+  model writes, with the text of `Args:` as the description of each one.
+  Its JSON schema is what the model follows. Limits go in `Annotated` with
+  `Field`: `Annotated[list[Domain], Field(min_length=1, max_length=20)]`.
 - It returns a list of `Item` and raises `ToolError` when its service fails,
   with the results it got before failing.
 
-`@tool` checks all of this when EvINT starts: a missing docstring, a
-parameter without its line in `Args:`, or a tool without its section in
-`tools.toml` is an error at once.
+`@tool` checks all of this when EvINT starts: a missing docstring or a
+parameter without its line in `Args:` is an error at once.
+
+Each topic has, next to its tools, a module named after what it looks into
+(`domains/domain.py`): the type its tools take (`Domain`) and the `type` of
+each `Item` they return (`DomainResult`).
 
 
 ## What a Tool Returns
@@ -59,12 +65,16 @@ step, and the model sees it.
 
 ## The Network
 
-Every tool uses one HTTP client, created with the settings of `[network]`
-(its `User-Agent`). The tools that use DNS do it over HTTPS, so all their
-traffic goes through that client.
+`Network` (`core/tools/network.py`) is the only way out of the tools:
+every request follows `[network]` (its `User-Agent`). A tool never creates
+its own client nor uses the SDK of a service, which would have its own. So
+when a proxy or Tor come, they apply to every tool at once. The tools that
+use DNS do it over HTTPS, so all their traffic goes through it too.
 
-The reason of an HTTP error is kept short for the model: `HTTP 503`, not the
-whole message of httpx.
+`Network.get()` returns only good answers. A timeout, a failed connection or
+an error code raises `NetworkError`, a `ToolError` with a reason short enough
+for the model (`HTTP 503`, not the whole message of httpx) and its
+`status_code`, so a tool can decide whether to try again.
 
 
 ## Tools

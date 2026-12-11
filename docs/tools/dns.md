@@ -6,7 +6,7 @@ the texts that show the services a domain uses.
 | | |
 | --- | --- |
 | Module | `core/tools/domains/dns.py` |
-| Parameters | `domains`: 1 to 20 names. `types`: `A`, `AAAA`, `MX`, `NS`, `TXT` |
+| Parameters | `domains`: one or more names. `types`: `A`, `AAAA`, `MX`, `NS`, `TXT` |
 | Service | Cloudflare DNS over HTTPS by default, without a key |
 
 

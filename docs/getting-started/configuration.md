@@ -101,26 +101,27 @@ And each agent four more:
 the model the results take. Raising them needs a bigger `num_ctx`, or Ollama
 cuts the prompt without saying so.
 
-`options` is the only option that is not merged: if your file has it, it
-replaces the one of `config/defaults/` whole. Write every option you want in
-it, not only the one you change:
+`options` is merged key by key, like the rest: to change one, write only that
+one.
 
 ```toml
 # config/user/ai.toml
 [agents.domains]
-options = { num_ctx = 16384, think = false }
+options = { num_ctx = 16384 }
 ```
 
-When you change the provider of a model, write its `options` too, with
-`options = {}` for none. If not, the options of Ollama of the defaults reach
-the new provider, which does not know them:
+When you change the provider of a model, the part of `name` before the `/`,
+its `temperature`, `seed` and `options` are not taken from
+`config/defaults/`: the defaults are for Ollama, and another provider may not
+know them, or refuse them. Write those that the new provider takes, if any:
 
 ```toml
 # config/user/ai.toml
 [agents.domains]
-name = "openai/gpt-4o-mini"
-options = {}
+name = "anthropic/claude-opus-5-5"
 ```
+
+An unset `temperature` or `seed` is not sent, and the provider uses its own.
 
 
 ## Providers

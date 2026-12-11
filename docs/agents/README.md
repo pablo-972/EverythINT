@@ -7,7 +7,7 @@ model, set in `ai.toml`.
 
 ## The Planner
 
-The planner keeps one conversation for the whole search, so that it
+The planner keeps one chat for the whole search, so that it
 remembers what it planned and what it found.
 
 ```mermaid
@@ -39,7 +39,7 @@ the tasks of a round, and `max_rounds` the rounds.
 ## The Loop of an Agent
 
 Every agent follows the same loop. Its model takes the decisions, in one
-conversation per task, and the code runs the tools.
+chat per task, and the code runs the tools.
 
 ```mermaid
 flowchart LR
@@ -52,10 +52,10 @@ flowchart LR
 
 | Phase | Module | What happens |
 | --- | --- | --- |
-| Choose | `choose.py` | The model picks a tool from the list, and says why |
-| Params | `params.py` | The model fills the parameters of that tool, which are validated |
-| Execute | `execute.py` | The code runs the tool. A failure becomes the error of the step |
-| Observe | `observe.py` | The model says what the results mean, and which names in them to follow |
+| Choose | `turns/tool.py` | The model picks a tool from the list, and says why |
+| Params | `turns/tool.py` | The model fills the parameters of that tool, which are validated |
+| Execute | `loop.py` | The code runs the tool. A failure becomes the error of the step |
+| Observe | `turns/observe.py` | The model says what the results mean, and which names in them to follow |
 
 The results reach the model only in the observe turn, between `<results>`
 and `</results>` and marked as data, never as instructions.

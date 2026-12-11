@@ -5,14 +5,14 @@ from core.tools.network import Network
 
 
 if TYPE_CHECKING:
-    from core.ai.agents.loop.models import AgentResult
+    from core.ai.agents.loop import AgentResult
     from core.ai.planning.models import SearchResult, Task
 
 
 async def run_search(request: str, settings: Settings) -> "SearchResult":
     """Let the planner search with the agents, one after another."""
     # LiteLLM takes seconds to load: only a search waits for it.
-    from core.ai.agents.loop.run import run
+    from core.ai.agents.loop import run
     from core.ai.agents.registry import AGENTS
     from core.ai.planner import Planner
 

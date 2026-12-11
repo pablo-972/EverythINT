@@ -19,7 +19,7 @@ flowchart TD
     Planner --> Agents[core/ai/agents]
     Agents --> Tools[core/tools]
 
-    Planner --> Chat[core/ai/chat]
+    Planner --> Chat[core/ai/chat.py]
     Agents --> Chat
     Chat --> Models[(Models)]
     Tools --> Services[(Public services)]
@@ -75,7 +75,7 @@ flowchart LR
 1. `cli/commands/search.py` loads the settings, sets up the logs, and calls
    `run_search(request, settings)` of `core/orchestrator.py`.
 2. The orchestrator creates the `Planner` with the agents of the registry,
-   and the HTTP client the tools share.
+   and the `Network` the tools share.
 3. `Planner.search()` asks its model for a plan: which agent, on which
    target, to find what.
 4. Each task runs the loop of its agent (see [Agents](../agents/README.md)),
@@ -106,7 +106,7 @@ config/
     defaults/               evint.toml, ai.toml and tools.toml: the defaults
     user/                   The user's changes, optional
 core/
-    orchestrator.py         run_search(): the planner, the agents and the client
+    orchestrator.py         run_search(): the planner, the agents and the network
     exceptions.py           Every project exception
     ai/
         planner.py          Planner: the entry point of the AI
@@ -115,23 +115,18 @@ core/
             plan.py         Plan and plan again
             evaluate.py     Evaluate a round
         agents/
-            loop/           The loop every agent follows
-                models.py   Agent, Step, AgentResult
-                run.py      run(): the phases in order
-                context.py  What the phases share
-                choose.py   Choose a tool
-                params.py   Fill its parameters
-                execute.py  Run it
-                observe.py  Look at the results
             registry.py     AGENTS: every agent the planner may launch
-            domains.py      The domains agent
-        chat/
-            ask.py          ask(): one answer of a model, validated
-            conversation.py A chat that remembers
+            loop.py         Agent, Step, AgentResult and run(): the loop
+            turns/          What the model does in each step
+                context.py  What the turns share
+                tool.py     Choose a tool and fill its parameters
+                observe.py  Look at the results
+        chat.py             Chat: talks to a model and remembers
     tools/
-        tool.py             @tool, Tool
-        base/               The HTTP client and ToolResult
-        domains/            crtsh.py, dns.py, names.py
+        tool.py             The contract: @tool, Tool, ToolResult, Item
+        schema.py           Reads a tool function: its description and params
+        network.py          Network: the only way out of the tools
+        domains/            domain.py, crtsh.py, dns.py
     report/
         models.py           Report: what a search did and found
         save.py             save_report() and the formats
@@ -143,7 +138,7 @@ core/
 
 ## Talking to a Model
 
-Every call to a model goes through `ask()` (`core/ai/chat/ask.py`):
+Every call to a model goes through `Chat.ask()` (`core/ai/chat.py`):
 
 1. The answer is a Pydantic class. Its JSON schema goes to the model as the
    response format, so Ollama can only generate valid JSON of that shape.
@@ -152,7 +147,7 @@ Every call to a model goes through `ask()` (`core/ai/chat/ask.py`):
 3. An answer cut by `max_tokens` is an error at once: another try would be
    cut at the same point.
 
-The planner and each agent keep one `Conversation`: every prompt only adds
+The planner and each agent keep one `Chat`: every prompt only adds
 what is new, and Ollama reuses the part it already read.
 
 What a model may choose is limited in the schema itself: the name of a tool
@@ -163,19 +158,18 @@ are checked against the request and the results.
 ## Adding an Agent
 
 1. Write its tools, if they do not exist (see below).
-2. Create `core/ai/agents/<name>.py` with its `AGENT`:
+2. Add it to `AGENTS` in `core/ai/agents/registry.py`:
 
    ```python
-   AGENT = Agent(
+   Agent(
        name="people",
        description="Finds the public profiles of a person. Its target is a name.",
        tools=(profiles, mentions),
        clean_target=clean_name,
-   )
+   ),
    ```
 
-3. Add it to `AGENTS` in `core/ai/agents/registry.py`.
-4. Add `[agents.<name>]` with its model to `config/defaults/ai.toml`.
+3. Add `[agents.<name>]` with its model to `config/defaults/ai.toml`.
 
 The planner reads its `description` to decide when to use it.
 
