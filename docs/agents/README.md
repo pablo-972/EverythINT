@@ -29,11 +29,11 @@ The code checks every plan:
 
 - The agent of a task is one of the agents that exist.
 - Its target is valid for that agent, such as a domain for `domains`.
-- There is one task per agent and target: two would repeat the same
-  searches.
 
-An invalid plan is sent back to the model with the error. `max_tasks` limits
-the tasks of a round, and `max_rounds` the rounds.
+An invalid plan is sent back to the model with the error. Two tasks of one
+agent on one target would repeat the same searches, so the code joins them in
+one, with both objectives. `max_tasks` limits the tasks of a round, and
+`max_rounds` the rounds.
 
 
 ## The Loop of an Agent

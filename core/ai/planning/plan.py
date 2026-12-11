@@ -79,10 +79,30 @@ async def _ask_plan(
     """Tasks for the agents, with their targets checked."""
     plan_type = _build_plan_type(agents, max_tasks)
     plan = await chat.ask(prompt, plan_type)
+    plan = plan.model_copy(update={"tasks": _join_tasks(plan.tasks)})
 
     tasks = [f"{task.agent} on {task.target}" for task in plan.tasks]
     logger.info("plan: %s", "; ".join(tasks))
     return plan
+
+
+def _join_tasks(tasks: list[Task]) -> list[Task]:
+    """One task per agent and target, or they would repeat their searches:
+    the objectives of the repeated ones are added to the first, which keeps
+    its place."""
+    joined: dict[tuple[str, str], Task] = {}
+    for task in tasks:
+        key = (task.agent, task.target)
+        if key not in joined:
+            joined[key] = task
+            continue
+
+        first = joined[key]
+        # Not validated again: max_length is for what the model writes.
+        objective = f"{first.objective} {task.objective}"
+        joined[key] = first.model_copy(update={"objective": objective})
+
+    return list(joined.values())
 
 
 def _list_agents(agents: list[Agent]) -> str:
