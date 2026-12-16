@@ -5,11 +5,13 @@ description = "AI-driven all-source intelligence."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "aiosqlite>=0.21",
     "httpx>=0.28",
     "litellm>=1.111",
     "pydantic>=2.14",
     "pydantic-settings>=2.16",
     "rich>=15",
+    "sqlalchemy[asyncio]>=2.0",
 ]
 
 [dependency-groups]

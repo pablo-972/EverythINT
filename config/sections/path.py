@@ -13,6 +13,7 @@ USER_PATH = ROOT_PATH / "config" / "user"
 # Work folder
 WORK_PATH = ROOT_PATH / ".evint"
 LOG_PATH = WORK_PATH / "logs"
+DB_PATH = WORK_PATH / "db" / "evint.db"
 
 # What the user keeps
 REPORTS_PATH = ROOT_PATH / "reports"

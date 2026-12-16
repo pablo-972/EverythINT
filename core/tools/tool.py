@@ -109,3 +109,16 @@ def tool(function: ToolFunction) -> Tool:
     with an Args section for every parameter the model fills."""
     description, params, given = read_function(function)
     return Tool(function.__name__, description, params, function, given)
+
+
+def sort_lists(params: Params) -> Params:
+    """The same params, with their lists sorted, so that the order does not
+    count."""
+    sorted_params = {}
+    for key, value in params.items():
+        if isinstance(value, list):
+            sorted_params[key] = sorted(value)
+        else:
+            sorted_params[key] = value
+
+    return sorted_params

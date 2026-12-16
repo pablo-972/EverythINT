@@ -3,7 +3,7 @@ from typing import Any
 
 from config.sections.ai import AgentSettings
 from core.ai.chat import Chat
-from core.tools.tool import Params, Tool, ToolResult
+from core.tools.tool import Params, Tool, ToolResult, sort_lists
 
 
 @dataclass
@@ -23,7 +23,7 @@ class Context:
         for step in self.steps:
             if step.tool != tool.name:
                 continue
-            if _sort_lists(step.params) == _sort_lists(params):
+            if sort_lists(step.params) == sort_lists(params):
                 return True
 
         return False
@@ -76,19 +76,6 @@ def _param_values(params: Params) -> list[Any]:
             values.append(param)
 
     return values
-
-
-def _sort_lists(params: Params) -> Params:
-    """The same params, with their lists sorted, so that the order does not
-    count."""
-    sorted_params = {}
-    for key, value in params.items():
-        if isinstance(value, list):
-            sorted_params[key] = sorted(value)
-        else:
-            sorted_params[key] = value
-
-    return sorted_params
 
 
 def describe_leads(context: Context) -> str:

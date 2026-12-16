@@ -77,6 +77,27 @@ for the model (`HTTP 503`, not the whole message of httpx) and its
 `status_code`, so a tool can decide whether to try again.
 
 
+## The Cache and the Memory
+
+Both are in `.evint/db/evint.db`, reached through SQLAlchemy
+(`core/db/database.py`), so the database can move from SQLite to Postgres
+by changing its URL. The tools know nothing of them: the loop decides, as
+it gives them the network.
+
+- **The cache** (`ToolCache`, `core/db/cache.py`, table `cache`) keeps every
+  run of a tool that did not fail, with its parameters and the time. Before
+  running a tool, the agent looks there: the same tool with the same
+  parameters, in any order, run less than `[cache] max_age_hours` ago
+  (`evint.toml`, 24 by default) is not run again, also in a later search. A
+  run with an error is not kept, so it is tried again the next time.
+  `max_age_hours = 0` turns it off.
+- **The memory** (`Memory`, `core/db/memory.py`, table `memory`) keeps what
+  the model saw in each result: its answer, its leads, which model and for
+  which request. They are its words, never facts, so each entry belongs to
+  a result of the cache and is deleted when that result is replaced. A
+  result has one entry each time a model looks at it.
+
+
 ## Tools
 
 | Tool | Topic | Finds |

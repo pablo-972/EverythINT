@@ -33,7 +33,7 @@ your files keep working as they are.
 
 | File | Holds |
 | --- | --- |
-| `evint.toml` | General options: the logs |
+| `evint.toml` | General options: the logs and the cache |
 | `ai.toml` | Model providers, the planner and each agent |
 | `tools.toml` | The network and each tool |
 | `.env` (project root, copied from `.env.example`) | Secrets: API keys and passwords |

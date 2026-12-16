@@ -8,3 +8,9 @@
 [log]
 # DEBUG, INFO, WARNING or ERROR. --log-level overrides it for one run.
 level = "INFO"
+
+[cache]
+# Hours a result of a tool is used again instead of asking the service: DNS
+# records and certificates change. 0 turns it off, and the memory of the
+# models with it, since it is kept with each result.
+max_age_hours = 24.0

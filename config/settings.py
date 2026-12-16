@@ -17,6 +17,7 @@ from config.sections.ai import (
     PlannerSettings,
     ProviderSettings,
 )
+from config.sections.cache import CacheSettings
 from config.sections.log import LogSettings
 from config.sections.path import (
     CONFIG_FILES,
@@ -63,6 +64,7 @@ class Settings(BaseSettings):
     )
 
     log: LogSettings
+    cache: CacheSettings
     providers: dict[str, ProviderSettings]
     planner: PlannerSettings
     agents: dict[str, AgentSettings]

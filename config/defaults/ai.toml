@@ -12,7 +12,7 @@ timeout_seconds = 120.0
 # The planner reads the request and gives tasks to the agents. It may use a
 # bigger model than them: it makes few calls.
 [planner]
-name = "ollama_chat/qwen2.5:3b"
+name = "ollama_chat/qwen3.5:2b"
 temperature = 0.0
 seed = 42
 max_tokens = 1024

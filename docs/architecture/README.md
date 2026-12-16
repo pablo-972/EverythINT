@@ -45,7 +45,7 @@ EverythINT/
     pyproject.toml          Dependencies, ruff and mypy settings
     uv.lock
     .env.example            Secrets, copied to .env
-    .evint/                 Logs, ignored by git
+    .evint/                 Logs, the cache and the memory, ignored by git
     reports/                Saved results, ignored by git
     cli/
     config/
@@ -75,7 +75,8 @@ flowchart LR
 1. `cli/commands/search.py` loads the settings, sets up the logs, and calls
    `run_search(request, settings)` of `core/orchestrator.py`.
 2. The orchestrator creates the `Planner` with the agents of the registry,
-   and the `Network` the tools share.
+   the `Network` the tools share, the `ToolCache` of their results and the
+   `Memory` of what the models saw in them.
 3. `Planner.search()` asks its model for a plan: which agent, on which
    target, to find what.
 4. Each task runs the loop of its agent (see [Agents](../agents/README.md)),
@@ -103,11 +104,13 @@ cli/
 config/
     settings.py             Settings: every section, and where values come from
     load.py                 load_settings() and its error messages
-    sections/               ai.py, tools.py, log.py, path.py, base.py
+    sections/               ai.py, tools.py, log.py, cache.py, path.py,
+                            base.py
     defaults/               evint.toml, ai.toml and tools.toml: the defaults
     user/                   The user's changes, optional
 core/
-    orchestrator.py         run_search(): the planner, the agents and the network
+    orchestrator.py         run_search(): the planner, the agents, the network
+                            and the database
     exceptions.py           Every project exception
     ai/
         planner.py          Planner: the entry point of the AI
@@ -133,6 +136,10 @@ core/
         build.py            build_report(): a Report from a SearchResult
         save.py             ReportFormat, FORMATS and save_report()
         formats/            json.py, csv.py, stix.py
+    db/
+        database.py         open_db() and the tables, with SQLAlchemy
+        cache.py            ToolCache: the results of the tools, used again
+        memory.py           Memory: what the models saw in those results
     utils/
         logger.py           The logging setup
 ```

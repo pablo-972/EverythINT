@@ -10,6 +10,8 @@ from core.ai.agents.turns.context import Context
 from core.ai.agents.turns.observe import observe
 from core.ai.agents.turns.tool import choose_tool, fill_params
 from core.ai.chat import Chat
+from core.db.cache import ToolCache
+from core.db.memory import Memory
 from core.exceptions import AgentError, ModelError
 from core.tools.network import Network
 from core.tools.tool import Tool, ToolResult
@@ -68,6 +70,8 @@ async def run(
     settings: AgentSettings,
     provider: ProviderSettings,
     network: Network,
+    cache: ToolCache,
+    memory: Memory,
     tool_settings: ToolsSettings,
 ) -> AgentResult:
     """In each step the model chooses a tool, fills its parameters and looks
@@ -103,14 +107,25 @@ async def run(
                 continue
             repeated = None
 
-            logger.info("running %s %s", tool.name, json.dumps(params))
-            result = await tool.run(params, network, tool_settings)
+            result = await cache.find(tool.name, params)
+            if result is None:
+                logger.info("running %s %s", tool.name, json.dumps(params))
+                result = await tool.run(params, network, tool_settings)
+                await cache.save(result)
+
             context.steps.append(result)
             step = Step(reason=reason, result=result)
             # Kept before observing, in case the model fails then.
             steps.append(step)
 
             observation = await observe(context)
+            await memory.remember(
+                result,
+                request=request,
+                model=settings.name,
+                seen=observation.answer,
+                leads=observation.leads,
+            )
             step.seen = observation.answer
             step.leads = observation.leads
             answer = observation.answer

@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from config.sections.path import DB_PATH
 from config.settings import Settings
 from core.tools.network import Network
 
@@ -11,10 +12,13 @@ if TYPE_CHECKING:
 
 async def run_search(request: str, settings: Settings) -> "SearchResult":
     """Let the planner search with the agents, one after another."""
-    # LiteLLM takes seconds to load: only a search waits for it.
+    # LiteLLM and SQLAlchemy take time to load: only a search waits for them.
     from core.ai.agents.loop import run
     from core.ai.agents.registry import AGENTS
     from core.ai.planner import Planner
+    from core.db.cache import ToolCache
+    from core.db.database import open_db
+    from core.db.memory import Memory
 
     agents_by_name = {agent.name: agent for agent in AGENTS}
     planner = Planner(
@@ -23,7 +27,12 @@ async def run_search(request: str, settings: Settings) -> "SearchResult":
         list(AGENTS),
     )
 
-    async with Network(settings.network) as network:
+    async with (
+        open_db(DB_PATH) as sessions,
+        Network(settings.network) as network,
+    ):
+        cache = ToolCache(sessions, settings.cache)
+        memory = Memory(sessions)
 
         async def run_task(task: "Task") -> "AgentResult":
             agent_settings = settings.agents[task.agent]
@@ -34,6 +43,8 @@ async def run_search(request: str, settings: Settings) -> "SearchResult":
                 settings=agent_settings,
                 provider=settings.provider_of(agent_settings),
                 network=network,
+                cache=cache,
+                memory=memory,
                 tool_settings=settings.tools,
             )
 
