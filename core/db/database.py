@@ -1,21 +1,43 @@
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import DateTime, ForeignKeyConstraint
+from pydantic import TypeAdapter
+from sqlalchemy import DateTime, Dialect, ForeignKeyConstraint, TypeDecorator
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from core.tools.tool import Params, sort_lists
+from core.tools.tool import Item, Params, ToolResult, sort_lists
 
 
 Sessions = async_sessionmaker[AsyncSession]
+
+_ITEMS = TypeAdapter(list[Item])
+
+
+class UTCDateTime(TypeDecorator[datetime]):
+    """A time that always comes back in UTC: SQLite keeps it without its
+    zone."""
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_result_value(
+        self,
+        value: datetime | None,
+        dialect: Dialect,
+    ) -> datetime | None:
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            return value.replace(tzinfo=UTC)
+
+        return value.astimezone(UTC)
 
 
 class Base(DeclarativeBase):
@@ -33,7 +55,29 @@ class CacheEntry(Base):
     results: Mapped[str]
     """The items, as JSON."""
 
-    ran_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ran_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    memories: Mapped[list["MemoryEntry"]] = relationship(
+        order_by="desc(MemoryEntry.seen_at)",
+        viewonly=True,
+    )
+    """What the models saw in it, the newest first."""
+
+    @classmethod
+    def from_result(cls, result: ToolResult) -> "CacheEntry":
+        return cls(
+            tool=result.tool,
+            params=params_key(result.params),
+            results=_ITEMS.dump_json(result.results).decode(),
+            ran_at=datetime.now(UTC),
+        )
+
+    def to_result(self) -> ToolResult:
+        """The result it keeps, with the parameters sorted."""
+        return ToolResult(
+            tool=self.tool,
+            params=json.loads(self.params),
+            results=_ITEMS.validate_json(self.results),
+        )
 
 
 class MemoryEntry(Base):
@@ -58,7 +102,7 @@ class MemoryEntry(Base):
     leads: Mapped[str]
     """The names it wanted to follow, as JSON."""
 
-    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    seen_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
 @asynccontextmanager

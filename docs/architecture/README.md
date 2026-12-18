@@ -75,8 +75,9 @@ flowchart LR
 1. `cli/commands/search.py` loads the settings, sets up the logs, and calls
    `run_search(request, settings)` of `core/orchestrator.py`.
 2. The orchestrator creates the `Planner` with the agents of the registry,
-   the `Network` the tools share, the `ToolCache` of their results and the
-   `Memory` of what the models saw in them.
+   the `ToolRunner` that runs the tools (with the `Network` they share and
+   the `ToolCache` of their results), and the `Memory` of what the models
+   saw in them.
 3. `Planner.search()` asks its model for a plan: which agent, on which
    target, to find what.
 4. Each task runs the loop of its agent (see [Agents](../agents/README.md)),
@@ -130,6 +131,7 @@ core/
         tool.py             The contract: @tool, Tool, ToolResult, Item
         schema.py           Reads a tool function: its description and params
         network.py          Network: the only way out of the tools
+        runner.py           ToolRunner: runs a tool, or takes it from the cache
         domains/            domain.py, crtsh.py, dns.py
     report/
         models.py           Report: what a search did and found

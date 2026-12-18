@@ -20,12 +20,17 @@ Plan the tasks that answer the request. Answer in JSON:
 - "tasks": as few as possible, at most {max_tasks}. Each one has:
   - "agent": the agent that does it.
   - "target": what it investigates, copied exactly from the request.
-  - "objective": one sentence with what that agent has to find for the
-    request.
+  - "objective": everything the request asks of this agent, in one
+    sentence, and nothing it does not ask.
 """
 
 REPLAN = """\
 Still missing: {missing}
+
+Already done: {done}
+An agent on a target it already looked at starts from what it found there,
+so plan it again only for something it did not look for. Another target can
+be one of the names the agents found and did not look into.
 
 Agents:
 {agents}
@@ -35,8 +40,8 @@ Plan new tasks only for what is missing. Answer in JSON:
   - "agent": the agent that does it.
   - "target": what it investigates, copied exactly from the request or the
     results.
-  - "objective": one sentence with what is missing that this agent has to
-    find.
+  - "objective": everything that is still missing for this agent, in one
+    sentence, and nothing else.
 """
 
 
@@ -60,10 +65,18 @@ async def replan_tasks(
     agents: list[Agent],
     max_tasks: int,
     missing: str,
+    done: list[Task],
 ) -> Plan:
     """New tasks for what the last round did not find."""
+    done_tasks = []
+    for task in done:
+        described = f"{task.agent} on {task.target}"
+        if described not in done_tasks:
+            done_tasks.append(described)
+
     prompt = REPLAN.format(
         missing=missing,
+        done="; ".join(done_tasks),
         agents=_list_agents(agents),
         max_tasks=max_tasks,
     )

@@ -10,9 +10,9 @@ AGENTS = (
     Agent(
         name="domains",
         description=(
-            "Finds the subdomains of a domain and their DNS records: IP "
-            "addresses, mail servers and services. Its target is a domain, "
-            "such as example.com."
+            "Answers questions about a domain or one of its names, such as "
+            "example.com or www.example.com: its IP addresses, mail servers, "
+            "name servers, TXT records, and its subdomains."
         ),
         tools=(crtsh, dns),
         clean_target=clean_domain,

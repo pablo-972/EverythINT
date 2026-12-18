@@ -81,8 +81,9 @@ for the model (`HTTP 503`, not the whole message of httpx) and its
 
 Both are in `.evint/db/evint.db`, reached through SQLAlchemy
 (`core/db/database.py`), so the database can move from SQLite to Postgres
-by changing its URL. The tools know nothing of them: the loop decides, as
-it gives them the network.
+by changing its URL. The tools know nothing of them: the agents run every
+tool through `ToolRunner` (`core/tools/runner.py`), which looks in the cache
+first, and gives the tool the network and its settings when it runs it.
 
 - **The cache** (`ToolCache`, `core/db/cache.py`, table `cache`) keeps every
   run of a tool that did not fail, with its parameters and the time. Before
@@ -95,7 +96,8 @@ it gives them the network.
   the model saw in each result: its answer, its leads, which model and for
   which request. They are its words, never facts, so each entry belongs to
   a result of the cache and is deleted when that result is replaced. A
-  result has one entry each time a model looks at it.
+  result has one entry each time a model looks at it. An agent starts with
+  what both hold on its target (see [Agents](../agents/README.md)).
 
 
 ## Tools

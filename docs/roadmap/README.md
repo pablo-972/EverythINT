@@ -14,6 +14,8 @@ change.
 - Answers of the models validated against a JSON schema, with retries.
 - Reports in the terminal, JSON, CSV and STIX 2.1.
 - Configuration in TOML files, validated when loaded.
+- A cache of the results of the tools, and a memory of what the models saw
+  in them, which an agent recalls on its target.
 
 
 ## Next
@@ -23,6 +25,11 @@ change.
   of subdomains.
 - **No repeated work.** The tools already run in a search are shared between
   its tasks, and the planner cannot repeat a task it already ran.
+- **A limit on what an agent recalls.** Today it sees every result of the
+  cache on its target. Small models may take long contexts, but they use
+  them worse, and crt.sh alone can bring hundreds of lines: a limit per
+  agent (`max_memory_lines`), the newest first, to be measured with the
+  benchmark.
 - **A benchmark.** Scenarios with saved answers of the services, to measure
   each model and prompt with numbers.
 - **More agents.** People and usernames, social networks, breaches and the

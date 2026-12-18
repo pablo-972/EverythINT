@@ -13,8 +13,11 @@ Tools:
 {leads}{repeated}
 Choose the tool to use now. Answer in JSON:
 - "reason": one sentence about what is still missing to answer the request.
-- "tool": the name of the tool that finds it.
+- "tool": the name of the tool that finds it, or "done" if the results so
+  far already answer the request.
 """
+
+DONE = "done"
 
 
 REPEATED = """
@@ -43,9 +46,10 @@ class ToolChoice(BaseModel):
 async def choose_tool(
     context: Context,
     repeated: str | None = None,
-) -> tuple[Tool, str]:
-    """The tool the model chooses, and why. repeated is the tool it ran
-    again with the same parameters in the last turn, if it did."""
+) -> tuple[Tool | None, str]:
+    """The tool the model chooses, or None when it is done, and why.
+    repeated is the tool it ran again with the same parameters in the last
+    turn, if it did."""
     by_name = {tool.name: tool for tool in context.tools}
     tools_text = "\n".join(
         f"- {tool.name}: {tool.description}" for tool in context.tools
@@ -57,6 +61,9 @@ async def choose_tool(
         repeated=repeated_text,
     )
     choice = await context.chat.ask(prompt, _build_choice_type(list(by_name)))
+    if choice.tool == DONE:
+        return None, choice.reason
+
     return by_name[choice.tool], choice.reason
 
 
@@ -75,9 +82,9 @@ async def fill_params(context: Context, tool: Tool, reason: str) -> Params:
 
 
 def _build_choice_type(names: list[str]) -> type[ToolChoice]:
-    """ToolChoice with tool limited to these names."""
+    """ToolChoice with tool limited to these names, or done."""
     # A type built at run time, which mypy cannot check.
-    tool_type: Any = Literal[*names]
+    tool_type: Any = Literal[*names, DONE]
     return create_model("ToolChoice", __base__=ToolChoice, tool=tool_type)
 
 

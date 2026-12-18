@@ -34,8 +34,9 @@ async def crtsh(
     domain: Domain,
 ) -> list[Item]:
     """Finds the subdomains of a domain, such as www or mail, and other
-    domains in its certificates, which often belong to the same owner. Use
-    it to find the names of a domain before looking them up.
+    domains in its certificates, which often belong to the same owner. It
+    is slow, and not needed for a name that is already known: dns looks it
+    up directly.
 
     Args:
         domain: The domain, such as example.com.

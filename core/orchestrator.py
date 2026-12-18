@@ -19,6 +19,7 @@ async def run_search(request: str, settings: Settings) -> "SearchResult":
     from core.db.cache import ToolCache
     from core.db.database import open_db
     from core.db.memory import Memory
+    from core.tools.runner import ToolRunner
 
     agents_by_name = {agent.name: agent for agent in AGENTS}
     planner = Planner(
@@ -32,7 +33,8 @@ async def run_search(request: str, settings: Settings) -> "SearchResult":
         Network(settings.network) as network,
     ):
         cache = ToolCache(sessions, settings.cache)
-        memory = Memory(sessions)
+        runner = ToolRunner(network, cache, settings.tools)
+        memory = Memory(sessions, settings.cache)
 
         async def run_task(task: "Task") -> "AgentResult":
             agent_settings = settings.agents[task.agent]
@@ -42,10 +44,8 @@ async def run_search(request: str, settings: Settings) -> "SearchResult":
                 task.objective,
                 settings=agent_settings,
                 provider=settings.provider_of(agent_settings),
-                network=network,
-                cache=cache,
+                runner=runner,
                 memory=memory,
-                tool_settings=settings.tools,
             )
 
         return await planner.search(request, run_task)

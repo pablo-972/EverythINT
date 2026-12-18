@@ -1,3 +1,4 @@
+import json
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -35,35 +36,21 @@ class Context:
 
     def pending_leads(self) -> list[str]:
         """The leads that no step has used as a parameter yet, and the target
-        until every tool has used it."""
+        until one has. Which tools look at it is for the model to choose:
+        not every request needs all of them."""
         pending = []
         for lead in self.leads:
             if not self._has_used(lead):
                 pending.append(lead)
 
-        if self.target not in pending and self.unused_tools():
+        if self.target not in pending and not self._has_used(self.target):
             pending.insert(0, self.target)
 
         return pending
 
-    def unused_tools(self) -> list[str]:
-        """The tools no step has run on the target yet."""
-        unused = []
-        for tool in self.tools:
-            if not self._has_used(self.target, tool.name):
-                unused.append(tool.name)
-
-        return unused
-
-    def _has_used(self, value: str, tool_name: str | None = None) -> bool:
-        """Whether a step, of that tool if given, had it as a parameter."""
-        for step in self.steps:
-            if tool_name is not None and step.tool != tool_name:
-                continue
-            if value in _param_values(step.params):
-                return True
-
-        return False
+    def _has_used(self, value: str) -> bool:
+        """Whether a step had it as a parameter."""
+        return any(value in _param_values(step.params) for step in self.steps)
 
 
 def _param_values(params: Params) -> list[Any]:
@@ -84,14 +71,36 @@ def describe_leads(context: Context) -> str:
     if not pending:
         return ""
 
-    # The target also says which tools have not looked at it, or the model
-    # takes it for done after one.
-    described = []
-    unused = context.unused_tools()
-    for lead in pending:
-        if lead == context.target and unused:
-            described.append(f"{lead} (not yet with {', '.join(unused)})")
-        else:
-            described.append(lead)
+    return f"\nStill to look into: {', '.join(pending)}\n"
 
-    return f"\nStill to look into: {', '.join(described)}\n"
+
+def describe_result(result: ToolResult, settings: AgentSettings) -> list[str]:
+    """A run of a tool as the model sees it: the tool and its parameters,
+    then one line per result."""
+    max_lines = settings.max_result_lines
+    max_length = settings.max_value_length
+
+    lines = [f"{result.tool} {json.dumps(result.params)}"]
+    for item in result.results[:max_lines]:
+        name = clean_line(item.name, max_length)
+        value = clean_line(item.value, max_length)
+        lines.append(f"  {name} {item.type} {value}")
+
+    if len(result.results) > max_lines:
+        lines.append(f"  and {len(result.results) - max_lines} more")
+    if result.error:
+        lines.append(f"  failed: {clean_line(result.error, max_length)}")
+    if not result.results and not result.error:
+        lines.append("  nothing found")
+
+    return lines
+
+
+def clean_line(text: str, max_length: int | None = None) -> str:
+    """One line that cannot close a block of the prompt, cut at max_length
+    if given."""
+    line = " ".join(text.split()).replace("<", " ").replace(">", " ")
+    if max_length is None:
+        return line
+
+    return line[:max_length]

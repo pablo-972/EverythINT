@@ -56,18 +56,20 @@ class Planner:
                 results.append(await self._run(task, round_number, run_task))
             tasks += results
 
-            evaluation = await evaluate(self.chat, results)
+            evaluation = await evaluate(self.chat, request, results)
             evaluations.append(evaluation)
             is_last = round_number == self.settings.max_rounds
             if evaluation.is_achieved or is_last:
                 break
 
             round_number += 1
+            done = [task_result.task for task_result in tasks]
             plan = await replan_tasks(
                 self.chat,
                 self.agents,
                 max_tasks,
                 evaluation.missing,
+                done,
             )
 
         tokens = self.chat.tokens

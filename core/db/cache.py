@@ -1,17 +1,14 @@
 from datetime import UTC, datetime, timedelta
 
-from pydantic import TypeAdapter
 from sqlalchemy import delete, select
 
 from config.sections.cache import CacheSettings
 from core.db.database import CacheEntry, MemoryEntry, Sessions, params_key
-from core.tools.tool import Item, Params, ToolResult
+from core.tools.tool import Params, ToolResult
 from core.utils.logger import get_logger
 
 
 logger = get_logger(__name__)
-
-ITEMS = TypeAdapter(list[Item])
 
 
 class ToolCache:
@@ -42,11 +39,7 @@ class ToolCache:
             return None
 
         logger.info("%s from cache, run at %s", tool_name, entry.ran_at)
-        return ToolResult(
-            tool=tool_name,
-            params=params,
-            results=ITEMS.validate_json(entry.results),
-        )
+        return entry.to_result()
 
     async def save(self, result: ToolResult) -> None:
         """Keep it, unless it failed. It replaces an older run of the same
@@ -54,16 +47,10 @@ class ToolCache:
         if not self.max_age or result.error is not None:
             return
 
-        key = params_key(result.params)
-        entry = CacheEntry(
-            tool=result.tool,
-            params=key,
-            results=ITEMS.dump_json(result.results).decode(),
-            ran_at=datetime.now(UTC),
-        )
+        entry = CacheEntry.from_result(result)
         old_memory = delete(MemoryEntry).where(
-            MemoryEntry.tool == result.tool,
-            MemoryEntry.params == key,
+            MemoryEntry.tool == entry.tool,
+            MemoryEntry.params == entry.params,
         )
         async with self.sessions.begin() as session:
             await session.execute(old_memory)
