@@ -1,12 +1,13 @@
 # dns
 
-Looks up DNS records over HTTPS: IP addresses, mail servers, name servers and
-the texts that show the services a domain uses.
+Looks up DNS records over HTTPS: IP addresses, mail servers, name servers,
+the texts that show the services a domain uses, and how it guards its mail
+and its certificates.
 
 | | |
 | --- | --- |
 | Module | `core/tools/domains/dns.py` |
-| Parameters | `domains`: one or more names. `types`: `A`, `AAAA`, `MX`, `NS`, `TXT` |
+| Parameters | `domains`: one or more names. `types`: `A`, `AAAA`, `MX`, `NS`, `TXT`, `SOA`, `CAA`, `DMARC` |
 | Service | Cloudflare DNS over HTTPS by default, without a key |
 
 
@@ -18,12 +19,20 @@ the texts that show the services a domain uses.
 | `mx` | Priority and mail server: `0 example-com.mail.protection.outlook.com` |
 | `ns` | A name server |
 | `txt` | The whole text, its pieces joined |
+| `soa` | The main DNS server and its contact: `primary ns1.example.com, contact admin@example.com` |
+| `caa` | Who may issue its certificates: `issue letsencrypt.org` |
+| `dmarc` | Its policy against forged mail, or `no DMARC policy` |
 | `cname` | The real name, when the name is an alias |
 | `status` | `does not exist`, when the name has no DNS |
 
 The values are cleaned for the model: names without their last dot, TXT
 without quotes, and an MX of `.` written as `no mail server: it takes no
 mail`.
+
+`DMARC` is not a type of DNS: the tool asks for the TXT of `_dmarc.<name>`
+and gives it in the name itself, so the model only picks the type. A
+`_dmarc` that does not exist means that there is no policy, not that the
+name does not exist.
 
 Each name and type is one lookup, and they run at the same time, up to
 `max_concurrent`. If some fail and others work, the results are kept and the

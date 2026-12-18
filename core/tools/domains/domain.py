@@ -24,6 +24,9 @@ class DomainResult(StrEnum):
     MX = "mx"
     NS = "ns"
     TXT = "txt"
+    SOA = "soa"
+    CAA = "caa"
+    DMARC = "dmarc"
     STATUS = "status"
     """The name does not exist."""
 

@@ -1,8 +1,9 @@
 # The domains Agent
 
 Answers questions about a domain or one of its names: its IP addresses, mail
-servers, name servers, TXT records, and its subdomains. It only uses the
-tools the request needs: the IP of a name is one DNS lookup, without crt.sh.
+servers, name servers, TXT records, mail protection, and its subdomains. It
+only uses the tools the request needs: the IP of a name is one DNS lookup,
+without crt.sh.
 
 | | |
 | --- | --- |
@@ -20,7 +21,8 @@ like this:
    record of certificates.
 2. It marks the subdomains that matter for the request as leads.
 3. It runs `dns` on the domain and on those leads, with the record types it
-   needs: `A` and `AAAA` for addresses, `MX` for mail, `TXT` for services.
+   needs: `A` and `AAAA` for addresses, `MX` for mail, `TXT` for services,
+   `DMARC` for forged mail, `CAA` for certificates.
 4. If the DNS records point to other names, such as a mail server, it may
    follow them too.
 
@@ -33,6 +35,7 @@ names and the records of the domain itself.
 - "the test servers of example.com and their IP addresses"
 - "the mail servers of example.com"
 - "which services does example.com use, from its TXT records"
+- "can someone send mail as example.com"
 - "all the subdomains of example.com"
 
 
