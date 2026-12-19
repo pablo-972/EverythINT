@@ -69,6 +69,9 @@ flowchart LR
 The results reach the model only in the observe turn, between `<results>`
 and `</results>` and marked as data, never as instructions.
 
+The answer of the agent is what it said in every observe turn, in order, so
+that the planner also sees what its first tools found.
+
 
 ## What It Remembers
 
@@ -126,9 +129,8 @@ All of them are options of each agent in `ai.toml`:
 | Option | Default | Limits |
 | --- | --- | --- |
 | `max_steps` | 5 | Turns of the agent |
-| `max_leads` | 10 | Leads per step |
+| `max_leads` | 25 | Leads per step |
 | `max_result_lines` | 150 | Results of a step the model sees |
-| `max_value_length` | 150 | Characters of each result the model sees |
 
 
 ## Agents

@@ -47,4 +47,3 @@ max_steps = 5
 max_leads = 25
 # What the model sees of the results of a step. More needs a bigger num_ctx.
 max_result_lines = 150
-max_value_length = 150

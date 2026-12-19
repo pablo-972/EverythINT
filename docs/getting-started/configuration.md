@@ -97,11 +97,11 @@ And each agent four more:
 | `max_steps` | Turns it may take, a repeated one too |
 | `max_leads` | Names from the results of a step it may follow |
 | `max_result_lines` | Results of a step the model sees; the rest are only counted |
-| `max_value_length` | Characters of each result the model sees |
 
-`max_result_lines` and `max_value_length` decide how much of the context of
-the model the results take. Raising them needs a bigger `num_ctx`, or Ollama
-cuts the prompt without saying so.
+`max_result_lines` decides how much of the context of the model the results
+take. The values are never cut, so that a long one, such as an SPF record,
+is read whole. Raising it needs a bigger `num_ctx`, or Ollama cuts the prompt
+without saying so.
 
 `options` is merged key by key, like the rest: to change one, write only that
 one.

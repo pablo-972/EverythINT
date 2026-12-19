@@ -126,7 +126,7 @@ async def run(
         steps=remembered,
     )
     steps: list[Step] = []
-    answer = ""
+    seen: list[str] = []
     error = None
     repeated = None
     repeats = 0
@@ -168,9 +168,9 @@ async def run(
             )
             step.seen = observation.answer
             step.leads = observation.leads
-            answer = observation.answer
+            seen.append(observation.answer)
             context.add_leads(observation.leads)
-            logger.info("%s sees: %s", agent.name, answer)
+            logger.info("%s sees: %s", agent.name, observation.answer)
 
             pending = context.pending_leads()
             if not pending:
@@ -180,9 +180,9 @@ async def run(
         # Done with what it remembered: its answer comes from there.
         if not steps and remembered:
             observation = await observe(context, remembered)
-            answer = observation.answer
+            seen.append(observation.answer)
             context.add_leads(observation.leads)
-            logger.info("%s remembers: %s", agent.name, answer)
+            logger.info("%s remembers: %s", agent.name, observation.answer)
     except ModelError as exc:
         logger.warning("%s stopped: %s", agent.name, exc)
         error = str(exc)
@@ -190,7 +190,9 @@ async def run(
     return AgentResult(
         steps=steps,
         recalled=recollections,
-        answer=answer,
+        # What it saw in each step, in order: the last one alone would lose
+        # what the first tools found.
+        answer=" ".join(seen),
         leads=context.pending_leads(),
         error=error,
         tokens=chat.tokens,

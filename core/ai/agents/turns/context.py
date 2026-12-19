@@ -78,29 +78,23 @@ def describe_result(result: ToolResult, settings: AgentSettings) -> list[str]:
     """A run of a tool as the model sees it: the tool and its parameters,
     then one line per result."""
     max_lines = settings.max_result_lines
-    max_length = settings.max_value_length
 
     lines = [f"{result.tool} {json.dumps(result.params)}"]
     for item in result.results[:max_lines]:
-        name = clean_line(item.name, max_length)
-        value = clean_line(item.value, max_length)
+        name = clean_line(item.name)
+        value = clean_line(item.value)
         lines.append(f"  {name} {item.type} {value}")
 
     if len(result.results) > max_lines:
         lines.append(f"  and {len(result.results) - max_lines} more")
     if result.error:
-        lines.append(f"  failed: {clean_line(result.error, max_length)}")
+        lines.append(f"  failed: {clean_line(result.error)}")
     if not result.results and not result.error:
         lines.append("  nothing found")
 
     return lines
 
 
-def clean_line(text: str, max_length: int | None = None) -> str:
-    """One line that cannot close a block of the prompt, cut at max_length
-    if given."""
-    line = " ".join(text.split()).replace("<", " ").replace(">", " ")
-    if max_length is None:
-        return line
-
-    return line[:max_length]
+def clean_line(text: str) -> str:
+    """One line that cannot close a block of the prompt."""
+    return " ".join(text.split()).replace("<", " ").replace(">", " ")

@@ -40,9 +40,6 @@ class AgentSettings(ModelSettings):
     max_result_lines: int = Field(ge=1)
     """Results of a step the model sees. The rest are only counted."""
 
-    max_value_length: int = Field(ge=1)
-    """Characters of each result the model sees."""
-
 
 class PlannerSettings(ModelSettings):
     """The model of the planner, and how it works."""
