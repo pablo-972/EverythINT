@@ -109,6 +109,7 @@ first, and gives the tool the network and its settings when it runs it.
 | --- | --- | --- |
 | [crtsh](crtsh.md) | Domains | Subdomains, and other domains in the same certificates |
 | [dns](dns.md) | Domains | A, AAAA, MX, NS, TXT, SOA, CAA and DMARC records |
+| [whois](whois.md) | Domains | Registrar, holder, dates and status of the registration |
 
 
 ## Related Pages

@@ -27,10 +27,18 @@ class DnsSettings(SettingsSection):
     max_concurrent: int = Field(ge=1)
 
 
+class WhoisSettings(SettingsSection):
+    timeout_seconds: float = Field(gt=0)
+    max_seconds: float = Field(gt=0)
+    """The whole lookup: the list of servers, the registry and the
+    registrar."""
+
+
 class ToolsSettings(SettingsSection):
     """One section per tool."""
     crtsh: CrtshSettings
     dns: DnsSettings
+    whois: WhoisSettings
 
     def section_of[T: SettingsSection](self, section_type: type[T]) -> T:
         """The section of that class, such as CrtshSettings, whatever its

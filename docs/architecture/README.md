@@ -42,8 +42,9 @@ The boundaries are simple:
 ```text
 EverythINT/
     main.py                 Entry point
-    pyproject.toml          Dependencies, ruff and mypy settings
-    uv.lock
+    requirements.txt        Dependencies
+    requirements-dev.txt    The same, plus ruff and mypy
+    pyproject.toml          ruff and mypy settings
     .env.example            Secrets, copied to .env
     .evint/                 Logs, the cache and the memory, ignored by git
     reports/                Saved results, ignored by git
@@ -52,7 +53,9 @@ EverythINT/
         defaults/           The values of EvINT
         user/               Your changes, ignored by git
     core/
-    deploy/                 Dockerfile and docker-compose.yml
+    setup/                  install.sh and install.ps1
+    deploy/                 Dockerfile.evint, Dockerfile.ollama and
+                            docker-compose.yml
     docs/
 ```
 

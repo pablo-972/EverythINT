@@ -1,6 +1,7 @@
 import argparse
 
 from cli.commands.config import add_config_arguments
+from cli.commands.models import add_models_arguments
 from cli.commands.search import add_search_arguments
 from cli.options import add_log_level_argument
 
@@ -35,10 +36,15 @@ def _add_commands(parser: argparse.ArgumentParser) -> None:
         "config",
         help="Inspect the effective configuration",
     )
+    models = subparsers.add_parser(
+        "models",
+        help="Pull or remove the models of Ollama",
+    )
     search = subparsers.add_parser(
         "search",
         help="Plan a search and run its agents",
     )
 
     add_config_arguments(config)
+    add_models_arguments(models)
     add_search_arguments(search)

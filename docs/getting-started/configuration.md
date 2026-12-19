@@ -72,6 +72,8 @@ name = "ollama_chat/qwen2.5:3b"
 name = "ollama_chat/qwen3.5:2b"
 ```
 
+After changing a model of Ollama, pull it with `python main.py models pull`.
+
 | Option | Meaning |
 | --- | --- |
 | `name` | `"<provider>/<model>"`, see the [LiteLLM providers](https://docs.litellm.ai/docs/providers) |

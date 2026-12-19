@@ -1,0 +1,6 @@
+# Ollama, with the version of the measurements. The official image already
+# has CUDA: docker-compose gives it the GPU.
+FROM ollama/ollama:0.40.16
+
+# Ready when it answers. docker-compose waits for it before EvINT starts.
+HEALTHCHECK --interval=5s --timeout=5s --retries=12 CMD ["ollama", "list"]

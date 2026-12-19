@@ -51,6 +51,29 @@ elsewhere. Check:
 ollama list
 ```
 
+### `model "..." not found, try pulling it first`
+
+Ollama does not have a model of `ai.toml`. Pull them:
+
+```bash
+python main.py models pull
+```
+
+In Docker, `docker compose -f deploy/docker-compose.yml run --rm evint models
+pull`.
+
+### `cannot reach Ollama`
+
+`models` could not connect to the `api_base` of `[providers.ollama_chat]`.
+Check that Ollama is running. In Docker, start it first with
+`docker compose -f deploy/docker-compose.yml up -d ollama`.
+
+### `could not select device driver "nvidia"`
+
+Docker cannot give the GPU to Ollama: the NVIDIA Container Toolkit is
+missing. Install it, or remove `gpus: all` from `deploy/docker-compose.yml`
+to run on the CPU.
+
 ### `litellm.Timeout ... Timeout passed=120.0`
 
 The model took more than `timeout_seconds` for one answer. It happens on a

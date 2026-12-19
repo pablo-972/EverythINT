@@ -1,14 +1,14 @@
 # The domains Agent
 
 Answers questions about a domain or one of its names: its IP addresses, mail
-servers, name servers, TXT records, mail protection, and its subdomains. It
-only uses the tools the request needs: the IP of a name is one DNS lookup,
-without crt.sh.
+servers, name servers, TXT records, mail protection, who registered it and
+when it expires, and its subdomains. It only uses the tools the request
+needs: the IP of a name is one DNS lookup, without crt.sh.
 
 | | |
 | --- | --- |
 | Target | A domain or one of its names, such as `example.com` or `www.example.com` |
-| Tools | [crtsh](../tools/crtsh.md), [dns](../tools/dns.md) |
+| Tools | [crtsh](../tools/crtsh.md), [dns](../tools/dns.md), [whois](../tools/whois.md) |
 | Model | `qwen3.5:2b` by default, in `[agents.domains]` of `ai.toml` |
 
 
@@ -37,6 +37,7 @@ names and the records of the domain itself.
 - "which services does example.com use, from its TXT records"
 - "can someone send mail as example.com"
 - "all the subdomains of example.com"
+- "who registered example.com and when does it expire"
 
 
 ## Limits

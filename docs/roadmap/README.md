@@ -10,7 +10,7 @@ change.
   again what is missing.
 - One loop for every agent: choose a tool, fill its parameters, run it,
   follow the leads.
-- The `domains` agent, with crt.sh and DNS over HTTPS.
+- The `domains` agent, with crt.sh, DNS over HTTPS and whois over RDAP.
 - Answers of the models validated against a JSON schema, with retries.
 - Reports in the terminal, JSON, CSV and STIX 2.1.
 - Configuration in TOML files, validated when loaded.

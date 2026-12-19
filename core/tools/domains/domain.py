@@ -27,8 +27,26 @@ class DomainResult(StrEnum):
     SOA = "soa"
     CAA = "caa"
     DMARC = "dmarc"
+    REGISTRAR = "registrar"
+    HOLDER = "holder"
+    REGISTERED = "registered"
+    EXPIRES = "expires"
+    REGISTRY_STATUS = "registry_status"
+    """Locks and states of the registration, such as client transfer
+    prohibited."""
+
     STATUS = "status"
     """The name does not exist."""
+
+
+def unique[T](values: list[T]) -> list[T]:
+    """Without repeated values, in their order."""
+    unique_values: list[T] = []
+    for value in values:
+        if value not in unique_values:
+            unique_values.append(value)
+
+    return unique_values
 
 
 def is_domain(text: str) -> bool:

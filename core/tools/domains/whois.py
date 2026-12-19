@@ -1,0 +1,133 @@
+import asyncio
+import re
+from datetime import datetime
+from typing import Any
+
+import asyncwhois
+import httpx2
+import whodap
+from asyncwhois.errors import NotFoundError as WhoisNotFound
+from asyncwhois.errors import WhoIsError
+from tldextract import TLDExtract
+from whodap.errors import NotFoundError as RdapNotFound
+from whodap.errors import WhodapError
+
+from config.sections.tools import WhoisSettings
+from core.exceptions import ToolError
+from core.tools.domains.domain import Domain, DomainResult, unique
+from core.tools.network import Network, describe_failure
+from core.tools.tool import Item, tool
+
+
+# The list of suffixes it ships with: nothing downloaded, nothing written in
+# the home folder.
+SUFFIXES = TLDExtract(cache_dir=None, suffix_list_urls=())
+
+# What is kept of the registration, by its key. Only the name of the holder:
+# never its address, phone or email.
+FIELDS = {
+    "registrar": DomainResult.REGISTRAR,
+    "registrant_organization": DomainResult.HOLDER,
+    "registrant_name": DomainResult.HOLDER,
+    "created": DomainResult.REGISTERED,
+    "expires": DomainResult.EXPIRES,
+}
+
+# clientTransferProhibited, as whois writes it.
+CAMEL_CASE = re.compile(r"(?<=[a-z])(?=[A-Z])")
+
+
+@tool
+async def whois(
+    network: Network,
+    settings: WhoisSettings,
+    domain: Domain,
+) -> list[Item]:
+    """Looks up the registration of a domain: its registrar, its holder,
+    when it was registered and when it expires, its name servers and its
+    status, such as a transfer lock.
+
+    Args:
+        domain: The domain, such as example.com. For a subdomain, the
+            registration of its domain is found.
+    """
+    try:
+        async with asyncio.timeout(settings.max_seconds):
+            registration = await _look_up(network, settings, domain)
+    except TimeoutError as exc:
+        message = f"no answer in {settings.max_seconds:g} seconds"
+        raise ToolError(message) from exc
+    except (RdapNotFound, WhoisNotFound):
+        status = DomainResult.STATUS
+        return [Item(name=domain, type=status, value="not registered")]
+    except httpx2.HTTPError as exc:
+        raise ToolError(describe_failure(exc)) from exc
+    except (WhodapError, WhoIsError, OSError) as exc:
+        raise ToolError(str(exc)) from exc
+
+    return _to_items(domain, registration)
+
+
+async def _look_up(
+    network: Network,
+    settings: WhoisSettings,
+    domain: str,
+) -> dict[str, Any]:
+    """RDAP, through the client of Network, or whois when the registry has
+    no RDAP. Both give the same keys."""
+    rdap = await whodap.DNSClient.new_aio_client(httpx_client=network.client)
+    client = asyncwhois.DomainClient(
+        whodap_client=rdap,
+        tldextract_obj=SUFFIXES,
+        proxy_url=network.proxy_url,
+        timeout=int(settings.timeout_seconds),
+    )
+    try:
+        _, registration = await client.aio_rdap(domain)
+    except NotImplementedError:
+        _, registration = await client.aio_whois(domain)
+
+    return registration
+
+
+def _to_items(domain: str, registration: dict[str, Any]) -> list[Item]:
+    """In the name of the registered domain, which may not be the one asked
+    for: example.com for www.example.com."""
+    name = domain
+    if registration.get("domain_name"):
+        name = str(registration["domain_name"]).lower()
+
+    items = []
+    for key, result in FIELDS.items():
+        value = registration.get(key)
+        if not value:
+            continue
+        items.append(Item(name=name, type=result, value=_describe(value)))
+
+    for server in _read_list(registration, "name_servers"):
+        value = str(server).lower()
+        items.append(Item(name=name, type=DomainResult.NS, value=value))
+
+    for status in _read_list(registration, "status"):
+        value = CAMEL_CASE.sub(" ", str(status)).lower()
+        status_type = DomainResult.REGISTRY_STATUS
+        items.append(Item(name=name, type=status_type, value=value))
+
+    return unique(items)
+
+
+def _read_list(registration: dict[str, Any], key: str) -> list[Any]:
+    """Its values, or none: a registry without them leaves it empty or out."""
+    values = registration.get(key)
+    if not values:
+        return []
+
+    return list(values)
+
+
+def _describe(value: Any) -> str:
+    """A date as its day: its time is the one of the registry."""
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+
+    return str(value)

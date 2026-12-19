@@ -13,7 +13,8 @@ class Network:
     All the traffic of the tools leaves through its client, so the [network]
     settings, such as the User-Agent and, later, a proxy or Tor, apply to
     every tool at once. A tool sends its requests with get(), or gives
-    client to the library it uses. It never opens a connection of its own.
+    client, or proxy_url, to the library it uses. It never opens a
+    connection of its own.
 
     get() raises its failures as NetworkError, with a reason short enough
     for the model.
@@ -39,6 +40,12 @@ class Network:
         """For the libraries that take an HTTP client, so that their requests
         go out with these settings too."""
         return self._client
+
+    @property
+    def proxy_url(self) -> str | None:
+        """For the libraries that open connections that are not HTTP, such as
+        whois: they take a proxy, not a client. None until there is one."""
+        return None
 
     async def get(
         self,

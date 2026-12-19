@@ -4,7 +4,8 @@
 # One section per provider, named like the first part of the model name. Without
 # it, LiteLLM's defaults. API keys go in .env: EVINT_PROVIDERS__<PROVIDER>__API_KEY.
 [providers.ollama_chat]
-# Unset: the one LiteLLM knows, http://localhost:11434 for Ollama.
+# Unset: the one LiteLLM knows, http://localhost:11434 for Ollama. In
+# docker-compose it is http://ollama:11434, which the compose file sets.
 api_base = "http://localhost:11434"
 # Seconds per request. Unset: the one of LiteLLM.
 timeout_seconds = 120.0

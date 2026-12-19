@@ -109,6 +109,8 @@ async def _send(request: dict[str, Any], messages: list[Message]) -> Any:
         return await litellm.acompletion(**request, messages=messages)
     except LITELLM_ERRORS as exc:
         message = f"call to {request['model']} failed: {exc}"
+        if "not found" in str(exc) and request["model"].startswith("ollama"):
+            message = f"{message}\nrun: python main.py models pull"
         raise ModelError(message) from exc
 
 

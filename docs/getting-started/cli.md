@@ -59,6 +59,24 @@ python main.py config show
 Prints the configuration in use as JSON, with the secrets masked.
 
 
+## models
+
+```bash
+python main.py models pull
+```
+
+Pulls into Ollama the models of `ai.toml` that it does not have yet: those of
+the planner and of every agent, with a progress bar. Models of other
+providers are skipped.
+
+```bash
+python main.py models rm qwen2.5:3b
+```
+
+Removes models from Ollama, or those of `ai.toml` without any. `remove` is
+the same.
+
+
 ## Logs
 
 Every run writes its logs to the terminal and to `.evint/logs/evint.log`. At

@@ -19,7 +19,7 @@ from pydantic import Field
 
 from config.sections.tools import DnsSettings
 from core.exceptions import ToolError
-from core.tools.domains.domain import Domain, DomainResult
+from core.tools.domains.domain import Domain, DomainResult, unique
 from core.tools.network import Network, describe_failure
 from core.tools.tool import Item, tool
 
@@ -64,8 +64,8 @@ async def dns(
     limit = asyncio.Semaphore(settings.max_concurrent)
     tasks = []
     async with asyncio.TaskGroup() as group:
-        for domain in _unique(domains):
-            for record_type in _unique(types):
+        for domain in unique(domains):
+            for record_type in unique(types):
                 lookup = _look_up(network, settings, limit, domain, record_type)
                 tasks.append(group.create_task(lookup))
 
@@ -78,7 +78,7 @@ async def dns(
             errors.append(error)
 
     # The CNAME comes once per type.
-    items = _unique(items)
+    items = unique(items)
     if errors:
         raise ToolError("; ".join(errors), items)
 
@@ -197,13 +197,3 @@ def _describe_record(record: Rdata) -> str:
             return f"{tag} {value}"
         case _:
             return record.to_text()
-
-
-def _unique[T](values: list[T]) -> list[T]:
-    """Without repeated values, in their order."""
-    unique: list[T] = []
-    for value in values:
-        if value not in unique:
-            unique.append(value)
-
-    return unique

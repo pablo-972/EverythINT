@@ -1,45 +1,74 @@
 # Installation
 
-EvINT needs its Python dependencies and, with the default configuration, two
-local models in Ollama.
+EvINT needs its Python dependencies and, with the default configuration, a
+local model in Ollama. It runs on this machine or in Docker.
+
+
+## Setup Scripts
+
+`setup/` installs everything in one step: it creates `.venv`, installs
+`requirements.txt`, installs and starts Ollama, and pulls the models of
+`ai.toml`. It skips what is already done, so it can run again after a
+change. On Linux:
+
+```bash
+bash setup/install.sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File setup\install.ps1
+```
+
+It needs Python 3.12 or later. Ollama comes from its official installer: on
+Linux it asks for `sudo`. The sections below do the same by hand.
 
 
 ## Dependencies
 
-[uv](https://docs.astral.sh/uv/) creates `.venv` and installs the versions of
-`uv.lock`:
+Create a virtual environment, activate it, and install the dependencies:
 
 ```bash
-uv sync
+python3 -m venv .venv
 ```
-
-Activate the virtual environment that it creates:
 
 ```bash
 source .venv/bin/activate
 ```
 
+```bash
+pip install -r requirements.txt
+```
+
 Every command of these pages runs with it active, as `python main.py`.
 
-The development tools (ruff and mypy) are in the `dev` group, which `uv sync`
-installs too.
+The development tools, ruff and mypy, are in `requirements-dev.txt`, which
+also installs everything of `requirements.txt`:
+
+```bash
+pip install -r requirements-dev.txt
+```
 
 
 ## Models
 
-By default the planner uses `qwen2.5:3b` and the `domains` agent
-`qwen3.5:2b`, both through a local [Ollama](https://ollama.com). Install
-Ollama, then pull them:
+By default the planner and the `domains` agent use `qwen3.5:2b`, through a
+local [Ollama](https://ollama.com). Install Ollama, then pull the models of
+`ai.toml`, yours included:
 
 ```bash
-ollama pull qwen2.5:3b
+python main.py models pull
 ```
+
+Run it again after changing a model. The old one stays in Ollama until you
+remove it:
 
 ```bash
-ollama pull qwen3.5:2b
+python main.py models rm qwen2.5:3b
 ```
 
-Both are small enough for a CPU, where they work, slowly. With a GPU, or
+It is small enough for a CPU, where they work, slowly. With a GPU, or
 with more memory, bigger models answer better: change them in `ai.toml`, see
 [Configuration](configuration.md#models).
 
@@ -49,37 +78,42 @@ works too, hosted ones included. Their API keys go in `.env`.
 
 ## Docker
 
-`deploy/` has a `Dockerfile` and a `docker-compose.yml` with EvINT, Ollama and
-Neo4j. Neo4j is not used yet, but it needs its password in `.env`:
+`deploy/` has two images, each with its Dockerfile, and a
+`docker-compose.yml` that joins them:
+
+| Image | Dockerfile | Holds |
+| --- | --- | --- |
+| `evint` | `Dockerfile.evint` | EvINT: the core, the tools and the command line |
+| `ollama` | `Dockerfile.ollama` | Ollama, with the GPU |
+
+Ollama uses an NVIDIA GPU, which needs the
+[NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
+Without a GPU, remove `gpus: all` from `docker-compose.yml`: it works on the
+CPU, slowly.
+
+The image of EvINT installs `requirements.txt` with pip. From the project
+folder, start Ollama:
 
 ```bash
-cp .env.example .env
+docker compose -f deploy/docker-compose.yml up -d ollama
 ```
 
-Start the services, from the project folder:
+Pull the models of `ai.toml`, once and after changing one:
 
 ```bash
-docker compose -f deploy/docker-compose.yml --env-file .env up -d
+docker compose -f deploy/docker-compose.yml run --rm evint models pull
 ```
 
-Pull the models inside the Ollama container:
+Each command of EvINT is a container that ends with it:
 
 ```bash
-docker compose -f deploy/docker-compose.yml --env-file .env exec ollama ollama pull qwen2.5:3b
+docker compose -f deploy/docker-compose.yml run --rm evint search "busca la IP de www.example.com"
 ```
 
-```bash
-docker compose -f deploy/docker-compose.yml --env-file .env exec ollama ollama pull qwen3.5:2b
-```
-
-Run a command:
-
-```bash
-docker compose -f deploy/docker-compose.yml --env-file .env run --rm app config check
-```
-
-The container has the defaults of `config/defaults/`, reads your changes from
-`config/user/` of the project, and keeps its logs in a volume.
+The container reads your changes from `config/user/` and `.env`, reaches
+Ollama at `http://ollama:11434`, keeps its logs and cache in a volume, and
+saves the reports in `reports/` of the project. Ollama keeps its models in
+another volume.
 
 
 ## Related Pages

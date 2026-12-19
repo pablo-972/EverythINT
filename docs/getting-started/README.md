@@ -8,7 +8,7 @@ and run a search.
 
 ```mermaid
 flowchart LR
-    Install[uv sync] --> Models[ollama pull]
+    Install[pip install] --> Models[models pull]
     Models --> Config[config check]
     Config --> Search[search]
     Search --> Report[Terminal and reports/]
@@ -23,7 +23,6 @@ one `search`.
 | Requirement | Why |
 | --- | --- |
 | Python 3.12 or later | The type syntax and `tomllib` |
-| [uv](https://docs.astral.sh/uv/) | Installs the dependencies from `uv.lock`, once |
 | [Ollama](https://ollama.com) | Runs the default models locally |
 | Internet access | The tools ask public services, such as crt.sh and DNS over HTTPS |
 | Docker | Only to run EvINT in containers |

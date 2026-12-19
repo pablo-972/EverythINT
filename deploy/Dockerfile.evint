@@ -1,0 +1,29 @@
+# EvINT: the core, the tools and the command line.
+FROM python:3.12-slim
+
+# No .pyc files, and the logs show at once.
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# The dependencies first, so that a change in the code does not install them
+# again.
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+# The code. The user files come from docker-compose.
+COPY main.py ./
+COPY cli ./cli
+COPY config ./config
+COPY core ./core
+
+# Not as root. Its own folder is .evint/, for logs and the cache.
+RUN useradd --create-home evint \
+    && mkdir -p /app/.evint \
+    && chown evint /app/.evint
+USER evint
+
+# Each command is a run: docker compose run --rm evint search "...".
+ENTRYPOINT ["python", "main.py"]
+CMD ["--help"]

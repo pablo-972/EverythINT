@@ -75,31 +75,33 @@ The code is split into a few folders:
   models.
 - `core/tools/`: one module per tool, grouped by topic.
 - `core/report/`: the report of a search, and its formats.
+- `core/setup/`: what EvINT needs before a search, such as the models of
+  Ollama.
 
 
 ## Quick Start
 
-Install the dependencies with [uv](https://docs.astral.sh/uv/):
+`setup/install.sh` (or `setup/install.ps1` on Windows) does the steps up to
+the models in one go. By hand, create a virtual environment, activate it,
+and install the dependencies:
 
 ```bash
-uv sync
+python3 -m venv .venv
 ```
-
-Activate the virtual environment that it creates:
 
 ```bash
 source .venv/bin/activate
 ```
 
-Install [Ollama](https://ollama.com) and pull the default models of the
-planner and the agents:
-
 ```bash
-ollama pull qwen2.5:3b
+pip install -r requirements.txt
 ```
 
+Install [Ollama](https://ollama.com) and pull the models of the planner and
+the agents, those of `ai.toml`:
+
 ```bash
-ollama pull qwen3.5:2b
+python main.py models pull
 ```
 
 Check the configuration:
