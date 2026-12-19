@@ -21,7 +21,7 @@ flowchart LR
 
 | Turn | It gets | It answers |
 | --- | --- | --- |
-| Plan | The request and the list of agents | Tasks: agent, target and objective |
+| Plan | The request and the list of agents | Tasks: agent and target |
 | Evaluate | What each task recalled, ran, found and answered | The answer, whether it is achieved, and what is missing |
 | Plan again | What is missing, and the tasks already done | New tasks for only that |
 
@@ -31,8 +31,12 @@ The code checks every plan:
 - Its target is valid for that agent, such as a domain for `domains`.
 
 An invalid plan is sent back to the model with the error. Two tasks of one
-agent on one target would repeat the same searches, so the code joins them in
-one, with both objectives. `max_tasks` limits the tasks of a round, and
+agent on one target would repeat the same searches, so the code keeps one.
+
+The model writes no objective for a task: every agent gets the request of
+the user as it is, so a small model cannot narrow it or widen it. From the
+second round the code adds what the last evaluation found missing, in a
+"Still missing" line of the agent's intro. `max_tasks` limits the tasks of a round, and
 `max_rounds` the rounds.
 
 A task may repeat the agent and target of an earlier round: that agent starts

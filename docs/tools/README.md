@@ -67,13 +67,16 @@ step, and the model sees it.
 
 `Network` (`core/tools/network.py`) is the only way out of the tools:
 every request follows `[network]` (its `User-Agent`). A tool never creates
-its own client nor uses the SDK of a service, which would have its own. So
-when a proxy or Tor come, they apply to every tool at once. The tools that
-use DNS do it over HTTPS, so all their traffic goes through it too.
+its own client. A library is used, rather than writing the requests by hand,
+when it takes an HTTP client: it gets `network.client`, an `httpx2`
+client, so its requests leave with the same settings. A library that cannot
+take one, such as an SDK with a client of its own, is not used. So when a
+proxy or Tor come, they apply to every tool at once. The tools that use DNS
+do it over HTTPS, so all their traffic goes through it too.
 
 `Network.get()` returns only good answers. A timeout, a failed connection or
 an error code raises `NetworkError`, a `ToolError` with a reason short enough
-for the model (`HTTP 503`, not the whole message of httpx) and its
+for the model (`HTTP 503`, not the whole message of httpx2) and its
 `status_code`, so a tool can decide whether to try again.
 
 

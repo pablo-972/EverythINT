@@ -1,13 +1,26 @@
 import asyncio
-import re
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+import httpx2
+
+# The tool is named dns, like the package: only its modules are imported.
+from dns import asyncquery, message, rcode, rdatatype
+from dns.exception import DNSException
+from dns.rdata import Rdata
+from dns.rdtypes.ANY.CAA import CAA
+from dns.rdtypes.ANY.CNAME import CNAME
+from dns.rdtypes.ANY.MX import MX
+from dns.rdtypes.ANY.NS import NS
+from dns.rdtypes.ANY.SOA import SOA
+from dns.rdtypes.ANY.TXT import TXT
+from dns.rdtypes.IN.A import A
+from dns.rdtypes.IN.AAAA import AAAA
+from pydantic import Field
 
 from config.sections.tools import DnsSettings
-from core.exceptions import NetworkError, ToolError
+from core.exceptions import ToolError
 from core.tools.domains.domain import Domain, DomainResult
-from core.tools.network import Network
+from core.tools.network import Network, describe_failure
 from core.tools.tool import Item, tool
 
 
@@ -15,39 +28,17 @@ from core.tools.tool import Item, tool
 RecordType = Literal["A", "AAAA", "MX", "NS", "TXT", "SOA", "CAA", "DMARC"]
 
 
-# The status of an answer.
-RCODE_OK = 0
-RCODE_NXDOMAIN = 3
-
-# Of the TXT in the answers, where DMARC comes.
-TXT_NUMBER = 16
-
-# The number of each type in the answers. CNAME is not asked for: it comes with
-# the others when the name is an alias.
+# CNAME is not asked for: it comes with the others when the name is an alias.
 RESULTS_BY_TYPE = {
-    1: DomainResult.A,
-    2: DomainResult.NS,
-    5: DomainResult.CNAME,
-    6: DomainResult.SOA,
-    15: DomainResult.MX,
-    TXT_NUMBER: DomainResult.TXT,
-    28: DomainResult.AAAA,
-    257: DomainResult.CAA,
+    rdatatype.A: DomainResult.A,
+    rdatatype.AAAA: DomainResult.AAAA,
+    rdatatype.CNAME: DomainResult.CNAME,
+    rdatatype.MX: DomainResult.MX,
+    rdatatype.NS: DomainResult.NS,
+    rdatatype.TXT: DomainResult.TXT,
+    rdatatype.SOA: DomainResult.SOA,
+    rdatatype.CAA: DomainResult.CAA,
 }
-
-# A long TXT comes in several quoted pieces.
-QUOTED_TEXT = re.compile(r'"((?:[^"\\]|\\.)*)"')
-
-
-class Record(BaseModel):
-    type: int
-    data: str
-
-
-class DnsAnswer(BaseModel):
-    """The JSON answer of DNS over HTTPS, as Cloudflare and Google give it."""
-    status: int = Field(alias="Status")
-    records: list[Record] = Field(alias="Answer", default=[])
 
 
 @tool
@@ -105,38 +96,47 @@ async def _look_up(
     returned, not raised, so that the other lookups go on."""
     label = f"{record_type} of {domain}"
     name, query_type = _build_query(domain, record_type)
+    query = message.make_query(name, query_type)
     try:
         async with limit:
-            response = await network.get(
+            answer = await asyncquery.https(
+                query,
                 settings.url,
-                params={"name": name, "type": query_type},
-                headers={"Accept": "application/dns-json"},
-                timeout_seconds=settings.timeout_seconds,
+                timeout=settings.timeout_seconds,
+                client=network.client,
             )
-        answer = DnsAnswer.model_validate_json(response.content)
-    except NetworkError as exc:
+    except DNSException as exc:
         return [], f"{label}: {exc}"
-    except ValueError:
-        return [], f"{label}: the answer is not the expected JSON"
+    except httpx2.HTTPError as exc:
+        return [], f"{label}: {describe_failure(exc)}"
+    except ValueError as exc:
+        # An answer that is not 2xx, whose next lines are its whole body.
+        return [], f"{label}: {str(exc).splitlines()[0]}"
 
-    if answer.status not in (RCODE_OK, RCODE_NXDOMAIN):
-        return [], f"{label}: DNS status {answer.status}"
+    status = answer.rcode()
+    if status not in (rcode.NOERROR, rcode.NXDOMAIN):
+        return [], f"{label}: DNS status {rcode.to_text(status)}"
 
     if record_type == "DMARC":
         return _read_dmarc(domain, answer), None
 
-    if answer.status == RCODE_NXDOMAIN:
-        status = DomainResult.STATUS
-        return [Item(name=domain, type=status, value="does not exist")], None
+    if status == rcode.NXDOMAIN:
+        missing = Item(
+            name=domain,
+            type=DomainResult.STATUS,
+            value="does not exist",
+        )
+        return [missing], None
 
     items = []
-    for record in answer.records:
-        if record.type not in RESULTS_BY_TYPE:
+    for rrset in answer.answer:
+        if rrset.rdtype not in RESULTS_BY_TYPE:
             continue
 
-        result = RESULTS_BY_TYPE[record.type]
-        value = _clean_value(result, record.data)
-        items.append(Item(name=domain, type=result, value=value))
+        result = RESULTS_BY_TYPE[rrset.rdtype]
+        for record in rrset:
+            value = _describe_record(record)
+            items.append(Item(name=domain, type=result, value=value))
 
     return items, None
 
@@ -149,16 +149,18 @@ def _build_query(domain: str, record_type: RecordType) -> tuple[str, str]:
     return domain, record_type
 
 
-def _read_dmarc(domain: str, answer: DnsAnswer) -> list[Item]:
+def _read_dmarc(domain: str, answer: message.Message) -> list[Item]:
     """The policy, in the name of the domain, or that it has none: a _dmarc
     that does not exist is not a domain that does not exist."""
     items = []
-    for record in answer.records:
+    for rrset in answer.answer:
         # A CNAME on the way is not kept.
-        if record.type != TXT_NUMBER:
+        if rrset.rdtype != rdatatype.TXT:
             continue
-        value = _clean_value(DomainResult.DMARC, record.data)
-        items.append(Item(name=domain, type=DomainResult.DMARC, value=value))
+        for record in rrset:
+            value = _describe_record(record)
+            item = Item(name=domain, type=DomainResult.DMARC, value=value)
+            items.append(item)
 
     if not items:
         no_policy = "no DMARC policy"
@@ -167,52 +169,34 @@ def _read_dmarc(domain: str, answer: DnsAnswer) -> list[Item]:
     return items
 
 
-def _clean_value(result: DomainResult, data: str) -> str:
-    """The value as a model reads it best: TXT without quotes, names without
-    the last dot, and an MX that takes no mail said in words."""
-    match result:
-        case DomainResult.TXT | DomainResult.DMARC:
-            pieces = QUOTED_TEXT.findall(data)
-            if not pieces:
-                return data
-            return "".join(pieces)
-        case DomainResult.MX:
-            priority, _, server = data.partition(" ")
+def _describe_record(record: Rdata) -> str:
+    """The record as a model reads it best: names without the last dot, a
+    TXT in one piece, and an MX that takes no mail said in words."""
+    match record:
+        case A() | AAAA():
+            return str(record.address)
+        case MX():
+            server = record.exchange.to_text(omit_final_dot=True)
             # A lone dot means that the domain takes no mail.
-            if server in (".", ""):
+            if server == ".":
                 return "no mail server: it takes no mail"
-            return f"{priority} {server.removesuffix('.')}"
-        case DomainResult.CNAME | DomainResult.NS:
-            return data.removesuffix(".")
-        case DomainResult.SOA:
-            return _clean_soa(data)
-        case DomainResult.CAA:
-            return _clean_caa(data)
+            return f"{record.preference} {server}"
+        case CNAME() | NS():
+            return record.target.to_text(omit_final_dot=True)
+        case TXT():
+            return b"".join(record.strings).decode(errors="replace")
+        case SOA():
+            server = record.mname.to_text(omit_final_dot=True)
+            # Its first dot is the @ of an email.
+            mailbox = record.rname.to_text(omit_final_dot=True)
+            contact = mailbox.replace(".", "@", 1)
+            return f"primary {server}, contact {contact}"
+        case CAA():
+            tag = record.tag.decode(errors="replace")
+            value = record.value.decode(errors="replace")
+            return f"{tag} {value}"
         case _:
-            return data
-
-
-def _clean_soa(data: str) -> str:
-    """ns1.example.com. admin.example.com. 2024 900... as the server and the
-    email of its contact, whose first dot is the @."""
-    parts = data.split()
-    if len(parts) < 2:
-        return data
-
-    server = parts[0].removesuffix(".")
-    contact = parts[1].removesuffix(".").replace(".", "@", 1)
-    return f"primary {server}, contact {contact}"
-
-
-def _clean_caa(data: str) -> str:
-    """0 issue "pki.goog" without its flags nor quotes: issue pki.goog."""
-    parts = data.split(" ", 2)
-    if len(parts) < 3:
-        return data
-
-    tag = parts[1]
-    value = parts[2].strip('"')
-    return f"{tag} {value}"
+            return record.to_text()
 
 
 def _unique[T](values: list[T]) -> list[T]:

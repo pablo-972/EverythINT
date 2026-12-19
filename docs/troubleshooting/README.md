@@ -76,6 +76,20 @@ Small models sometimes choose a tool they already ran. EvINT tells them and
 lets them choose again, but each try counts for `max_steps`. A bigger model,
 or a higher `max_steps`, helps.
 
+### Small models: the agent ends without looking anything up
+
+The log shows `is done` before any `running`, and the answer says that
+nothing was found. Small models read the verb of the request literally: with
+"dime la IP de www.example.es" ("tell me"), a model of 2B answered from what it
+already knew and ran no tool. Ask for a search instead, with a verb such as
+"busca" or "find":
+
+```bash
+python main.py search "busca la IP de www.example.es"
+```
+
+Bigger models search either way.
+
 
 ## Tools
 

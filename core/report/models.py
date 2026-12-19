@@ -18,7 +18,8 @@ class Answer(BaseModel):
 class PlannedTask(BaseModel):
     agent: str
     target: str
-    task: str
+    missing: str
+    """What the last evaluation found missing, from round 2."""
 
 
 class Evaluation(BaseModel):
@@ -45,7 +46,7 @@ class StepReport(BaseModel):
 class TaskReport(BaseModel):
     round: int
     target: str
-    task: str
+    missing: str
     steps: list[StepReport]
     answer: str
     stopped: str | None

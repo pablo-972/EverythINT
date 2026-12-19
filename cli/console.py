@@ -73,7 +73,7 @@ def _render_planner(report: Report) -> RenderableType:
     table.add_column("Round", style="dim")
     table.add_column("Agent", style="cyan")
     table.add_column("Target", no_wrap=True)
-    table.add_column("Task", ratio=3, overflow="fold")
+    table.add_column("Missing", ratio=3, overflow="fold")
     table.add_column("Evaluation", ratio=2, overflow="fold")
 
     for round_ in report.planner:
@@ -91,7 +91,7 @@ def _render_planner(report: Report) -> RenderableType:
                 number,
                 task.agent,
                 Text(task.target),
-                Text(task.task),
+                Text(task.missing),
                 evaluation,
             )
 
@@ -156,7 +156,7 @@ def _render_task(task: TaskReport) -> RenderableType:
         " · ",
         (task.target, "bold"),
         "  ",
-        (task.task, "italic"),
+        (task.missing, "italic"),
     )
     parts: list[RenderableType] = [title]
     for number, step in enumerate(task.steps, start=1):

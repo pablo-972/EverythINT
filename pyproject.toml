@@ -6,7 +6,8 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "aiosqlite>=0.21",
-    "httpx>=0.28",
+    "dnspython[doh]>=2.9",
+    "httpx2>=2.18",
     "litellm>=1.111",
     "pydantic>=2.14",
     "pydantic-settings>=2.16",

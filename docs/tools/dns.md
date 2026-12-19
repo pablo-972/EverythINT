@@ -9,6 +9,7 @@ and its certificates.
 | Module | `core/tools/domains/dns.py` |
 | Parameters | `domains`: one or more names. `types`: `A`, `AAAA`, `MX`, `NS`, `TXT`, `SOA`, `CAA`, `DMARC` |
 | Service | Cloudflare DNS over HTTPS by default, without a key |
+| Library | [dnspython](https://www.dnspython.org/), with `network.client` |
 
 
 ## Results
@@ -25,9 +26,9 @@ and its certificates.
 | `cname` | The real name, when the name is an alias |
 | `status` | `does not exist`, when the name has no DNS |
 
-The values are cleaned for the model: names without their last dot, TXT
-without quotes, and an MX of `.` written as `no mail server: it takes no
-mail`.
+dnspython reads each record into its fields, and the tool writes them as one
+line for the model: names without their last dot, a TXT in one piece, and an
+MX of `.` written as `no mail server: it takes no mail`.
 
 `DMARC` is not a type of DNS: the tool asks for the TXT of `_dmarc.<name>`
 and gives it in the name itself, so the model only picks the type. A
@@ -45,7 +46,7 @@ In `[tools.dns]` of `tools.toml`:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `url` | `https://cloudflare-dns.com/dns-query` | Any server with the JSON API of Cloudflare or Google |
+| `url` | `https://cloudflare-dns.com/dns-query` | Any server of DNS over HTTPS (RFC 8484), such as `https://dns.google/dns-query` |
 | `timeout_seconds` | 15 | Per request |
 | `max_concurrent` | 10 | Lookups at the same time |
 
@@ -53,8 +54,9 @@ In `[tools.dns]` of `tools.toml`:
 ## Why Over HTTPS
 
 Plain DNS uses UDP, which Tor cannot carry, and would leave the network as it
-is. Over HTTPS it goes through the same client as every other tool. The cost
-is that the DNS server sees every name that is looked up.
+is. Over HTTPS, dnspython sends it with the client of `Network`, the same as
+every other tool. The cost is that the DNS server sees every name that is
+looked up.
 
 
 ## Related Pages

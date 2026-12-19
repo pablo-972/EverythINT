@@ -49,7 +49,7 @@ def _build_rounds(search: "SearchResult") -> list[Round]:
             planned = PlannedTask(
                 agent=task.agent,
                 target=task.target,
-                task=task.objective,
+                missing=task.missing,
             )
             tasks.append(planned)
 
@@ -110,7 +110,7 @@ def _build_task(task_result: "TaskResult") -> TaskReport:
     return TaskReport(
         round=task_result.round,
         target=task_result.task.target,
-        task=task_result.task.objective,
+        missing=task_result.task.missing,
         steps=[_build_step(step) for step in result.steps],
         answer=result.answer,
         stopped=result.error,

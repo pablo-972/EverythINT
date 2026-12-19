@@ -22,8 +22,9 @@ wait_seconds = 5.0
 max_related_names = 5
 
 [tools.dns]
-# DNS over HTTPS, so that it can go through Tor, with the JSON of Cloudflare
-# or Google. That server sees every name that is looked up.
+# DNS over HTTPS (RFC 8484), so that it can go through Tor. Any server of it:
+# Google is https://dns.google/dns-query and Quad9
+# https://dns.quad9.net/dns-query. That server sees every name looked up.
 url = "https://cloudflare-dns.com/dns-query"
 # Per request.
 timeout_seconds = 15.0

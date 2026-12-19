@@ -40,6 +40,7 @@ class Planner:
 
     async def search(self, request: str, run_task: TaskRunner) -> SearchResult:
         """Rounds of tasks until the request is achieved or max_rounds."""
+        logger.info("search: %s", request)
         max_tasks = self.settings.max_tasks
         plan = await plan_tasks(
             self.chat,
@@ -89,6 +90,8 @@ class Planner:
         round_number: int,
         run_task: TaskRunner,
     ) -> TaskResult:
-        logger.info("%s on %s: %s", task.agent, task.target, task.objective)
+        logger.info("%s on %s", task.agent, task.target)
+        if task.missing:
+            logger.info("%s looks for: %s", task.agent, task.missing)
         result = await run_task(task)
         return TaskResult(task=task, round=round_number, result=result)

@@ -1,7 +1,7 @@
 from types import TracebackType
 from typing import Self
 
-import httpx
+import httpx2
 
 from config.sections.tools import NetworkSettings
 from core.exceptions import NetworkError
@@ -10,16 +10,18 @@ from core.exceptions import NetworkError
 class Network:
     """HTTP gateway shared by every tool.
 
-    Every request of the tools goes through this class, so the [network]
+    All the traffic of the tools leaves through its client, so the [network]
     settings, such as the User-Agent and, later, a proxy or Tor, apply to
-    all of them. A tool must never open its own connection nor use the SDK
-    of a service, or its traffic would leave outside these settings.
-    Failures are raised as NetworkError, with a reason short enough for the
-    model.
+    every tool at once. A tool sends its requests with get(), or gives
+    client to the library it uses. It never opens a connection of its own.
+
+    get() raises its failures as NetworkError, with a reason short enough
+    for the model.
     """
     def __init__(self, settings: NetworkSettings) -> None:
         headers = {"User-Agent": settings.user_agent}
-        self._client = httpx.AsyncClient(headers=headers)
+        # Each request, or the library that sends it, gives its own timeout.
+        self._client = httpx2.AsyncClient(headers=headers, timeout=None)
 
     async def __aenter__(self) -> Self:
         return self
@@ -32,6 +34,12 @@ class Network:
     ) -> None:
         await self._client.aclose()
 
+    @property
+    def client(self) -> httpx2.AsyncClient:
+        """For the libraries that take an HTTP client, so that their requests
+        go out with these settings too."""
+        return self._client
+
     async def get(
         self,
         url: str,
@@ -39,7 +47,7 @@ class Network:
         timeout_seconds: float,
         params: dict[str, str] | None = None,
         headers: dict[str, str] | None = None,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         try:
             response = await self._client.get(
                 url,
@@ -48,14 +56,21 @@ class Network:
                 timeout=timeout_seconds,
             )
             response.raise_for_status()
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             code = exc.response.status_code
             raise NetworkError(f"HTTP {code}", status_code=code) from exc
-        except httpx.HTTPError as exc:
-            # Timeouts have no message.
-            message = str(exc)
-            if not message:
-                message = type(exc).__name__
-            raise NetworkError(message) from exc
+        except httpx2.HTTPError as exc:
+            raise NetworkError(describe_failure(exc)) from exc
 
         return response
+
+
+def describe_failure(exc: httpx2.HTTPError) -> str:
+    """Why a request failed, short enough for the model. Also for the tools
+    whose library sends the requests."""
+    message = str(exc)
+    # Timeouts have no message.
+    if not message:
+        return type(exc).__name__
+
+    return message

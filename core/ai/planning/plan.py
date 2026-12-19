@@ -1,6 +1,7 @@
 from typing import Annotated, Any, Literal
 
 from pydantic import Field, create_model, model_validator
+from pydantic.json_schema import SkipJsonSchema
 
 from core.ai.agents.loop import Agent
 from core.ai.chat import Chat
@@ -20,8 +21,6 @@ Plan the tasks that answer the request. Answer in JSON:
 - "tasks": as few as possible, at most {max_tasks}. Each one has:
   - "agent": the agent that does it.
   - "target": what it investigates, copied exactly from the request.
-  - "objective": everything the request asks of this agent, in one
-    sentence, and nothing it does not ask.
 """
 
 REPLAN = """\
@@ -40,8 +39,6 @@ Plan new tasks only for what is missing. Answer in JSON:
   - "agent": the agent that does it.
   - "target": what it investigates, copied exactly from the request or the
     results.
-  - "objective": everything that is still missing for this agent, in one
-    sentence, and nothing else.
 """
 
 
@@ -57,7 +54,7 @@ async def plan_tasks(
         agents=_list_agents(agents),
         max_tasks=max_tasks,
     )
-    return await _ask_plan(chat, prompt, agents, max_tasks)
+    return await _ask_plan(chat, prompt, agents, max_tasks, missing="")
 
 
 async def replan_tasks(
@@ -80,7 +77,7 @@ async def replan_tasks(
         agents=_list_agents(agents),
         max_tasks=max_tasks,
     )
-    return await _ask_plan(chat, prompt, agents, max_tasks)
+    return await _ask_plan(chat, prompt, agents, max_tasks, missing=missing)
 
 
 async def _ask_plan(
@@ -88,32 +85,31 @@ async def _ask_plan(
     prompt: str,
     agents: list[Agent],
     max_tasks: int,
+    *,
+    missing: str,
 ) -> Plan:
-    """Tasks for the agents, with their targets checked."""
+    """Tasks for the agents, with their targets checked and what is missing
+    set by the code."""
     plan_type = _build_plan_type(agents, max_tasks)
     plan = await chat.ask(prompt, plan_type)
-    plan = plan.model_copy(update={"tasks": _join_tasks(plan.tasks)})
 
-    tasks = [f"{task.agent} on {task.target}" for task in plan.tasks]
-    logger.info("plan: %s", "; ".join(tasks))
+    tasks = []
+    for task in _join_tasks(plan.tasks):
+        tasks.append(task.model_copy(update={"missing": missing}))
+    plan = plan.model_copy(update={"tasks": tasks})
+
+    described = [f"{task.agent} on {task.target}" for task in plan.tasks]
+    logger.info("plan: %s", "; ".join(described))
     return plan
 
 
 def _join_tasks(tasks: list[Task]) -> list[Task]:
-    """One task per agent and target, or they would repeat their searches:
-    the objectives of the repeated ones are added to the first, which keeps
-    its place."""
+    """One task per agent and target, or they would repeat their searches."""
     joined: dict[tuple[str, str], Task] = {}
     for task in tasks:
         key = (task.agent, task.target)
         if key not in joined:
             joined[key] = task
-            continue
-
-        first = joined[key]
-        # Not validated again: max_length is for what the model writes.
-        objective = f"{first.objective} {task.objective}"
-        joined[key] = first.model_copy(update={"objective": objective})
 
     return list(joined.values())
 
@@ -140,6 +136,8 @@ def _build_plan_type(agents: list[Agent], max_tasks: int) -> type[Plan]:
         __base__=Task,
         __validators__={"check_target": target_validator},
         agent=agent_type,
+        # Set by the code, so the model does not see it.
+        missing=(SkipJsonSchema[str], ""),
     )
     tasks_type: Any = Annotated[
         list[task_type],

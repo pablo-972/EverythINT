@@ -8,7 +8,9 @@ from core.ai.agents.loop import AgentResult
 class Task(BaseModel):
     agent: str
     target: str
-    objective: str = Field(max_length=500)
+    missing: str = ""
+    """What the last evaluation found missing, set by the code from round 2.
+    It is not in the schema of the plan: the model never writes it."""
 
 
 class Plan(BaseModel):

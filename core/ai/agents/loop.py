@@ -29,6 +29,10 @@ what the program does and it does it. You only answer JSON.
 Request of the user: {request}
 """
 
+MISSING = """
+Earlier rounds answered part of it. Still missing: {missing}
+"""
+
 # A model that repeats a step after being told so is stuck: it stops.
 MAX_REPEATS = 2
 
@@ -83,13 +87,15 @@ async def run(
     target: str,
     request: str,
     *,
+    missing: str = "",
     settings: AgentSettings,
     provider: ProviderSettings,
     runner: ToolRunner,
     memory: Memory,
 ) -> AgentResult:
     """In each step the model chooses a tool, fills its parameters and looks
-    at the results for leads to follow, until none is left."""
+    at the results for leads to follow, until none is left. The request is
+    the user's; missing, what earlier rounds did not find."""
     try:
         target = agent.clean_target(target)
     except ValueError as exc:
@@ -97,6 +103,8 @@ async def run(
 
     recollections = await memory.recall(target)
     intro = INTRO.format(target=target, request=request)
+    if missing:
+        intro += MISSING.format(missing=clean_line(missing))
     if recollections:
         logger.info(
             "%s remembers %d results on %s",

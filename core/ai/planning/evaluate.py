@@ -32,8 +32,8 @@ async def evaluate(
     results: list[TaskResult],
 ) -> Evaluation:
     """The answer to the request, and what is still missing. The request is
-    given again, so that the model judges against it and not against the
-    objectives of the tasks."""
+    given again, so that the model judges against it and not against what
+    the last rounds were missing."""
     described = [_describe_task(result) for result in results]
     prompt = EVALUATE.format(
         request=request,
@@ -57,7 +57,9 @@ def _describe_task(task_result: TaskResult) -> str:
     task = task_result.task
     result = task_result.result
 
-    lines = [f"{task.agent} on {task.target}: {task.objective}"]
+    lines = [f"{task.agent} on {task.target}"]
+    if task.missing:
+        lines.append(f"  looked for: {task.missing}")
     for recollection in result.recalled:
         lines.append(_describe_run("recalled", recollection.result))
     for step in result.steps:

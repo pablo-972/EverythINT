@@ -29,9 +29,9 @@ Answer
 
 Planner
 ───────
-Round   Agent     Target        Task                          Evaluation
+Round   Agent     Target        Missing                       Evaluation
 ──────────────────────────────────────────────────────────────────────────
-1       domains   example.com   Find the mail servers of …    ✓ achieved
+1       domains   example.com                                 ✓ achieved
 
 Agents
 ──────
@@ -42,7 +42,7 @@ Domains
   └── mx     0 example-com.mail.protection.outlook.com
 
   Tasks
-  Round 1 · example.com  Find the mail servers of example.com
+  Round 1 · example.com
     1 › dns  domains: example.com · types: A, MX                   2 results
         why      The mail servers are in the MX records.
         saw      The MX points to Outlook.
@@ -67,14 +67,14 @@ code of the agents changes:
   "created_at": "2026-12-06T20:57:14Z",
   "answer": {"text": "...", "achieved": true, "missing": ""},
   "planner": [
-    {"round": 1, "tasks": [{"agent": "domains", "target": "example.com", "task": "..."}],
+    {"round": 1, "tasks": [{"agent": "domains", "target": "example.com", "missing": ""}],
      "evaluation": {"achieved": true, "missing": ""}}
   ],
   "agents": {
     "domains": {
       "found": {"example.com": {"a": ["93.184.215.14"], "mx": ["0 example-com..."]}},
       "tasks": [
-        {"round": 1, "target": "example.com", "task": "...",
+        {"round": 1, "target": "example.com", "missing": "",
          "steps": [{"tool": "dns", "reason": "...", "params": {...}, "results": 2,
                     "error": null, "seen": "...", "leads": []}],
          "answer": "...", "stopped": null}
