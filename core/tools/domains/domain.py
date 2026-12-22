@@ -2,11 +2,42 @@ import re
 from enum import StrEnum
 from typing import Annotated
 
+import idna
 from pydantic import AfterValidator
 
 
 # The last part needs a letter, so that an IP address is not a domain.
 DOMAIN = re.compile(r"[a-z0-9_-]+(\.[a-z0-9_-]+)*\.[a-z0-9-]*[a-z][a-z0-9-]*")
+
+
+def is_domain(text: str) -> bool:
+    return DOMAIN.fullmatch(text) is not None
+
+
+def is_in_domain(name: str, domain: str) -> bool:
+    return name == domain or name.endswith(f".{domain}")
+
+
+def clean_domain(text: str) -> str:
+    """As the services take it: in small letters, without the last dot, and
+    españa.es as xn--espaa-rta.es."""
+    domain = text.strip().lower().removesuffix(".")
+    if not domain.isascii():
+        domain = _encode(domain)
+    if not is_domain(domain):
+        raise ValueError(f"not a domain: {text}")
+
+    return domain
+
+
+def _encode(domain: str) -> str:
+    try:
+        return idna.encode(domain, uts46=True).decode()
+    except idna.IDNAError as exc:
+        raise ValueError(f"not a domain: {domain}") from exc
+
+
+Domain = Annotated[str, AfterValidator(clean_domain)]
 
 
 class DomainResult(StrEnum):
@@ -16,6 +47,7 @@ class DomainResult(StrEnum):
     IPv4 address for a, a mail server for mx. The reports show these values,
     so changing one changes their output.
     """
+
     SUBDOMAIN = "subdomain"
     RELATED_DOMAIN = "related_domain"
     A = "a"
@@ -37,32 +69,3 @@ class DomainResult(StrEnum):
 
     STATUS = "status"
     """The name does not exist."""
-
-
-def unique[T](values: list[T]) -> list[T]:
-    """Without repeated values, in their order."""
-    unique_values: list[T] = []
-    for value in values:
-        if value not in unique_values:
-            unique_values.append(value)
-
-    return unique_values
-
-
-def is_domain(text: str) -> bool:
-    return DOMAIN.fullmatch(text) is not None
-
-
-def is_in_domain(name: str, domain: str) -> bool:
-    return is_domain(name) and (name == domain or name.endswith(f".{domain}"))
-
-
-def clean_domain(text: str) -> str:
-    domain = text.strip().lower()
-    if not is_domain(domain):
-        raise ValueError(f"not a domain: {text}")
-
-    return domain
-
-
-Domain = Annotated[str, AfterValidator(clean_domain)]

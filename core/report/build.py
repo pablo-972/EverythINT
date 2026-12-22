@@ -4,20 +4,21 @@ from typing import TYPE_CHECKING
 from core.report.models import (
     AgentReport,
     Answer,
-    Evaluation,
     Found,
     PlannedTask,
     Report,
     Round,
+    RoundEvaluation,
     Stats,
     StepReport,
     TaskReport,
 )
-from core.tools.tool import Item
+from core.tools.models import Item
+from core.utils.lists import unique
 
 
 if TYPE_CHECKING:
-    from core.ai.agents.loop import Step
+    from core.ai.agents.models import Step
     from core.ai.planning.models import SearchResult, TaskResult
 
 
@@ -57,7 +58,7 @@ def _build_rounds(search: "SearchResult") -> list[Round]:
             Round(
                 round=number,
                 tasks=tasks,
-                evaluation=Evaluation(
+                evaluation=RoundEvaluation(
                     achieved=evaluation.is_achieved,
                     missing=evaluation.missing,
                 ),
@@ -93,8 +94,7 @@ def _collect_found(tasks: list["TaskResult"]) -> Found:
         key = (item.name, item.type)
         if key not in values:
             values[key] = []
-        if item.value not in values[key]:
-            values[key].append(item.value)
+        values[key].append(item.value)
 
     found: Found = {}
     for name, type_ in sorted(values):
@@ -135,23 +135,19 @@ def _build_stats(search: "SearchResult") -> Stats:
     for task_result in search.tasks:
         tools_run += len(task_result.result.steps)
 
-    results = set()
-    for item in _list_items(search.tasks):
-        results.add((item.name, item.type, item.value))
-
     return Stats(
         rounds=len(search.evaluations),
         tools_run=tools_run,
-        results=len(results),
+        results=len(_list_items(search.tasks)),
         tokens=search.tokens,
     )
 
 
 def _list_items(tasks: list["TaskResult"]) -> list[Item]:
-    """Every result of every tool the tasks ran, in order."""
-    items = []
+    """Every result of every tool the tasks ran, in order, each once."""
+    items: list[Item] = []
     for task_result in tasks:
         for step in task_result.result.steps:
             items += step.result.results
 
-    return items
+    return unique(items)

@@ -1,7 +1,7 @@
 from pydantic import Field
 
+from config.exceptions import ConfigError
 from config.sections.base import SettingsSection
-from core.exceptions import ConfigError
 
 
 class NetworkSettings(SettingsSection):
@@ -33,9 +33,14 @@ class WhoisSettings(SettingsSection):
     """The whole lookup: the list of servers, the registry and the
     registrar."""
 
+    closed_registries: list[str]
+    """Suffixes, such as es, whose registry only answers whois to the
+    addresses it authorized. They are not asked."""
+
 
 class ToolsSettings(SettingsSection):
     """One section per tool."""
+
     crtsh: CrtshSettings
     dns: DnsSettings
     whois: WhoisSettings

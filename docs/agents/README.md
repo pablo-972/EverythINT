@@ -61,8 +61,8 @@ flowchart LR
 
 | Phase | Module | What happens |
 | --- | --- | --- |
-| Choose | `turns/tool.py` | The model picks a tool from the list, or `done` if the results so far answer the request, and says why |
-| Params | `turns/tool.py` | The model fills the parameters of that tool, which are validated |
+| Choose | `turns/choose.py` | The model picks a tool from the list, or `done` if the results so far answer the request, and says why |
+| Params | `turns/choose.py` | The model fills the parameters of that tool, which are validated |
 | Execute | `tools/runner.py` | The code runs the tool, or takes its result from the cache. A failure becomes the error of the step |
 | Observe | `turns/observe.py` | The model says what the results mean, and which names in them to follow |
 
@@ -137,7 +137,7 @@ All of them are options of each agent in `ai.toml`:
 
 | Agent | Target | Tools |
 | --- | --- | --- |
-| [domains](domains.md) | A domain or one of its names | crt.sh, DNS |
+| [domains](domains.md) | A domain or one of its names | crt.sh, DNS, whois |
 
 
 ## Related Pages

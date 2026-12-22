@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from core.tools.tool import Params
+from core.tools.models import Params
 
 
 # Values by name and type, each once.
@@ -22,7 +22,7 @@ class PlannedTask(BaseModel):
     """What the last evaluation found missing, from round 2."""
 
 
-class Evaluation(BaseModel):
+class RoundEvaluation(BaseModel):
     achieved: bool
     missing: str
 
@@ -30,7 +30,7 @@ class Evaluation(BaseModel):
 class Round(BaseModel):
     round: int
     tasks: list[PlannedTask]
-    evaluation: Evaluation
+    evaluation: RoundEvaluation
 
 
 class StepReport(BaseModel):
@@ -54,7 +54,6 @@ class TaskReport(BaseModel):
 
 class AgentReport(BaseModel):
     found: Found
-
     tasks: list[TaskReport]
 
 
@@ -71,6 +70,7 @@ class Report(BaseModel):
     """What a search did and found, for every format: its own shape, so that
     it does not change with the classes of the agents. build_report() makes
     it."""
+
     request: str
     created_at: datetime
     answer: Answer

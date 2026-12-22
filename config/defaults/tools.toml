@@ -32,8 +32,11 @@ timeout_seconds = 15.0
 max_concurrent = 10
 
 [tools.whois]
-# RDAP, or whois for the registries without it. Per request.
+# Per request of whois, for the registries without RDAP. The requests of RDAP
+# only have the limit of the whole lookup.
 timeout_seconds = 15.0
-# For the whole lookup. Some registries, such as the one of .es, do not answer
-# whois at all.
+# For the whole lookup.
 max_seconds = 45.0
+# Registries that only answer whois to the addresses they authorized: they are
+# not asked. If one authorized yours, take it out.
+closed_registries = ["es"]

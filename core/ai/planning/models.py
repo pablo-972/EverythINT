@@ -2,7 +2,7 @@ from collections.abc import Awaitable, Callable
 
 from pydantic import BaseModel, Field
 
-from core.ai.agents.loop import AgentResult
+from core.ai.agents.models import AgentResult
 
 
 class Task(BaseModel):

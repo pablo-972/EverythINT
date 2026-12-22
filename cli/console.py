@@ -7,9 +7,9 @@ from rich.tree import Tree
 
 from core.report.models import (
     AgentReport,
-    Evaluation,
     Found,
     Report,
+    RoundEvaluation,
     StepReport,
     TaskReport,
 )
@@ -188,6 +188,9 @@ def _render_step(number: int, step: StepReport) -> RenderableType:
     )
 
     details = _build_details()
+    # Not in the line above: a long one leaves no room for the parameters.
+    if step.error:
+        details.add_row("error", Text(step.error, style="red"))
     details.add_row("why", Text(step.reason))
     details.add_row("saw", _or_none(step.seen))
     if step.leads:
@@ -218,16 +221,16 @@ def _describe_params(step: StepReport) -> str:
 
 
 def _describe_outcome(step: StepReport) -> Text:
-    """Its error, or how many results it gave."""
+    """Whether it failed, or how many results it gave."""
     if step.error:
-        return Text(f"failed: {step.error}", style="red")
+        return Text("failed", style="red")
     if step.results == 1:
         return Text("1 result", style="dim")
 
     return Text(f"{step.results} results", style="dim")
 
 
-def _describe_evaluation(evaluation: Evaluation) -> Text:
+def _describe_evaluation(evaluation: RoundEvaluation) -> Text:
     if evaluation.achieved:
         return Text("✓ achieved", style="green")
 

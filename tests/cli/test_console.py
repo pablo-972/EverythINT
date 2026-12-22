@@ -1,0 +1,91 @@
+from typing import Any
+
+from cli.console import MAX_VALUES, render
+from core.report.models import StepReport
+from tests.support.builders import make_report
+
+
+def make_step(**changes: Any) -> StepReport:
+    values: dict[str, Any] = {
+        "tool": "dns",
+        "reason": "the IP is missing",
+        "params": {"domains": ["a.com", "b.com"], "limit": 3},
+        "results": 2,
+        "error": None,
+        "seen": "one address",
+        "leads": [],
+    }
+    return StepReport(**{**values, **changes})
+
+
+class TestRender:
+    def test_shows_an_achieved_answer(self) -> None:
+        # Act
+        text = render(make_report(achieved=True))
+
+        # Assert
+        assert "✓ 192.0.2.1" in text
+        assert "✓ achieved" in text
+
+    def test_shows_what_is_missing(self) -> None:
+        # Act
+        text = render(make_report(achieved=False, missing="the mail"))
+
+        # Assert
+        assert "✗ 192.0.2.1" in text
+        assert "missing: the mail" in text
+
+    def test_names_the_columns_of_the_planner(self) -> None:
+        # Act
+        lines = render(make_report()).splitlines()
+
+        # Assert
+        columns = ["Round", "Agent", "Target", "Missing", "Evaluation"]
+        assert columns in [line.split() for line in lines]
+
+    def test_shows_a_step_with_its_parameters(self) -> None:
+        # Act
+        text = render(make_report(steps=[make_step()]))
+
+        # Assert
+        assert "dns  domains: a.com, b.com · limit: 3" in text
+        assert "2 results" in text
+        assert "the IP is missing" in text
+
+    def test_shows_why_a_step_failed(self) -> None:
+        # Act
+        text = render(make_report(steps=[make_step(error="HTTP 503")]))
+
+        # Assert
+        lines = [line.split() for line in text.splitlines()]
+        assert ["error", "HTTP", "503"] in lines
+
+    def test_a_long_error_leaves_room_for_the_parameters(self) -> None:
+        # Arrange
+        step = make_step(error="a very long reason " * 10)
+
+        # Act
+        text = render(make_report(steps=[step]))
+
+        # Assert
+        assert "dns  domains: a.com, b.com · limit: 3" in text
+
+    def test_counts_the_values_that_do_not_fit(self) -> None:
+        # Arrange
+        values = [str(number) for number in range(MAX_VALUES + 2)]
+
+        # Act
+        text = render(make_report({"example.com": {"a": values}}))
+
+        # Assert
+        assert "0, 1, 2, 3, 4 … and 2 more" in text
+
+    def test_never_reads_a_value_as_markup(self) -> None:
+        # Arrange
+        report = make_report({"example.com": {"txt": ["[bold]text[/bold]"]}})
+
+        # Act
+        text = render(report)
+
+        # Assert
+        assert "[bold]text[/bold]" in text

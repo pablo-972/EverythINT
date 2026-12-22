@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 
 from config.sections.ai import PlannerSettings, ProviderSettings
-from core.ai.agents.loop import Agent
+from core.ai.agents.models import Agent
 from core.ai.chat import Chat
 from core.ai.planning.evaluate import evaluate
 from core.ai.planning.models import (
@@ -30,6 +30,7 @@ class Planner:
     """Plans a search, runs its tasks, evaluates what the agents found and
     plans again what is missing, in one chat, so that it remembers
     what it planned and found."""
+
     settings: PlannerSettings
     provider: ProviderSettings
     agents: list[Agent]

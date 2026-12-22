@@ -4,7 +4,7 @@ from pathlib import Path
 
 from cli import console
 from config.load import load_settings
-from config.sections.path import LOG_PATH, REPORTS_PATH
+from config.paths import LOG_PATH, REPORTS_PATH
 from core.orchestrator import run_search
 from core.report.build import build_report
 from core.report.save import ReportFormat, save_report
@@ -36,7 +36,7 @@ def add_search_arguments(parser: argparse.ArgumentParser) -> None:
 
 def run_search_command(args: argparse.Namespace) -> None:
     settings = load_settings()
-    
+
     log_level = args.log_level
     if log_level is None:
         log_level = settings.log.level

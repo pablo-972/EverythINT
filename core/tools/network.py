@@ -19,10 +19,16 @@ class Network:
     get() raises its failures as NetworkError, with a reason short enough
     for the model.
     """
+
     def __init__(self, settings: NetworkSettings) -> None:
         headers = {"User-Agent": settings.user_agent}
         # Each request, or the library that sends it, gives its own timeout.
-        self._client = httpx2.AsyncClient(headers=headers, timeout=None)
+        # Some registries answer RDAP with a redirect to the registrar.
+        self._client = httpx2.AsyncClient(
+            headers=headers,
+            timeout=None,
+            follow_redirects=True,
+        )
 
     async def __aenter__(self) -> Self:
         return self

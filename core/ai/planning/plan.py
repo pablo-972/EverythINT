@@ -3,9 +3,10 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, create_model, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
-from core.ai.agents.loop import Agent
+from core.ai.agents.models import Agent
 from core.ai.chat import Chat
 from core.ai.planning.models import Plan, Task
+from core.utils.lists import unique
 from core.utils.logger import get_logger
 
 
@@ -65,12 +66,7 @@ async def replan_tasks(
     done: list[Task],
 ) -> Plan:
     """New tasks for what the last round did not find."""
-    done_tasks = []
-    for task in done:
-        described = f"{task.agent} on {task.target}"
-        if described not in done_tasks:
-            done_tasks.append(described)
-
+    done_tasks = unique(_describe_task(task) for task in done)
     prompt = REPLAN.format(
         missing=missing,
         done="; ".join(done_tasks),
@@ -98,7 +94,7 @@ async def _ask_plan(
         tasks.append(task.model_copy(update={"missing": missing}))
     plan = plan.model_copy(update={"tasks": tasks})
 
-    described = [f"{task.agent} on {task.target}" for task in plan.tasks]
+    described = [_describe_task(task) for task in plan.tasks]
     logger.info("plan: %s", "; ".join(described))
     return plan
 
@@ -112,6 +108,10 @@ def _join_tasks(tasks: list[Task]) -> list[Task]:
             joined[key] = task
 
     return list(joined.values())
+
+
+def _describe_task(task: Task) -> str:
+    return f"{task.agent} on {task.target}"
 
 
 def _list_agents(agents: list[Agent]) -> str:

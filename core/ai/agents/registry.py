@@ -1,4 +1,4 @@
-from core.ai.agents.loop import Agent
+from core.ai.agents.models import Agent
 from core.tools.domains.crtsh import crtsh
 from core.tools.domains.dns import dns
 from core.tools.domains.domain import clean_domain

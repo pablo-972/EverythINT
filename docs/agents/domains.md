@@ -7,7 +7,7 @@ needs: the IP of a name is one DNS lookup, without crt.sh.
 
 | | |
 | --- | --- |
-| Target | A domain or one of its names, such as `example.com` or `www.example.com` |
+| Target | A domain or one of its names, such as `example.com` or `www.example.com`. `españa.es` is looked up, and shown, as `xn--espaa-rta.es` |
 | Tools | [crtsh](../tools/crtsh.md), [dns](../tools/dns.md), [whois](../tools/whois.md) |
 | Model | `qwen3.5:2b` by default, in `[agents.domains]` of `ai.toml` |
 
@@ -26,8 +26,8 @@ like this:
 4. If the DNS records point to other names, such as a mail server, it may
    follow them too.
 
-Every tool must run on the target, so the agent always ends up with both the
-names and the records of the domain itself.
+Some tool must run on the target before the agent ends. Which ones is for the
+model to choose: not every request needs all of them.
 
 
 ## Requests It Fits
@@ -45,7 +45,7 @@ names and the records of the domain itself.
 - It only knows what is public: certificates and DNS.
 - crt.sh only has the names that appear in certificates. A subdomain without
   its own certificate, or under a wildcard one, does not appear.
-- With the default `max_leads` of 10, a domain with many subdomains is only
+- With the default `max_leads` of 25, a domain with many subdomains is only
   partly looked up in DNS. Raise it in `ai.toml` if you need more.
 
 

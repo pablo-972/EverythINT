@@ -10,8 +10,9 @@ from core.tools.domains.domain import (
     is_domain,
     is_in_domain,
 )
+from core.tools.models import Item
 from core.tools.network import Network
-from core.tools.tool import Item, tool
+from core.tools.tool import tool
 
 
 # When it is overloaded it also answers 404 for domains it has.
@@ -20,6 +21,7 @@ TEMPORARY_CODES = (404, 429)
 
 class Certificate(BaseModel):
     """An entry of the JSON of crt.sh: only the names of a certificate."""
+
     name_value: str
     """Several names, one per line."""
 

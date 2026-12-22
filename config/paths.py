@@ -1,7 +1,7 @@
 from pathlib import Path
 
 
-ROOT_PATH = Path(__file__).resolve().parent.parent.parent
+ROOT_PATH = Path(__file__).resolve().parent.parent
 ENV_FILE_PATH = ROOT_PATH / ".env"
 
 # The configuration: the same files in both folders. The defaults come with

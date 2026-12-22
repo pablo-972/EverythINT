@@ -122,6 +122,12 @@ crt.sh is often overloaded. The tool tries `tries` times, `wait_seconds`
 apart, within `max_seconds`. If it still fails, try again later: the agent
 goes on with DNS meanwhile.
 
+### `the registry of .es only answers whois to authorized addresses`
+
+EvINT cannot find who registered a `.es` domain, unless Red.es authorizes your
+address. See [whois](../tools/whois.md#rdap-and-whois) for how to ask for it,
+or look the domain up by hand in [dominios.es](https://www.dominios.es).
+
 ### Few subdomains are looked up in DNS
 
 An agent follows at most `max_leads` names per step. Raise it in

@@ -33,7 +33,7 @@ The boundaries are simple:
   `cli/`: it returns models and raises project exceptions.
 - `config/` defines and loads the settings. The core uses it, never the
   other way round.
-- Inside `core/ai/`, `chat/` is the only code that talks to a model, and a
+- Inside `core/ai/`, `chat.py` is the only code that talks to a model, and a
   model never runs anything itself.
 
 
@@ -43,8 +43,8 @@ The boundaries are simple:
 EverythINT/
     main.py                 Entry point
     requirements.txt        Dependencies
-    requirements-dev.txt    The same, plus ruff and mypy
-    pyproject.toml          ruff and mypy settings
+    requirements-dev.txt    The same, plus ruff, mypy and pytest
+    pyproject.toml          ruff, mypy and pytest settings
     .env.example            Secrets, copied to .env
     .evint/                 Logs, the cache and the memory, ignored by git
     reports/                Saved results, ignored by git
@@ -54,6 +54,7 @@ EverythINT/
         user/               Your changes, ignored by git
     core/
     setup/                  install.sh and install.ps1
+    tests/                  The same folders as the code, one file per module
     deploy/                 Dockerfile.evint, Dockerfile.ollama and
                             docker-compose.yml
     docs/
@@ -79,8 +80,8 @@ flowchart LR
    `run_search(request, settings)` of `core/orchestrator.py`.
 2. The orchestrator creates the `Planner` with the agents of the registry,
    the `ToolRunner` that runs the tools (with the `Network` they share and
-   the `ToolCache` of their results), and the `Memory` of what the models
-   saw in them.
+   the `ToolCache` of their results), the `Memory` of what the models saw in
+   them, and the `AgentRunner` that runs the agents with all of it.
 3. `Planner.search()` asks its model for a plan: which agent, on which
    target, to find what.
 4. Each task runs the loop of its agent (see [Agents](../agents/README.md)),
@@ -92,7 +93,8 @@ flowchart LR
 
 Errors are `EverythINTError` subclasses: `ConfigError` for the settings,
 `ModelError` when a model does not answer or not well, `AgentError` when an
-agent cannot take its target, and `ToolError` when a service fails.
+agent cannot take its target, `ReportError` when a report cannot be saved,
+and `ToolError` when a service fails.
 `main.py` prints them as `error: <message>`. A `ToolError` never reaches it:
 the agent sees it as the result of its step and goes on.
 
@@ -103,19 +105,21 @@ the agent sees it as the result of its step and goes on.
 cli/
     parser.py               The parser and its commands
     options.py              --log-level
-    commands/               One module per command: config.py, search.py
+    commands/               One module per command: config.py,
+                            models.py, search.py
     console.py              The report in a terminal, with rich
 config/
     settings.py             Settings: every section, and where values come from
     load.py                 load_settings() and its error messages
-    sections/               ai.py, tools.py, log.py, cache.py, path.py,
-                            base.py
+    paths.py                Where the files of EvINT are
+    exceptions.py           EverythINTError, the base of all, and ConfigError
+    sections/               ai.py, tools.py, log.py, cache.py, base.py
     defaults/               evint.toml, ai.toml and tools.toml: the defaults
     user/                   The user's changes, optional
 core/
     orchestrator.py         run_search(): the planner, the agents, the network
                             and the database
-    exceptions.py           Every project exception
+    exceptions.py           The exceptions of the models, agents and tools
     ai/
         planner.py          Planner: the entry point of the AI
         planning/           The turns of the planner
@@ -124,18 +128,21 @@ core/
             evaluate.py     Evaluate a round
         agents/
             registry.py     AGENTS: every agent the planner may launch
-            loop.py         Agent, Step, AgentResult and run(): the loop
+            models.py       Agent, Step and AgentResult
+            runner.py       AgentRunner: runs an agent on a target
+            loop.py         AgentLoop: the loop of an agent, step by step
             turns/          What the model does in each step
                 context.py  What the turns share
-                tool.py     Choose a tool and fill its parameters
+                choose.py   Choose a tool and fill its parameters
                 observe.py  Look at the results
         chat.py             Chat: talks to a model and remembers
     tools/
-        tool.py             The contract: @tool, Tool, ToolResult, Item
+        models.py           Item, Params and ToolResult: what goes in and out
+        tool.py             @tool and Tool
         schema.py           Reads a tool function: its description and params
         network.py          Network: the only way out of the tools
         runner.py           ToolRunner: runs a tool, or takes it from the cache
-        domains/            domain.py, crtsh.py, dns.py
+        domains/            domain.py, crtsh.py, dns.py, whois.py
     report/
         models.py           Report: what a search did and found
         build.py            build_report(): a Report from a SearchResult
@@ -145,8 +152,12 @@ core/
         database.py         open_db() and the tables, with SQLAlchemy
         cache.py            ToolCache: the results of the tools, used again
         memory.py           Memory: what the models saw in those results
+    setup/
+        local_models.py     Pulls and removes the models of Ollama
     utils/
+        lists.py            unique(): a list without repeated values
         logger.py           The logging setup
+        text.py             clean_line(): outside text, safe in a prompt
 ```
 
 

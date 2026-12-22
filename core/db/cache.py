@@ -4,7 +4,7 @@ from sqlalchemy import delete, select
 
 from config.sections.cache import CacheSettings
 from core.db.database import CacheEntry, MemoryEntry, Sessions, params_key
-from core.tools.tool import Params, ToolResult
+from core.tools.models import Params, ToolResult
 from core.utils.logger import get_logger
 
 
@@ -18,6 +18,7 @@ class ToolCache:
     again: its results come from here. Only runs without errors are kept,
     since a failure may not happen the next time.
     """
+
     def __init__(self, sessions: Sessions, settings: CacheSettings) -> None:
         self.sessions = sessions
         self.max_age = timedelta(hours=settings.max_age_hours)

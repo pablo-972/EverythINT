@@ -3,9 +3,9 @@ from typing import Any, get_args
 from pydantic import BaseModel, ValidationError
 from pydantic_core import ErrorDetails
 
-from config.sections.path import CONFIG_FILES, DEFAULTS_PATH
+from config.exceptions import ConfigError
+from config.paths import CONFIG_FILES, DEFAULTS_PATH
 from config.settings import Settings
-from core.exceptions import ConfigError
 
 
 def load_settings() -> Settings:
@@ -52,7 +52,7 @@ def _allowed_keys(
             field = current.model_fields.get(str(part))
             if field is None:
                 return []
-            
+
             current = field.annotation
 
         else:
@@ -60,7 +60,7 @@ def _allowed_keys(
             args = get_args(current)
             if not args:
                 return []
-            
+
             current = args[-1]
 
     if isinstance(current, type) and issubclass(current, BaseModel):

@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 
+from core.exceptions import ReportError
 from core.report.formats import csv, json, stix
 from core.report.models import Report
 
@@ -35,10 +36,13 @@ def save_report(
     text = render(report)
     time = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     path = folder / f"search-{time}.{extension}"
-    folder.mkdir(parents=True, exist_ok=True)
-
-    # Written whole or not at all.
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(text, encoding="utf-8")
-    temporary.replace(path)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        # Written whole or not at all.
+        temporary.write_text(text, encoding="utf-8")
+        temporary.replace(path)
+    except OSError as exc:
+        raise ReportError(f"cannot save the report: {exc}") from exc
+
     return path

@@ -3,8 +3,9 @@ from dataclasses import dataclass
 
 from config.sections.tools import ToolsSettings
 from core.db.cache import ToolCache
+from core.tools.models import Params, ToolResult
 from core.tools.network import Network
-from core.tools.tool import Params, Tool, ToolResult
+from core.tools.tool import Tool
 from core.utils.logger import get_logger
 
 
@@ -15,6 +16,7 @@ logger = get_logger(__name__)
 class ToolRunner:
     """Runs the tools of the agents, with what they need: the network, their
     settings, and the cache, which answers first when it can."""
+
     network: Network
     cache: ToolCache
     settings: ToolsSettings
@@ -25,6 +27,6 @@ class ToolRunner:
             return result
 
         logger.info("running %s %s", tool.name, json.dumps(params))
-        result = await tool.run(params, self.network, self.settings)
+        result = await tool.execute(params, self.network, self.settings)
         await self.cache.save(result)
         return result

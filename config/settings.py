@@ -11,6 +11,13 @@ from pydantic_settings import (
 )
 from pydantic_settings.sources import ConfigFileSourceType
 
+from config.exceptions import ConfigError
+from config.paths import (
+    CONFIG_FILES,
+    DEFAULTS_PATH,
+    ENV_FILE_PATH,
+    USER_PATH,
+)
 from config.sections.ai import (
     AgentSettings,
     ModelSettings,
@@ -19,14 +26,7 @@ from config.sections.ai import (
 )
 from config.sections.cache import CacheSettings
 from config.sections.log import LogSettings
-from config.sections.path import (
-    CONFIG_FILES,
-    DEFAULTS_PATH,
-    ENV_FILE_PATH,
-    USER_PATH,
-)
 from config.sections.tools import NetworkSettings, ToolsSettings
-from core.exceptions import ConfigError
 
 
 ENV_PREFIX = "EVINT_"
@@ -95,6 +95,7 @@ class Settings(BaseSettings):
 class _TomlFilesSource(TomlConfigSettingsSource):
     """Merges the files with the rule of _merge, and names the invalid file in
     the error."""
+
     def _read_files(
         self,
         files: ConfigFileSourceType | None,

@@ -4,38 +4,42 @@ from typing import Any
 
 from config.sections.ai import AgentSettings
 from core.ai.chat import Chat
-from core.tools.tool import Params, Tool, ToolResult, sort_lists
+from core.tools.models import Params, ToolResult, sort_lists
+from core.tools.tool import Tool
+from core.utils.lists import unique
+from core.utils.text import clean_line
 
 
 @dataclass
 class Context:
     """What the phases of a step share: one chat with the model for
-    the whole run, the steps so far and the leads it wants to follow."""
+    the whole run, the results so far, also the remembered ones, and the
+    leads it wants to follow."""
+
     target: str
     settings: AgentSettings
     chat: Chat
     tools: tuple[Tool, ...]
-    steps: list[ToolResult] = field(default_factory=list)
+    results: list[ToolResult] = field(default_factory=list)
     leads: list[str] = field(default_factory=list)
 
     def has_run(self, tool: Tool, params: Params) -> bool:
-        """Whether a step already ran the tool with these parameters, in any
+        """Whether the tool already ran with these parameters, in any
         order."""
-        for step in self.steps:
-            if step.tool != tool.name:
+        wanted = sort_lists(params)
+        for result in self.results:
+            if result.tool != tool.name:
                 continue
-            if sort_lists(step.params) == sort_lists(params):
+            if sort_lists(result.params) == wanted:
                 return True
 
         return False
 
     def add_leads(self, leads: list[str]) -> None:
-        for lead in leads:
-            if lead not in self.leads:
-                self.leads.append(lead)
+        self.leads = unique(self.leads + leads)
 
     def pending_leads(self) -> list[str]:
-        """The leads that no step has used as a parameter yet, and the target
+        """The leads that no tool has taken as a parameter yet, and the target
         until one has. Which tools look at it is for the model to choose:
         not every request needs all of them."""
         pending = []
@@ -49,8 +53,10 @@ class Context:
         return pending
 
     def _has_used(self, value: str) -> bool:
-        """Whether a step had it as a parameter."""
-        return any(value in _param_values(step.params) for step in self.steps)
+        """Whether a tool had it as a parameter."""
+        return any(
+            value in _param_values(result.params) for result in self.results
+        )
 
 
 def _param_values(params: Params) -> list[Any]:
@@ -71,7 +77,8 @@ def describe_leads(context: Context) -> str:
     if not pending:
         return ""
 
-    return f"\nStill to look into: {', '.join(pending)}\n"
+    names = clean_line(", ".join(pending))
+    return f"\nStill to look into: {names}\n"
 
 
 def describe_result(result: ToolResult, settings: AgentSettings) -> list[str]:
@@ -93,8 +100,3 @@ def describe_result(result: ToolResult, settings: AgentSettings) -> list[str]:
         lines.append("  nothing found")
 
     return lines
-
-
-def clean_line(text: str) -> str:
-    """One line that cannot close a block of the prompt."""
-    return " ".join(text.split()).replace("<", " ").replace(">", " ")

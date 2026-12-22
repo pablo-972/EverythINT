@@ -12,7 +12,7 @@ def setup_logging(*, level: str, log_dir: Path | None = None) -> None:
 
     formatter = logging.Formatter(LOG_FORMAT)
     handlers: list[logging.Handler] = [logging.StreamHandler()]
-    
+
     if log_dir is not None:
         log_dir.mkdir(parents=True, exist_ok=True)
         handlers.append(
@@ -25,7 +25,5 @@ def setup_logging(*, level: str, log_dir: Path | None = None) -> None:
 
 
 def get_logger(name: str) -> logging.Logger:
-    if name == LOGGER_NAME or name.startswith(f"{LOGGER_NAME}."):
-        return logging.getLogger(name)
-
+    """The logger of a module, under the one of EvINT."""
     return logging.getLogger(f"{LOGGER_NAME}.{name}")

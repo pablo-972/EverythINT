@@ -4,7 +4,6 @@ import asyncio
 from rich.progress import DownloadColumn, Progress, TaskID
 
 from config.load import load_settings
-from core.setup.local_models import pull_models, remove_models
 
 
 def add_models_arguments(parser: argparse.ArgumentParser) -> None:
@@ -31,6 +30,9 @@ def add_models_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def pull_command(args: argparse.Namespace) -> None:
+    # The library of Ollama takes time to load: only these commands wait for it.
+    from core.setup.local_models import pull_models
+
     settings = load_settings()
 
     columns = Progress.get_default_columns()
@@ -52,6 +54,8 @@ def pull_command(args: argparse.Namespace) -> None:
 
 
 def remove_command(args: argparse.Namespace) -> None:
+    from core.setup.local_models import remove_models
+
     settings = load_settings()
 
     removed = asyncio.run(remove_models(settings, args.models))

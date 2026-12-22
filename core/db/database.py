@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from core.tools.tool import Item, Params, ToolResult, sort_lists
+from core.tools.models import Item, Params, ToolResult, sort_lists
 
 
 Sessions = async_sessionmaker[AsyncSession]
@@ -24,6 +24,7 @@ _ITEMS = TypeAdapter(list[Item])
 class UTCDateTime(TypeDecorator[datetime]):
     """A time that always comes back in UTC: SQLite keeps it without its
     zone."""
+
     impl = DateTime(timezone=True)
     cache_ok = True
 
@@ -46,6 +47,7 @@ class Base(DeclarativeBase):
 
 class CacheEntry(Base):
     """A run of a tool that did not fail: a fact, written by the code."""
+
     __tablename__ = "cache"
 
     tool: Mapped[str] = mapped_column(primary_key=True)
@@ -83,6 +85,7 @@ class CacheEntry(Base):
 class MemoryEntry(Base):
     """What a model saw in a run of the cache: its own words, never a
     fact."""
+
     __tablename__ = "memory"
     __table_args__ = (
         ForeignKeyConstraint(

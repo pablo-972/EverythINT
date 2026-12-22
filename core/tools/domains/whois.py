@@ -1,4 +1,5 @@
 import asyncio
+import json
 import re
 from datetime import datetime
 from typing import Any
@@ -14,9 +15,11 @@ from whodap.errors import WhodapError
 
 from config.sections.tools import WhoisSettings
 from core.exceptions import ToolError
-from core.tools.domains.domain import Domain, DomainResult, unique
+from core.tools.domains.domain import Domain, DomainResult
+from core.tools.models import Item
 from core.tools.network import Network, describe_failure
-from core.tools.tool import Item, tool
+from core.tools.tool import tool
+from core.utils.lists import unique
 
 
 # The list of suffixes it ships with: nothing downloaded, nothing written in
@@ -51,21 +54,40 @@ async def whois(
         domain: The domain, such as example.com. For a subdomain, the
             registration of its domain is found.
     """
+    _check_registry(domain, settings.closed_registries)
+
+    limit = asyncio.timeout(settings.max_seconds)
     try:
-        async with asyncio.timeout(settings.max_seconds):
+        async with limit:
             registration = await _look_up(network, settings, domain)
     except TimeoutError as exc:
-        message = f"no answer in {settings.max_seconds:g} seconds"
-        raise ToolError(message) from exc
+        # Either the limit of the whole lookup, or the one of a request.
+        seconds = settings.timeout_seconds
+        if limit.expired():
+            seconds = settings.max_seconds
+        raise ToolError(f"no answer in {seconds:g} seconds") from exc
     except (RdapNotFound, WhoisNotFound):
         status = DomainResult.STATUS
         return [Item(name=domain, type=status, value="not registered")]
+    except json.JSONDecodeError as exc:
+        raise ToolError("the answer is not the expected JSON") from exc
     except httpx2.HTTPError as exc:
         raise ToolError(describe_failure(exc)) from exc
     except (WhodapError, WhoIsError, OSError) as exc:
         raise ToolError(str(exc)) from exc
 
     return _to_items(domain, registration)
+
+
+def _check_registry(domain: str, closed: list[str]) -> None:
+    """Fail at once instead of waiting for a registry that does not
+    answer."""
+    suffix = domain.rpartition(".")[2]
+    if suffix in closed:
+        raise ToolError(
+            f"the registry of .{suffix} only answers whois to authorized "
+            "addresses: trying again does not help",
+        )
 
 
 async def _look_up(

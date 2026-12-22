@@ -7,11 +7,12 @@ from sqlalchemy.orm import selectinload
 
 from config.sections.cache import CacheSettings
 from core.db.database import CacheEntry, MemoryEntry, Sessions, params_key
-from core.tools.tool import ToolResult
+from core.tools.models import ToolResult
 
 
 class Recollection(BaseModel):
     """A result of the cache, and what a model saw in it the last time."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     result: ToolResult
@@ -28,6 +29,7 @@ class Memory:
     Each entry belongs to a result of the cache, and goes with it when it is
     replaced: what a model saw is only kept next to the fact it was about.
     """
+
     def __init__(self, sessions: Sessions, settings: CacheSettings) -> None:
         self.sessions = sessions
         self.max_age = timedelta(hours=settings.max_age_hours)
@@ -64,7 +66,12 @@ class Memory:
         seen: str,
         leads: list[str],
     ) -> None:
-        """Keep what the model saw, if its result is in the cache."""
+        """Keep what the model saw, if its result is in the cache. A run
+        that is not kept there may have an older one, which is not what the
+        model saw."""
+        if not self.max_age or result.error is not None:
+            return
+
         key = params_key(result.params)
         entry = MemoryEntry(
             tool=result.tool,

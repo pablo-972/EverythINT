@@ -38,8 +38,14 @@ and `.eu`: for them the tool asks whois, over port 43, with the proxy of
 fields.
 
 The registry of `.es` has no RDAP and only answers whois to the addresses it
-has registered, so for those domains the tool ends without an answer after
-`max_seconds`.
+has authorized. It is in `closed_registries`, so the tool does not ask it and
+fails at once. To look up a `.es` domain:
+
+- By hand, in [dominios.es](https://www.dominios.es).
+- With EvINT, asking Red.es to authorize your address, which must be a fixed
+  one: "Solicitud de acceso a servicio de whois por el puerto 43", in
+  [sede.red.gob.es](https://sede.red.gob.es). Then write
+  `closed_registries = []` in `[tools.whois]` of `config/user/tools.toml`.
 
 The library uses the list of suffixes it ships with, so it downloads nothing
 and writes nothing outside the project.
@@ -51,8 +57,9 @@ In `[tools.whois]` of `tools.toml`:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `timeout_seconds` | 15 | Per request |
+| `timeout_seconds` | 15 | Per request of whois. RDAP only has `max_seconds` |
 | `max_seconds` | 45 | The whole lookup: the list of servers, the registry and the registrar |
+| `closed_registries` | `["es"]` | Registries that are not asked, since they only answer to authorized addresses |
 
 
 ## Related Pages

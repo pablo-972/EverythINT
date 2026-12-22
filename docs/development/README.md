@@ -27,6 +27,10 @@ ruff format --no-cache --check .
 mypy
 ```
 
+```bash
+pytest
+```
+
 mypy runs in strict mode with the Pydantic plugin, and ruff with a line length
 of 80.
 
@@ -51,11 +55,35 @@ of 80.
   clever idioms. Short, direct comments, only when the code cannot say it.
 
 
-## Testing Without Models
+## Tests
 
-The models are slow, so the logic is checked without them: `ask()` can be
-replaced by a function that returns written answers, and the client inside
-`Network` by an `httpx2.MockTransport` that answers as each service would.
+The tests are unit tests: no models, no network, and a database in a
+temporary folder. They have the folders of the code, as in a Java project:
+`core/db/cache.py` is tested in `tests/core/db/test_cache.py`, with a class
+for each class or function.
+
+Each test checks one thing, says it in its name, and has three parts:
+
+```python
+def test_joins_the_lines(self) -> None:
+    # Arrange
+    text = " first\n second "
+
+    # Act
+    result = clean_line(text)
+
+    # Assert
+    assert result == "first second"
+```
+
+`Arrange` is left out when there is nothing to prepare. What several tests
+share is apart:
+
+- `tests/conftest.py`: the fixtures. `model` answers instead of LiteLLM,
+  `make_network` gives a `Network` whose requests a function answers, and
+  `sessions` is an empty database.
+- `tests/support/`: `builders.py` makes valid objects, so that a test only
+  gives what it is about, and `fakes.py` has the models and their answers.
 
 
 ## Documentation

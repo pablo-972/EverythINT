@@ -2,8 +2,9 @@ import json
 
 from core.ai.chat import Chat
 from core.ai.planning.models import Evaluation, TaskResult
-from core.tools.tool import ToolResult
+from core.tools.models import ToolResult
 from core.utils.logger import get_logger
+from core.utils.text import clean_line
 
 
 logger = get_logger(__name__)
@@ -53,26 +54,27 @@ async def evaluate(
 
 def _describe_task(task_result: TaskResult) -> str:
     """What the agent of a task recalled and ran, how much it found and what
-    it answered."""
+    it answered. Each text is cleaned: it comes from a model or a service."""
     task = task_result.task
     result = task_result.result
 
     lines = [f"{task.agent} on {task.target}"]
     if task.missing:
-        lines.append(f"  looked for: {task.missing}")
+        lines.append(f"  looked for: {clean_line(task.missing)}")
     for recollection in result.recalled:
         lines.append(_describe_run("recalled", recollection.result))
     for step in result.steps:
         lines.append(_describe_run("ran", step.result))
 
     if result.error:
-        lines.append(f"  stopped: {result.error}")
+        lines.append(f"  stopped: {clean_line(result.error)}")
     if result.answer:
-        lines.append(f"  answer: {result.answer}")
+        lines.append(f"  answer: {clean_line(result.answer)}")
     else:
         lines.append("  answer: none")
     if result.leads:
-        lines.append(f"  not looked into: {', '.join(result.leads)}")
+        leads = clean_line(", ".join(result.leads))
+        lines.append(f"  not looked into: {leads}")
 
     return "\n".join(lines)
 
@@ -80,6 +82,6 @@ def _describe_task(task_result: TaskResult) -> str:
 def _describe_run(verb: str, run: ToolResult) -> str:
     found = f"{len(run.results)} results"
     if run.error:
-        found += f", failed: {run.error}"
+        found += f", failed: {clean_line(run.error)}"
 
     return f"  {verb} {run.tool} {json.dumps(run.params)}: {found}"

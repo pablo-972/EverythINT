@@ -3,10 +3,12 @@ API, so that the same works on this machine and in docker-compose."""
 
 from collections.abc import Callable
 
+import httpx
 from ollama import AsyncClient, ResponseError
 
 from config.settings import Settings
 from core.exceptions import ModelError
+from core.utils.lists import unique
 
 
 # The providers of LiteLLM that are Ollama.
@@ -14,6 +16,10 @@ OLLAMA_PROVIDERS = ("ollama_chat", "ollama")
 
 # Ollama's name of a model without a tag.
 DEFAULT_TAG = "latest"
+
+# What its library raises: an answer with an error, Ollama not running, and a
+# connection that is cut.
+OLLAMA_ERRORS = (ResponseError, ConnectionError, httpx.HTTPError)
 
 # The model, and how much of it is downloaded and of how much, in bytes. Both
 # are 0 while Ollama does not know them yet.
@@ -26,16 +32,13 @@ def find_local_models(settings: Settings) -> list[str]:
     for agent in settings.agents.values():
         names.append(agent.name)
 
-    models: list[str] = []
+    models = []
     for name in names:
         provider, _, model = name.partition("/")
-        if provider not in OLLAMA_PROVIDERS:
-            continue
-        model = _add_tag(model)
-        if model not in models:
-            models.append(model)
+        if provider in OLLAMA_PROVIDERS:
+            models.append(_add_tag(model))
 
-    return models
+    return unique(models)
 
 
 async def pull_models(settings: Settings, on_progress: Progress) -> list[str]:
@@ -63,14 +66,14 @@ async def remove_models(settings: Settings, models: list[str]) -> list[str]:
     installed = await _list_installed(client)
 
     removed = []
-    for model in models:
-        model = _add_tag(model)
+    for model in unique(_add_tag(model) for model in models):
         if model not in installed:
             continue
         try:
             await client.delete(model)
-        except ResponseError as exc:
-            raise ModelError(f"cannot remove {model}: {exc.error}") from exc
+        except OLLAMA_ERRORS as exc:
+            reason = _describe_failure(exc)
+            raise ModelError(f"cannot remove {model}: {reason}") from exc
         removed.append(model)
 
     return removed
@@ -97,8 +100,9 @@ def _find_host(settings: Settings) -> str | None:
 async def _list_installed(client: AsyncClient) -> list[str]:
     try:
         answer = await client.list()
-    except ConnectionError as exc:
-        raise ModelError(f"cannot reach Ollama: {exc}") from exc
+    except OLLAMA_ERRORS as exc:
+        reason = _describe_failure(exc)
+        raise ModelError(f"cannot reach Ollama: {reason}") from exc
 
     installed = []
     for model in answer.models:
@@ -118,5 +122,14 @@ async def _pull(client: AsyncClient, model: str, on_progress: Progress) -> None:
             if part.total is not None:
                 total = part.total
             on_progress(model, completed, total)
-    except ResponseError as exc:
-        raise ModelError(f"cannot pull {model}: {exc.error}") from exc
+    except OLLAMA_ERRORS as exc:
+        reason = _describe_failure(exc)
+        raise ModelError(f"cannot pull {model}: {reason}") from exc
+
+
+def _describe_failure(exc: Exception) -> str:
+    if isinstance(exc, ResponseError):
+        return exc.error
+
+    # Timeouts have no message.
+    return str(exc) or type(exc).__name__

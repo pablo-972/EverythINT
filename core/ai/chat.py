@@ -27,6 +27,7 @@ litellm.suppress_debug_info = True
 class Chat:
     """A chat with a model: it remembers what it saw and answered, so each
     prompt only adds what is new."""
+
     system: str
     model: ModelSettings
     provider: ProviderSettings

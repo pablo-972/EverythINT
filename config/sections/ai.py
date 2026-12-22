@@ -31,6 +31,7 @@ class ModelSettings(SettingsSection):
 
 class AgentSettings(ModelSettings):
     """The model of an agent, and how it works."""
+
     max_steps: int = Field(ge=1)
     """Turns it may take, a repeated one too: each runs a tool at most."""
 
@@ -43,6 +44,7 @@ class AgentSettings(ModelSettings):
 
 class PlannerSettings(ModelSettings):
     """The model of the planner, and how it works."""
+
     max_tasks: int = Field(ge=1)
     """Agents it may launch in one round."""
 

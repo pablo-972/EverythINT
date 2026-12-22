@@ -85,7 +85,7 @@ the time and the module):
 
 ```text
 plan: domains on example.com
-domains on example.com: Identify all subdomains of example.com and their IP addresses.
+domains on example.com
 domains chooses crtsh: The subdomains are needed first.
 running crtsh {"domain": "example.com"}
 domains sees: The tool found 42 subdomains, including www and mail.

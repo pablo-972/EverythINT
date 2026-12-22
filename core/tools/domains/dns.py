@@ -19,9 +19,11 @@ from pydantic import Field
 
 from config.sections.tools import DnsSettings
 from core.exceptions import ToolError
-from core.tools.domains.domain import Domain, DomainResult, unique
+from core.tools.domains.domain import Domain, DomainResult
+from core.tools.models import Item
 from core.tools.network import Network, describe_failure
-from core.tools.tool import Item, tool
+from core.tools.tool import tool
+from core.utils.lists import unique
 
 
 # DMARC is not a type of DNS: it is the TXT of _dmarc.<domain>.
