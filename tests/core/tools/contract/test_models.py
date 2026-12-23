@@ -1,4 +1,4 @@
-from core.tools.models import sort_lists
+from core.tools.contract.models import sort_lists
 
 
 class TestSortLists:

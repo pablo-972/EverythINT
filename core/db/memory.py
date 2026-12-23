@@ -7,7 +7,7 @@ from sqlalchemy.orm import selectinload
 
 from config.sections.cache import CacheSettings
 from core.db.database import CacheEntry, MemoryEntry, Sessions, params_key
-from core.tools.models import ToolResult
+from core.tools.contract.models import ToolResult
 
 
 class Recollection(BaseModel):

@@ -41,6 +41,11 @@ async def crtsh(
 `@tool` checks all of this when EvINT starts: a missing docstring or a
 parameter without its line in `Args:` is an error at once.
 
+A tool that runs a program, such as subfinder, says which one with
+`@tool(program="subfinder")`. When the program is not installed, the search
+leaves the tool out of its agents, with a warning in the log, so that the
+model does not spend steps on it.
+
 Each topic has, next to its tools, a module named after what it looks into
 (`domains/domain.py`): the type its tools take (`Domain`) and the `type` of
 each `Item` they return (`DomainResult`).
@@ -65,7 +70,7 @@ step, and the model sees it.
 
 ## The Network
 
-`Network` (`core/tools/network.py`) is the only way out of the tools:
+`Network` (`core/tools/gateways/network.py`) is the only way out of the tools:
 every request follows `[network]` (its `User-Agent`). A tool never creates
 its own client. A library is used, rather than writing the requests by hand,
 when it takes an HTTP client: it gets `network.client`, an `httpx2`
@@ -75,6 +80,17 @@ proxy or Tor come, they apply to every tool at once. The tools that use DNS
 do it over HTTPS, so all their traffic goes through it too.
 
 Redirects are followed: some registries answer RDAP with one.
+
+
+## Programs
+
+A tool that runs a program, such as subfinder, runs it with `run_program()`
+(`core/tools/gateways/program.py`): without a shell, with a list of
+arguments, and stopped after `max_seconds` with the lines it wrote until
+then. It looks for the program in `.evint/bin/`, where `setup/` puts it, and
+then in the `PATH`, as in Docker. Each program has its home folder in
+`.evint/tools/<name>/`, so what it writes stays there, and gets the
+environment of EvINT without the `EVINT_*` variables.
 
 `Network.get()` returns only good answers. A timeout, a failed connection or
 an error code raises `NetworkError`, a `ToolError` with a reason short enough
@@ -110,6 +126,7 @@ first, and gives the tool the network and its settings when it runs it.
 | Tool | Topic | Finds |
 | --- | --- | --- |
 | [crtsh](crtsh.md) | Domains | Subdomains, and other domains in the same certificates |
+| [subfinder](subfinder.md) | Domains | Subdomains, from many public sources at once |
 | [dns](dns.md) | Domains | A, AAAA, MX, NS, TXT, SOA, CAA and DMARC records |
 | [whois](whois.md) | Domains | Registrar, holder, dates and status of the registration |
 

@@ -2,8 +2,8 @@ from typing import Any, cast
 
 from core.ai.agents.turns.context import Context
 from core.ai.chat import Chat
-from core.tools.models import Item, ToolResult
-from core.tools.tool import tool
+from core.tools.contract.models import Item, ToolResult
+from core.tools.contract.tool import tool
 from tests.support.builders import make_agent_settings
 from tests.support.fakes import FakeChat
 

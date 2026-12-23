@@ -1,5 +1,5 @@
 from config.exceptions import EverythINTError
-from core.tools.models import Item
+from core.tools.contract.models import Item
 
 
 class ModelError(EverythINTError):

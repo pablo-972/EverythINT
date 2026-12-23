@@ -21,6 +21,15 @@ wait_seconds = 5.0
 # shared, as some CDNs do.
 max_related_names = 5
 
+[tools.subfinder]
+# Subdomains, from many public sources at once. It is a program: setup/
+# installs it, and without it the agents go on without this tool.
+# Per source, in whole seconds.
+timeout_seconds = 30
+# For the whole search. With all its sources it can take minutes; what it found
+# until then is kept.
+max_seconds = 180.0
+
 [tools.dns]
 # DNS over HTTPS (RFC 8484), so that it can go through Tor. Any server of it:
 # Google is https://dns.google/dns-query and Quad9

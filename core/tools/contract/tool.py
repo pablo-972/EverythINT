@@ -1,15 +1,15 @@
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, overload
 
 from pydantic import BaseModel
 
 from config.sections.base import SettingsSection
 from config.sections.tools import ToolsSettings
 from core.exceptions import ToolError
-from core.tools.models import Item, Params, ToolResult
-from core.tools.network import Network
-from core.tools.schema import read_function
+from core.tools.contract.models import Item, Params, ToolResult
+from core.tools.contract.schema import read_function
+from core.tools.gateways.network import Network
 from core.utils.logger import get_logger
 
 
@@ -32,6 +32,10 @@ class Tool:
     given: dict[str, type]
     """The parameters the code gives, by name: the Network and the section
     of tools.toml of the tool, when it takes them."""
+
+    program: str | None = None
+    """The program it runs, such as subfinder. Without it, the agents go on
+    without the tool."""
 
     async def execute(
         self,
@@ -83,8 +87,35 @@ class Tool:
         )
 
 
-def tool(function: ToolFunction) -> Tool:
+@overload
+def tool(function: ToolFunction) -> Tool: ...
+
+
+@overload
+def tool(*, program: str) -> Callable[[ToolFunction], Tool]: ...
+
+
+def tool(
+    function: ToolFunction | None = None,
+    *,
+    program: str | None = None,
+) -> Tool | Callable[[ToolFunction], Tool]:
     """Turn an async function into a tool: its docstring says what it does,
-    with an Args section for every parameter the model fills."""
+    with an Args section for every parameter the model fills. With program,
+    @tool(program="subfinder"), for a tool that runs one."""
+    if function is None:
+        return lambda function: _build_tool(function, program)
+
+    return _build_tool(function, program)
+
+
+def _build_tool(function: ToolFunction, program: str | None) -> Tool:
     description, params, given = read_function(function)
-    return Tool(function.__name__, description, params, function, given)
+    return Tool(
+        function.__name__,
+        description,
+        params,
+        function,
+        given,
+        program=program,
+    )

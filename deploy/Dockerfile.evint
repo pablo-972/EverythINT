@@ -12,6 +12,10 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
+# The binary of its release, from its official image: static, so it runs here
+# too. Its version is also in setup/install.sh and setup/install.ps1.
+COPY --from=projectdiscovery/subfinder:v2.17.0 /usr/local/bin/subfinder /usr/local/bin/
+
 # The code. The user files come from docker-compose.
 COPY main.py ./
 COPY cli ./cli

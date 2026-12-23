@@ -4,10 +4,10 @@ from unittest.mock import create_autospec
 import pytest
 
 from core.db.cache import ToolCache
-from core.tools.models import Item
-from core.tools.network import Network
+from core.tools.contract.models import Item
+from core.tools.contract.tool import Tool, tool
+from core.tools.gateways.network import Network
 from core.tools.runner import ToolRunner
-from core.tools.tool import Tool, tool
 from tests.support.builders import load_defaults, make_item, make_result
 
 

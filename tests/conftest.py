@@ -9,7 +9,7 @@ import pytest
 from config.sections.tools import NetworkSettings
 from config.settings import ENV_PREFIX
 from core.db.database import Sessions, open_db
-from core.tools.network import Network
+from core.tools.gateways.network import Network
 from tests.support.fakes import FakeModel
 
 
@@ -51,7 +51,10 @@ async def make_network(
             return real_client(transport=transport, **options)
 
         with monkeypatch.context() as patch:
-            patch.setattr("core.tools.network.httpx2.AsyncClient", make_client)
+            patch.setattr(
+                "core.tools.gateways.network.httpx2.AsyncClient",
+                make_client,
+            )
             network = Network(NetworkSettings(user_agent="test/1"))
         opened.append(network)
         return network

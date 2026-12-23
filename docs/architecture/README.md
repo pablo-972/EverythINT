@@ -132,20 +132,25 @@ core/
             registry.py     AGENTS: every agent the planner may launch
             models.py       Agent, Step and AgentResult
             runner.py       AgentRunner: runs an agent on a target
-            loop.py         AgentLoop: the loop of an agent, step by step
-            turns/          What the model does in each step
+            turns/          The turns of one run
+                loop.py     AgentLoop: takes the turns until it is done
                 context.py  What the turns share
                 choose.py   Choose a tool and fill its parameters
                 observe.py  Look at the results
         chat.py             Chat: talks to a model and remembers
         ollama_models.py    Pulls and removes the models of Ollama
     tools/
-        models.py           Item, Params and ToolResult: what goes in and out
-        tool.py             @tool and Tool
-        schema.py           Reads a tool function: its description and params
-        network.py          Network: the only way out of the tools
         runner.py           ToolRunner: runs a tool, or takes it from the cache
-        domains/            domain.py, crtsh.py, dns.py, whois.py
+        contract/           What a tool is and what it returns
+            tool.py         @tool and Tool
+            schema.py       Reads a tool function: its description and params
+            models.py       Item, Params and ToolResult: what goes in and out
+        gateways/           How a tool reaches the outside
+            network.py      Network: all the HTTP of the tools
+            program.py      find_program(), run_program(): programs, such as
+                            subfinder
+        domains/            domain.py, crtsh.py, subfinder.py, dns.py,
+                            whois.py
     report/
         models.py           Report: what a search did and found
         build.py            build_report(): a Report from a SearchResult
@@ -207,6 +212,10 @@ The planner reads its `description` to decide when to use it.
 2. Add its settings class to `config/sections/tools.py`, and its section to
    `config/defaults/tools.toml`.
 3. Add it to the `tools` of the agents that use it.
+4. If it runs a program, name it with `@tool(program="<name>")`, and install
+   it in `setup/install.sh`, `setup/install.ps1` and
+   `deploy/Dockerfile.evint`, as [subfinder](../tools/subfinder.md#the-program)
+   does.
 
 
 ## Related Pages

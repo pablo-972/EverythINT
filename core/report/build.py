@@ -13,7 +13,7 @@ from core.report.models import (
     StepReport,
     TaskReport,
 )
-from core.tools.models import Item
+from core.tools.contract.models import Item
 from core.utils.lists import unique
 
 

@@ -1,6 +1,6 @@
 from typing import Any
 
-from core.ai.agents.loop import AgentLoop
+from core.ai.agents.turns.loop import AgentLoop
 from tests.core.ai.agents.turns.builders import make_context
 from tests.support.builders import make_item, make_result
 from tests.support.fakes import Answer, FakeChat, choose, observe

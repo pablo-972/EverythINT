@@ -4,8 +4,8 @@ from typing import Any
 
 from config.sections.ai import AgentSettings
 from core.ai.chat import Chat
-from core.tools.models import Params, ToolResult, sort_lists
-from core.tools.tool import Tool
+from core.tools.contract.models import Params, ToolResult, sort_lists
+from core.tools.contract.tool import Tool
 from core.utils.lists import unique
 from core.utils.text import clean_line
 

@@ -3,9 +3,9 @@ from dataclasses import dataclass
 
 from config.sections.tools import ToolsSettings
 from core.db.cache import ToolCache
-from core.tools.models import Params, ToolResult
-from core.tools.network import Network
-from core.tools.tool import Tool
+from core.tools.contract.models import Params, ToolResult
+from core.tools.contract.tool import Tool
+from core.tools.gateways.network import Network
 from core.utils.logger import get_logger
 
 

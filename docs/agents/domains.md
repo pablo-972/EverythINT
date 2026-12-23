@@ -8,7 +8,7 @@ needs: the IP of a name is one DNS lookup, without crt.sh.
 | | |
 | --- | --- |
 | Target | A domain or one of its names, such as `example.com` or `www.example.com`. `españa.es` is looked up, and shown, as `xn--espaa-rta.es` |
-| Tools | [crtsh](../tools/crtsh.md), [dns](../tools/dns.md), [whois](../tools/whois.md) |
+| Tools | [crtsh](../tools/crtsh.md), [subfinder](../tools/subfinder.md), [dns](../tools/dns.md), [whois](../tools/whois.md) |
 | Model | `qwen3.5:2b` by default, in `[agents.domains]` of `ai.toml` |
 
 
@@ -18,7 +18,9 @@ A typical search for the IP addresses of the subdomains of a domain goes
 like this:
 
 1. It runs `crtsh` on the domain and gets its subdomains from the public
-   record of certificates.
+   record of certificates, or `subfinder`, which asks many sources at once,
+   crt.sh among them. When one fails or finds few names, it can run the
+   other.
 2. It marks the subdomains that matter for the request as leads.
 3. It runs `dns` on the domain and on those leads, with the record types it
    needs: `A` and `AAAA` for addresses, `MX` for mail, `TXT` for services,
@@ -44,7 +46,10 @@ model to choose: not every request needs all of them.
 
 - It only knows what is public: certificates and DNS.
 - crt.sh only has the names that appear in certificates. A subdomain without
-  its own certificate, or under a wildcard one, does not appear.
+  its own certificate, or under a wildcard one, does not appear. subfinder
+  also looks in archives of the web and records of DNS, but only in the
+  sources that need no key.
+- Without subfinder installed, the agent only has crt.sh for subdomains.
 - With the default `max_leads` of 25, a domain with many subdomains is only
   partly looked up in DNS. Raise it in `ai.toml` if you need more.
 
@@ -53,4 +58,5 @@ model to choose: not every request needs all of them.
 
 - [Agents](README.md)
 - [crt.sh](../tools/crtsh.md)
+- [subfinder](../tools/subfinder.md)
 - [DNS](../tools/dns.md)

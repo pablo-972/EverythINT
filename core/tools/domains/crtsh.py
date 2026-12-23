@@ -4,15 +4,15 @@ from pydantic import BaseModel, TypeAdapter
 
 from config.sections.tools import CrtshSettings
 from core.exceptions import NetworkError, ToolError
+from core.tools.contract.models import Item
+from core.tools.contract.tool import tool
 from core.tools.domains.domain import (
     Domain,
     DomainResult,
     is_domain,
     is_in_domain,
 )
-from core.tools.models import Item
-from core.tools.network import Network
-from core.tools.tool import tool
+from core.tools.gateways.network import Network
 
 
 # When it is overloaded it also answers 404 for domains it has.

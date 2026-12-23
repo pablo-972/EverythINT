@@ -4,8 +4,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, create_model
 
 from core.ai.agents.turns.context import Context, describe_leads
-from core.tools.models import Params
-from core.tools.tool import Tool
+from core.tools.contract.models import Params
+from core.tools.contract.tool import Tool
 
 
 CHOOSE_TOOL = """\

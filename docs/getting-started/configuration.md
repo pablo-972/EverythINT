@@ -155,6 +155,9 @@ user_agent = "EverythINT/0.1"
 [tools.crtsh]
 timeout_seconds = 60.0
 
+[tools.subfinder]
+max_seconds = 180.0
+
 [tools.dns]
 url = "https://cloudflare-dns.com/dns-query"
 ```

@@ -22,7 +22,7 @@ from core.report.models import (
     StepReport,
     TaskReport,
 )
-from core.tools.models import Item, Params, ToolResult
+from core.tools.contract.models import Item, Params, ToolResult
 
 
 MODEL: dict[str, Any] = {

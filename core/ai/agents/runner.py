@@ -3,9 +3,9 @@ from datetime import UTC, datetime
 
 from config.sections.ai import AgentSettings
 from config.settings import Settings
-from core.ai.agents.loop import AgentLoop
 from core.ai.agents.models import Agent, AgentResult
 from core.ai.agents.turns.context import Context, describe_result
+from core.ai.agents.turns.loop import AgentLoop
 from core.ai.chat import Chat
 from core.db.memory import Memory, Recollection
 from core.exceptions import AgentError, ModelError

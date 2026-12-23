@@ -2,7 +2,7 @@ import httpx2
 import pytest
 
 from core.exceptions import NetworkError
-from core.tools.network import describe_failure
+from core.tools.gateways.network import describe_failure
 from tests.conftest import NetworkFactory
 
 

@@ -7,8 +7,8 @@ local model in Ollama. It runs on this machine or in Docker.
 ## Setup Scripts
 
 `setup/` installs everything in one step: it creates `.venv`, installs
-`requirements.txt`, installs and starts Ollama, and pulls the models of
-`ai.toml`. It skips what is already done, so it can run again after a
+`requirements.txt`, downloads subfinder, installs and starts Ollama, and pulls
+the models of `ai.toml`. It skips what is already done, so it can run again after a
 change. On Linux:
 
 ```bash
@@ -51,6 +51,20 @@ pip install -r requirements-dev.txt
 ```
 
 
+## subfinder
+
+The `domains` agent also finds subdomains with
+[subfinder](https://github.com/projectdiscovery/subfinder), a program of its
+own. The setup scripts download its release, check it against the checksums
+of the release and put it in `.evint/bin/`: Go is not needed. By hand,
+download `subfinder_<version>_<system>_<arch>.zip` of the version in
+`setup/install.sh`, and put the `subfinder` inside it (`subfinder.exe` on
+Windows) in `.evint/bin/`. EvINT also finds it in the `PATH`.
+
+The files subfinder writes go in `.evint/tools/subfinder/`, not in your
+home folder.
+
+
 ## Models
 
 By default the planner and the `domains` agent use `qwen3.5:2b`, through a
@@ -83,7 +97,7 @@ works too, hosted ones included. Their API keys go in `.env`.
 
 | Image | Dockerfile | Holds |
 | --- | --- | --- |
-| `evint` | `Dockerfile.evint` | EvINT: the core, the tools and the command line |
+| `evint` | `Dockerfile.evint` | EvINT: the core, the tools, subfinder and the command line |
 | `ollama` | `Dockerfile.ollama` | Ollama, with the GPU |
 
 Ollama uses an NVIDIA GPU, which needs the

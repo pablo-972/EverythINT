@@ -11,7 +11,7 @@ from asyncwhois.errors import NotFoundError, WhoIsError
 from config.sections.tools import WhoisSettings
 from core.exceptions import ToolError
 from core.tools.domains.whois import whois
-from core.tools.network import Network
+from core.tools.gateways.network import Network
 
 
 def make_settings(**changes: Any) -> WhoisSettings:

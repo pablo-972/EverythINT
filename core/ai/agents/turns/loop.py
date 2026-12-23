@@ -5,9 +5,9 @@ from core.ai.agents.turns.choose import choose_tool, fill_params
 from core.ai.agents.turns.context import Context
 from core.ai.agents.turns.observe import Observation, observe
 from core.db.memory import Memory
-from core.tools.models import Params, ToolResult
+from core.tools.contract.models import Params, ToolResult
+from core.tools.contract.tool import Tool
 from core.tools.runner import ToolRunner
-from core.tools.tool import Tool
 from core.utils.logger import get_logger
 
 

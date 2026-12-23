@@ -4,8 +4,8 @@ import pytest
 from pydantic import Field, ValidationError
 
 from config.sections.tools import DnsSettings
-from core.tools.network import Network
-from core.tools.schema import read_function
+from core.tools.contract.schema import read_function
+from core.tools.gateways.network import Network
 
 
 async def lookup(

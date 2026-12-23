@@ -1,14 +1,20 @@
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from config.exceptions import ConfigError
 from config.paths import DB_PATH
 from config.settings import Settings
-from core.tools.network import Network
+from core.tools.gateways.network import Network
+from core.tools.gateways.program import find_program
+from core.utils.logger import get_logger
 
 
 if TYPE_CHECKING:
-    from core.ai.agents.models import AgentResult
+    from core.ai.agents.models import Agent, AgentResult
     from core.ai.planning.models import SearchResult, Task
+
+
+logger = get_logger(__name__)
 
 
 async def run_search(request: str, settings: Settings) -> "SearchResult":
@@ -22,7 +28,8 @@ async def run_search(request: str, settings: Settings) -> "SearchResult":
     from core.db.memory import Memory
     from core.tools.runner import ToolRunner
 
-    agents_by_name = {agent.name: agent for agent in AGENTS}
+    agents = [_drop_missing_programs(agent) for agent in AGENTS]
+    agents_by_name = {agent.name: agent for agent in agents}
     for name in agents_by_name:
         if name not in settings.agents:
             raise ConfigError(f"ai.toml has no [agents.{name}]")
@@ -30,7 +37,7 @@ async def run_search(request: str, settings: Settings) -> "SearchResult":
     planner = Planner(
         settings.planner,
         settings.provider_of(settings.planner),
-        list(AGENTS),
+        agents,
     )
 
     async with (
@@ -51,3 +58,20 @@ async def run_search(request: str, settings: Settings) -> "SearchResult":
             )
 
         return await planner.search(request, run_task)
+
+
+def _drop_missing_programs(agent: "Agent") -> "Agent":
+    """Without the tools whose program is not installed, so that the model
+    does not spend steps on them."""
+    tools = []
+    for tool in agent.tools:
+        if tool.program is not None and find_program(tool.program) is None:
+            logger.warning(
+                "%s is not installed: %s goes without it",
+                tool.program,
+                agent.name,
+            )
+            continue
+        tools.append(tool)
+
+    return replace(agent, tools=tuple(tools))

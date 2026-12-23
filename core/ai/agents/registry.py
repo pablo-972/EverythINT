@@ -2,6 +2,7 @@ from core.ai.agents.models import Agent
 from core.tools.domains.crtsh import crtsh
 from core.tools.domains.dns import dns
 from core.tools.domains.domain import clean_domain
+from core.tools.domains.subfinder import subfinder
 from core.tools.domains.whois import whois
 
 
@@ -16,7 +17,7 @@ AGENTS = (
             "name servers, TXT records, mail protection, who registered it "
             "and when it expires, and its subdomains."
         ),
-        tools=(crtsh, dns, whois),
+        tools=(crtsh, subfinder, dns, whois),
         clean_target=clean_domain,
     ),
 )

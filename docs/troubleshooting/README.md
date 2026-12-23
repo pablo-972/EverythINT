@@ -122,6 +122,14 @@ crt.sh is often overloaded. The tool tries `tries` times, `wait_seconds`
 apart, within `max_seconds`. If it still fails, try again later: the agent
 goes on with DNS meanwhile.
 
+### `subfinder is not installed`
+
+The log says it when a search starts, and the agents go on without
+subfinder. Run `bash setup/install.sh` (or `setup\install.ps1` on Windows),
+which puts it in `.evint/bin/`, or install it by hand: see
+[Installation](../getting-started/installation.md#subfinder). In Docker it is
+in the image.
+
 ### `the registry of .es only answers whois to authorized addresses`
 
 EvINT cannot find who registered a `.es` domain, unless Red.es authorizes your

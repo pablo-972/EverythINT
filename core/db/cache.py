@@ -4,7 +4,7 @@ from sqlalchemy import delete, select
 
 from config.sections.cache import CacheSettings
 from core.db.database import CacheEntry, MemoryEntry, Sessions, params_key
-from core.tools.models import Params, ToolResult
+from core.tools.contract.models import Params, ToolResult
 from core.utils.logger import get_logger
 
 

@@ -21,6 +21,14 @@ class CrtshSettings(SettingsSection):
     do, and they are not related."""
 
 
+class SubfinderSettings(SettingsSection):
+    timeout_seconds: int = Field(ge=1)
+    """Per source. subfinder takes whole seconds."""
+
+    max_seconds: float = Field(gt=0)
+    """The whole search. What it found until then is kept."""
+
+
 class DnsSettings(SettingsSection):
     url: str = Field(pattern="^https://")
     timeout_seconds: float = Field(gt=0)
@@ -42,6 +50,7 @@ class ToolsSettings(SettingsSection):
     """One section per tool."""
 
     crtsh: CrtshSettings
+    subfinder: SubfinderSettings
     dns: DnsSettings
     whois: WhoisSettings
 

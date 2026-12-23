@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from core.tools.models import Params
+from core.tools.contract.models import Params
 
 
 # Values by name and type, each once.

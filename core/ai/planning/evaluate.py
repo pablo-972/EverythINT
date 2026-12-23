@@ -2,7 +2,7 @@ import json
 
 from core.ai.chat import Chat
 from core.ai.planning.models import Evaluation, TaskResult
-from core.tools.models import ToolResult
+from core.tools.contract.models import ToolResult
 from core.utils.logger import get_logger
 from core.utils.text import clean_line
 

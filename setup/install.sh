@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Installs EvINT on Linux: the Python environment, Ollama and the models of
-# ai.toml. Safe to run again: it skips what is already done.
+# Installs EvINT on Linux: the Python environment, subfinder, Ollama and the
+# models of ai.toml. Safe to run again: it skips what is already done.
 set -euo pipefail
 
 ROOT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -8,9 +8,16 @@ VENV_PATH="$ROOT_PATH/.venv"
 VENV_PYTHON="$VENV_PATH/bin/python"
 WORK_PATH="$ROOT_PATH/.evint"
 DOWNLOAD_PATH="$WORK_PATH/downloads"
+BIN_PATH="$WORK_PATH/bin"
+SUBFINDER_PATH="$BIN_PATH/subfinder"
+# The files it writes go here, instead of the home folder.
+SUBFINDER_HOME="$WORK_PATH/tools/subfinder"
 OLLAMA_LOG_PATH="$WORK_PATH/logs/ollama.log"
 
 PYTHON_VERSION="3.12"
+# Also in deploy/Dockerfile.evint and setup/install.ps1.
+SUBFINDER_VERSION="2.17.0"
+SUBFINDER_URL="https://github.com/projectdiscovery/subfinder/releases/download/v$SUBFINDER_VERSION"
 OLLAMA_INSTALLER_URL="https://ollama.com/install.sh"
 OLLAMA_URL="http://localhost:11434"
 # Seconds to wait for Ollama after starting it.
@@ -23,6 +30,7 @@ main() {
     test_python
     create_venv
     install_requirements
+    install_subfinder
     install_ollama
     start_ollama
     install_models
@@ -55,6 +63,31 @@ install_requirements() {
     echo "dependencies: installing requirements.txt"
     "$VENV_PYTHON" -m pip install --quiet --upgrade pip
     "$VENV_PYTHON" -m pip install --quiet -r requirements.txt
+}
+
+install_subfinder() {
+    if is_subfinder_installed; then
+        echo "subfinder: already installed, version $SUBFINDER_VERSION"
+        return
+    fi
+
+    echo "subfinder: installing version $SUBFINDER_VERSION in .evint/bin"
+    local arch
+    arch="$(get_arch)"
+    local archive="subfinder_${SUBFINDER_VERSION}_linux_$arch.zip"
+    local checksums="subfinder_${SUBFINDER_VERSION}_checksums.txt"
+    local unpacked="$DOWNLOAD_PATH/subfinder_$SUBFINDER_VERSION"
+
+    mkdir -p "$DOWNLOAD_PATH" "$BIN_PATH"
+    download "$SUBFINDER_URL/$archive" "$DOWNLOAD_PATH/$archive"
+    download "$SUBFINDER_URL/$checksums" "$DOWNLOAD_PATH/$checksums"
+    check_sha256 "$DOWNLOAD_PATH/$archive" "$DOWNLOAD_PATH/$checksums"
+
+    # Python unzips it, so that unzip is not needed.
+    "$VENV_PYTHON" -m zipfile -e "$DOWNLOAD_PATH/$archive" "$unpacked"
+    cp "$unpacked/subfinder" "$SUBFINDER_PATH.part"
+    chmod +x "$SUBFINDER_PATH.part"
+    mv "$SUBFINDER_PATH.part" "$SUBFINDER_PATH"
 }
 
 install_ollama() {
@@ -103,6 +136,54 @@ download() {
 
     curl --fail --silent --show-error --location --output "$target.part" "$url"
     mv "$target.part" "$target"
+}
+
+# The file against the checksums of its release.
+check_sha256() {
+    local file="$1"
+    local checksums="$2"
+    local name
+    name="$(basename "$file")"
+
+    local expected
+    expected="$(awk -v name="$name" '$2 == name { print $1 }' "$checksums")"
+    if [[ -z "$expected" ]]; then
+        fail "no checksum of $name in $(basename "$checksums")"
+    fi
+
+    local actual
+    actual="$(sha256sum "$file" | awk '{ print $1 }')"
+    if [[ "$actual" != "$expected" ]]; then
+        fail "wrong checksum of $name: download it again"
+    fi
+}
+
+# As the releases of Go name it.
+get_arch() {
+    case "$(uname -m)" in
+        x86_64) echo "amd64" ;;
+        aarch64 | arm64) echo "arm64" ;;
+        *) fail "no subfinder for $(uname -m)" ;;
+    esac
+}
+
+is_subfinder_installed() {
+    if [[ ! -x "$SUBFINDER_PATH" ]]; then
+        return 1
+    fi
+
+    local output
+    if ! output="$(run_subfinder -version 2>&1)"; then
+        return 1
+    fi
+    [[ "$output" == *"v$SUBFINDER_VERSION"* ]]
+}
+
+# With its files in .evint/tools/subfinder, not in ~/.config.
+run_subfinder() {
+    mkdir -p "$SUBFINDER_HOME"
+    HOME="$SUBFINDER_HOME" XDG_CONFIG_HOME="$SUBFINDER_HOME/.config" \
+        "$SUBFINDER_PATH" "$@"
 }
 
 is_ollama_running() {

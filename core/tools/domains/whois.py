@@ -15,10 +15,10 @@ from whodap.errors import WhodapError
 
 from config.sections.tools import WhoisSettings
 from core.exceptions import ToolError
+from core.tools.contract.models import Item
+from core.tools.contract.tool import tool
 from core.tools.domains.domain import Domain, DomainResult
-from core.tools.models import Item
-from core.tools.network import Network, describe_failure
-from core.tools.tool import tool
+from core.tools.gateways.network import Network, describe_failure
 from core.utils.lists import unique
 
 

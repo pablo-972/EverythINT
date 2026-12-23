@@ -4,7 +4,7 @@ from config.sections.cache import CacheSettings
 from core.db.cache import ToolCache
 from core.db.database import CacheEntry, Sessions
 from core.db.memory import Memory
-from core.tools.models import ToolResult
+from core.tools.contract.models import ToolResult
 from tests.support.builders import make_result
 
 

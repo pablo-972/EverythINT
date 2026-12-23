@@ -137,7 +137,7 @@ All of them are options of each agent in `ai.toml`:
 
 | Agent | Target | Tools |
 | --- | --- | --- |
-| [domains](domains.md) | A domain or one of its names | crt.sh, DNS, whois |
+| [domains](domains.md) | A domain or one of its names | crt.sh, subfinder, DNS, whois |
 
 
 ## Related Pages

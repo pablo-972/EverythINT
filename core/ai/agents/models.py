@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from pydantic import BaseModel
 
 from core.db.memory import Recollection
-from core.tools.models import ToolResult
-from core.tools.tool import Tool
+from core.tools.contract.models import ToolResult
+from core.tools.contract.tool import Tool
 
 
 @dataclass(frozen=True)
