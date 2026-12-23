@@ -29,7 +29,7 @@ class TestPullCommand:
     ) -> None:
         # Arrange
         mock = AsyncMock(return_value=pulled)
-        monkeypatch.setattr("core.setup.local_models.pull_models", mock)
+        monkeypatch.setattr("core.ai.ollama_models.pull_models", mock)
 
         # Act
         pull_command(argparse.Namespace())
@@ -55,7 +55,7 @@ class TestRemoveCommand:
     ) -> None:
         # Arrange
         mock = AsyncMock(return_value=removed)
-        monkeypatch.setattr("core.setup.local_models.remove_models", mock)
+        monkeypatch.setattr("core.ai.ollama_models.remove_models", mock)
 
         # Act
         remove_command(argparse.Namespace(models=["a"]))

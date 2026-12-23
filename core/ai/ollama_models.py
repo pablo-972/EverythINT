@@ -26,7 +26,7 @@ OLLAMA_ERRORS = (ResponseError, ConnectionError, httpx.HTTPError)
 Progress = Callable[[str, int, int], None]
 
 
-def find_local_models(settings: Settings) -> list[str]:
+def find_ollama_models(settings: Settings) -> list[str]:
     """Those of the planner and of every agent, without repeating them."""
     names = [settings.planner.name]
     for agent in settings.agents.values():
@@ -47,7 +47,7 @@ async def pull_models(settings: Settings, on_progress: Progress) -> list[str]:
     installed = await _list_installed(client)
 
     pulled = []
-    for model in find_local_models(settings):
+    for model in find_ollama_models(settings):
         if model in installed:
             continue
         await _pull(client, model, on_progress)
@@ -60,7 +60,7 @@ async def remove_models(settings: Settings, models: list[str]) -> list[str]:
     """Those given, or those of ai.toml without any. Returns the ones Ollama
     had."""
     if not models:
-        models = find_local_models(settings)
+        models = find_ollama_models(settings)
 
     client = AsyncClient(host=_find_host(settings))
     installed = await _list_installed(client)

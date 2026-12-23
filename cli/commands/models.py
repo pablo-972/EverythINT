@@ -31,7 +31,7 @@ def add_models_arguments(parser: argparse.ArgumentParser) -> None:
 
 def pull_command(args: argparse.Namespace) -> None:
     # The library of Ollama takes time to load: only these commands wait for it.
-    from core.setup.local_models import pull_models
+    from core.ai.ollama_models import pull_models
 
     settings = load_settings()
 
@@ -54,7 +54,7 @@ def pull_command(args: argparse.Namespace) -> None:
 
 
 def remove_command(args: argparse.Namespace) -> None:
-    from core.setup.local_models import remove_models
+    from core.ai.ollama_models import remove_models
 
     settings = load_settings()
 

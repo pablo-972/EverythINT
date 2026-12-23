@@ -7,12 +7,12 @@ import pytest
 from ollama import AsyncClient, ListResponse, ProgressResponse, ResponseError
 
 from config.settings import Settings
-from core.exceptions import ModelError
-from core.setup.local_models import (
-    find_local_models,
+from core.ai.ollama_models import (
+    find_ollama_models,
     pull_models,
     remove_models,
 )
+from core.exceptions import ModelError
 from tests.support.builders import (
     load_defaults,
     make_agent_settings,
@@ -26,7 +26,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Any:
     installed = ListResponse.Model(model="a:latest")
     mock = create_autospec(AsyncClient, instance=True)
     mock.list.return_value = ListResponse(models=[installed])
-    module = "core.setup.local_models"
+    module = "core.ai.ollama_models"
     monkeypatch.setattr(f"{module}.AsyncClient", lambda host: mock)
     return mock
 
@@ -50,7 +50,7 @@ async def download() -> AsyncIterator[ProgressResponse]:
     yield ProgressResponse(status="pulling", completed=5, total=10)
 
 
-class TestFindLocalModels:
+class TestFindOllamaModels:
     def test_gives_each_model_of_ollama_once_with_its_tag(self) -> None:
         # Arrange
         settings = make_settings(
@@ -61,7 +61,7 @@ class TestFindLocalModels:
         )
 
         # Act
-        models = find_local_models(settings)
+        models = find_ollama_models(settings)
 
         # Assert
         assert models == ["a:latest", "b:2b"]

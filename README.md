@@ -71,12 +71,10 @@ The code is split into a few folders:
 - `cli/`: the commands and their arguments.
 - `config/`: the settings, their defaults in `config/defaults/`, and your
   changes in `config/user/`.
-- `core/ai/`: the planner, the agents and their loop, and the chat with the
-  models.
+- `core/ai/`: the planner, the agents and their loop, the chat with the
+  models, and the models of Ollama.
 - `core/tools/`: one module per tool, grouped by topic.
 - `core/report/`: the report of a search, and its formats.
-- `core/setup/`: what EvINT needs before a search, such as the models of
-  Ollama.
 
 
 ## Quick Start

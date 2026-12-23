@@ -136,6 +136,7 @@ core/
                 choose.py   Choose a tool and fill its parameters
                 observe.py  Look at the results
         chat.py             Chat: talks to a model and remembers
+        ollama_models.py    Pulls and removes the models of Ollama
     tools/
         models.py           Item, Params and ToolResult: what goes in and out
         tool.py             @tool and Tool
@@ -152,8 +153,6 @@ core/
         database.py         open_db() and the tables, with SQLAlchemy
         cache.py            ToolCache: the results of the tools, used again
         memory.py           Memory: what the models saw in those results
-    setup/
-        local_models.py     Pulls and removes the models of Ollama
     utils/
         lists.py            unique(): a list without repeated values
         logger.py           The logging setup
