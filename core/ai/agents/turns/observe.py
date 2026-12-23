@@ -20,7 +20,7 @@ Look at them. Answer in JSON:
 
 
 class Observation(BaseModel):
-    answer: str = Field(max_length=2000)
+    answer: str
     leads: list[str]
 
 

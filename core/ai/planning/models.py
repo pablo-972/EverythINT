@@ -1,6 +1,6 @@
 from collections.abc import Awaitable, Callable
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from core.ai.agents.models import AgentResult
 
@@ -14,6 +14,8 @@ class Task(BaseModel):
 
 
 class Plan(BaseModel):
+    # Before the tasks, so that the model thinks before it writes them.
+    reason: str
     tasks: list[Task]
 
 
@@ -24,9 +26,9 @@ class TaskResult(BaseModel):
 
 
 class Evaluation(BaseModel):
-    answer: str = Field(max_length=2000)
+    answer: str
     is_achieved: bool
-    missing: str = Field(max_length=500)
+    missing: str
 
 
 # How the caller runs the agent of a task: the planner does not know their

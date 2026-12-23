@@ -19,6 +19,8 @@ Agents:
 {agents}
 
 Plan the tasks that answer the request. Answer in JSON:
+- "reason": one sentence about what the request needs and which agents
+  find it.
 - "tasks": as few as possible, at most {max_tasks}. Each one has:
   - "agent": the agent that does it.
   - "target": what it investigates, copied exactly from the request.
@@ -36,6 +38,8 @@ Agents:
 {agents}
 
 Plan new tasks only for what is missing. Answer in JSON:
+- "reason": one sentence about which agents and targets can find what is
+  missing.
 - "tasks": as few as possible, at most {max_tasks}. Each one has:
   - "agent": the agent that does it.
   - "target": what it investigates, copied exactly from the request or the
@@ -95,7 +99,7 @@ async def _ask_plan(
     plan = plan.model_copy(update={"tasks": tasks})
 
     described = [_describe_task(task) for task in plan.tasks]
-    logger.info("plan: %s", "; ".join(described))
+    logger.info("plan: %s: %s", "; ".join(described), plan.reason)
     return plan
 
 

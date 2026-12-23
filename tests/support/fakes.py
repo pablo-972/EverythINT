@@ -63,7 +63,8 @@ def observe(answer: str, *leads: str) -> Answer:
 
 
 def plan(*targets: str, agent: str = "domains") -> Answer:
-    return {"tasks": [{"agent": agent, "target": name} for name in targets]}
+    tasks = [{"agent": agent, "target": name} for name in targets]
+    return {"reason": "it is needed", "tasks": tasks}
 
 
 def evaluate(*, achieved: bool, missing: str = "") -> Answer:

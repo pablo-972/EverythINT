@@ -1,6 +1,6 @@
 from typing import Any
 
-from cli.console import MAX_VALUES, render
+from cli.console.report import MAX_VALUES, render_report
 from core.report.models import StepReport
 from tests.support.builders import make_report
 
@@ -21,7 +21,7 @@ def make_step(**changes: Any) -> StepReport:
 class TestRender:
     def test_shows_an_achieved_answer(self) -> None:
         # Act
-        text = render(make_report(achieved=True))
+        text = render_report(make_report(achieved=True))
 
         # Assert
         assert "✓ 192.0.2.1" in text
@@ -29,7 +29,7 @@ class TestRender:
 
     def test_shows_what_is_missing(self) -> None:
         # Act
-        text = render(make_report(achieved=False, missing="the mail"))
+        text = render_report(make_report(achieved=False, missing="the mail"))
 
         # Assert
         assert "✗ 192.0.2.1" in text
@@ -37,7 +37,7 @@ class TestRender:
 
     def test_names_the_columns_of_the_planner(self) -> None:
         # Act
-        lines = render(make_report()).splitlines()
+        lines = render_report(make_report()).splitlines()
 
         # Assert
         columns = ["Round", "Agent", "Target", "Missing", "Evaluation"]
@@ -45,7 +45,7 @@ class TestRender:
 
     def test_shows_a_step_with_its_parameters(self) -> None:
         # Act
-        text = render(make_report(steps=[make_step()]))
+        text = render_report(make_report(steps=[make_step()]))
 
         # Assert
         assert "dns  domains: a.com, b.com · limit: 3" in text
@@ -54,7 +54,7 @@ class TestRender:
 
     def test_shows_why_a_step_failed(self) -> None:
         # Act
-        text = render(make_report(steps=[make_step(error="HTTP 503")]))
+        text = render_report(make_report(steps=[make_step(error="HTTP 503")]))
 
         # Assert
         lines = [line.split() for line in text.splitlines()]
@@ -65,7 +65,7 @@ class TestRender:
         step = make_step(error="a very long reason " * 10)
 
         # Act
-        text = render(make_report(steps=[step]))
+        text = render_report(make_report(steps=[step]))
 
         # Assert
         assert "dns  domains: a.com, b.com · limit: 3" in text
@@ -75,7 +75,7 @@ class TestRender:
         values = [str(number) for number in range(MAX_VALUES + 2)]
 
         # Act
-        text = render(make_report({"example.com": {"a": values}}))
+        text = render_report(make_report({"example.com": {"a": values}}))
 
         # Assert
         assert "0, 1, 2, 3, 4 … and 2 more" in text
@@ -85,7 +85,7 @@ class TestRender:
         report = make_report({"example.com": {"txt": ["[bold]text[/bold]"]}})
 
         # Act
-        text = render(report)
+        text = render_report(report)
 
         # Assert
         assert "[bold]text[/bold]" in text

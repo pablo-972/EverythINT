@@ -89,7 +89,8 @@ flowchart LR
 5. The planner evaluates what the agents found. If something is missing and
    rounds are left, it plans again only that.
 6. The result is a `SearchResult`. The command turns it into a `Report` with
-   `build_report()`, prints it with `cli/console.py`, and saves it with `-f`.
+   `build_report()`, prints it with `render_report()` (`cli/console/report.py`), and
+   saves it with `-f`.
 
 Errors are `EverythINTError` subclasses: `ConfigError` for the settings,
 `ModelError` when a model does not answer or not well, `AgentError` when an
@@ -107,7 +108,8 @@ cli/
     options.py              --log-level
     commands/               One module per command: config.py,
                             models.py, search.py
-    console.py              The report in a terminal, with rich
+    console/                What shows in a terminal, with rich: report.py
+                            (the report) and logs.py (the logs)
 config/
     settings.py             Settings: every section, and where values come from
     load.py                 load_settings() and its error messages

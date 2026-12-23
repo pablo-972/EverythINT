@@ -28,7 +28,7 @@ LABEL_WIDTH = 7
 STEP_MARK = "›"  # noqa: RUF001
 
 
-def render(report: Report) -> str:
+def render_report(report: Report) -> str:
     """For a terminal, with colors when it has them. The same parts as the
     JSON: prompt, answer, planner, agents and stats."""
     console = Console(highlight=False)

@@ -2,7 +2,8 @@ import argparse
 import asyncio
 from pathlib import Path
 
-from cli import console
+from cli.console.logs import build_log_handler
+from cli.console.report import render_report
 from config.load import load_settings
 from config.paths import LOG_PATH, REPORTS_PATH
 from core.orchestrator import run_search
@@ -40,13 +41,17 @@ def run_search_command(args: argparse.Namespace) -> None:
     log_level = args.log_level
     if log_level is None:
         log_level = settings.log.level
-    setup_logging(level=log_level, log_dir=LOG_PATH)
+    setup_logging(
+        level=log_level,
+        log_dir=LOG_PATH,
+        screen=build_log_handler(),
+    )
 
     search = asyncio.run(run_search(args.request, settings))
     report = build_report(search)
 
     print()
-    print(console.render(report))
+    print(render_report(report))
 
     if args.format:
         path = save_report(report, args.format, args.output)

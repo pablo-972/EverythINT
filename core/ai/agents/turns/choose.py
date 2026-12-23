@@ -1,7 +1,7 @@
 import json
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, create_model
+from pydantic import BaseModel, create_model
 
 from core.ai.agents.turns.context import Context, describe_leads
 from core.tools.models import Params
@@ -40,7 +40,7 @@ and the names in the results, copied exactly.
 
 
 class ToolChoice(BaseModel):
-    reason: str = Field(max_length=500)
+    reason: str
     tool: str
 
 
