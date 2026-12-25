@@ -112,9 +112,10 @@ def _build_env(home: Path) -> dict[str, str]:
             env[key] = value
 
     env["HOME"] = str(home)
-    env["XDG_CONFIG_HOME"] = str(home / ".config")
     env["USERPROFILE"] = str(home)
-    env["APPDATA"] = str(home / "AppData")
+    # Programs add their own name to it, so their config lands in home.
+    env["XDG_CONFIG_HOME"] = str(TOOLS_PATH)
+    env["APPDATA"] = str(TOOLS_PATH)
     return env
 
 

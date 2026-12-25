@@ -7,8 +7,8 @@ local model in Ollama. It runs on this machine or in Docker.
 ## Setup Scripts
 
 `setup/` installs everything in one step: it creates `.venv`, installs
-`requirements.txt`, downloads subfinder, installs and starts Ollama, and pulls
-the models of `ai.toml`. It skips what is already done, so it can run again after a
+`requirements.txt`, downloads subfinder, installs and starts Ollama, pulls the
+models of `ai.toml`, and removes what it downloaded. It skips what is already done, so it can run again after a
 change. On Linux:
 
 ```bash

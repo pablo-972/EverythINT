@@ -2,28 +2,37 @@
 # models of ai.toml. Safe to run again: it skips what is already done.
 $ErrorActionPreference = "Stop"
 
+
+# --- Configuration ---------------------------------------------------------
+
 $RootPath = Split-Path -Parent $PSScriptRoot
-$VenvPath = Join-Path $RootPath ".venv"
-$VenvPython = Join-Path $VenvPath "Scripts\python.exe"
 $WorkPath = Join-Path $RootPath ".evint"
+# Only while it installs: removed at the end.
 $DownloadPath = Join-Path $WorkPath "downloads"
 $BinPath = Join-Path $WorkPath "bin"
-$SubfinderPath = Join-Path $BinPath "subfinder.exe"
-# The files it writes go here, instead of the profile folder.
-$SubfinderHome = Join-Path $WorkPath "tools\subfinder"
-$OllamaLogPath = Join-Path $WorkPath "logs\ollama.log"
+# The files each program writes go in its folder here, not in the profile.
+$ToolsPath = Join-Path $WorkPath "tools"
 
 $PythonVersion = "3.12"
+$VenvPath = Join-Path $RootPath ".venv"
+$VenvPython = Join-Path $VenvPath "Scripts\python.exe"
+
 # Also in deploy/Dockerfile.evint and setup/install.sh.
 $SubfinderVersion = "2.17.0"
 $SubfinderUrl = "https://github.com/projectdiscovery/subfinder/releases/download/v$SubfinderVersion"
+$SubfinderPath = Join-Path $BinPath "subfinder.exe"
+$SubfinderHome = Join-Path $ToolsPath "subfinder"
+
 $OllamaInstallerUrl = "https://ollama.com/download/OllamaSetup.exe"
 $OllamaUrl = "http://localhost:11434"
+$OllamaLogPath = Join-Path $WorkPath "logs\ollama.log"
 # Where the installer puts it, for this session: PATH is not reloaded.
 $OllamaFolder = Join-Path $env:LOCALAPPDATA "Programs\Ollama"
 # Seconds to wait for Ollama after starting it.
 $OllamaWait = 30
 
+
+# --- Main ------------------------------------------------------------------
 
 function Main {
     Set-Location $RootPath
@@ -35,10 +44,13 @@ function Main {
     Install-Ollama
     Start-Ollama
     Install-Models
+    Remove-Downloads
 
     Write-Host "done: activate it with '.venv\Scripts\Activate.ps1'"
 }
 
+
+# --- Python ----------------------------------------------------------------
 
 function Test-Python {
     if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
@@ -70,6 +82,9 @@ function Install-Requirements {
     Assert-Success "cannot install requirements.txt"
 }
 
+
+# --- Subfinder -------------------------------------------------------------
+
 function Install-Subfinder {
     if (Test-Subfinder) {
         Write-Host "subfinder: already installed, version $SubfinderVersion"
@@ -94,6 +109,45 @@ function Install-Subfinder {
     Copy-Item -Force (Join-Path $unpacked "subfinder.exe") $part
     Move-Item -Force $part $SubfinderPath
 }
+
+function Test-Subfinder {
+    if (-not (Test-Path $SubfinderPath)) {
+        return $false
+    }
+
+    $output = Invoke-Subfinder "-version"
+    return $output -like "*v$SubfinderVersion*"
+}
+
+# With its files in .evint\tools\subfinder, not in the profile folder: it
+# adds its own name to APPDATA.
+# Its output as text.
+function Invoke-Subfinder {
+    New-Item -ItemType Directory -Force -Path $SubfinderHome | Out-Null
+    $saved = $env:USERPROFILE, $env:APPDATA
+    $env:USERPROFILE = $SubfinderHome
+    $env:APPDATA = $ToolsPath
+    # It logs to stderr, which would stop the script.
+    $ErrorActionPreference = "Continue"
+    try {
+        return & $SubfinderPath @args 2>&1 | Out-String
+    }
+    finally {
+        $env:USERPROFILE, $env:APPDATA = $saved
+    }
+}
+
+# As the releases of Go name it.
+function Get-Architecture {
+    switch ($env:PROCESSOR_ARCHITECTURE) {
+        "AMD64" { return "amd64" }
+        "ARM64" { return "arm64" }
+        default { Fail "no subfinder for $env:PROCESSOR_ARCHITECTURE" }
+    }
+}
+
+
+# --- Ollama ----------------------------------------------------------------
 
 function Install-Ollama {
     Add-OllamaToPath
@@ -135,12 +189,33 @@ function Start-Ollama {
     }
 }
 
+function Test-OllamaRunning {
+    try {
+        Invoke-WebRequest -Uri $OllamaUrl -UseBasicParsing -TimeoutSec 2 | Out-Null
+        return $true
+    }
+    catch {
+        return $false
+    }
+}
+
+function Add-OllamaToPath {
+    if ((Test-Path $OllamaFolder) -and ($env:PATH -notlike "*$OllamaFolder*")) {
+        $env:PATH = "$OllamaFolder;$env:PATH"
+    }
+}
+
+
+# --- Models ----------------------------------------------------------------
+
 function Install-Models {
     Write-Host "models: pulling those of ai.toml"
     & $VenvPython main.py models pull
     Assert-Success "cannot pull the models"
 }
 
+
+# --- Downloads -------------------------------------------------------------
 
 # Into a .part file first, so that a cut download is never used.
 function Get-File($Url, $Target) {
@@ -170,56 +245,17 @@ function Assert-Checksum($File, $Checksums) {
     }
 }
 
-# As the releases of Go name it.
-function Get-Architecture {
-    switch ($env:PROCESSOR_ARCHITECTURE) {
-        "AMD64" { return "amd64" }
-        "ARM64" { return "arm64" }
-        default { Fail "no subfinder for $env:PROCESSOR_ARCHITECTURE" }
-    }
-}
-
-function Test-Subfinder {
-    if (-not (Test-Path $SubfinderPath)) {
-        return $false
+function Remove-Downloads {
+    if (-not (Test-Path $DownloadPath)) {
+        return
     }
 
-    $output = Invoke-Subfinder "-version"
-    return $output -like "*v$SubfinderVersion*"
+    Write-Host "downloads: removing .evint\downloads, no longer needed"
+    Remove-Item -Recurse -Force $DownloadPath
 }
 
-# With its files in .evint\tools\subfinder, not in the profile folder.
-# Its output as text.
-function Invoke-Subfinder {
-    New-Item -ItemType Directory -Force -Path $SubfinderHome | Out-Null
-    $saved = $env:USERPROFILE, $env:APPDATA
-    $env:USERPROFILE = $SubfinderHome
-    $env:APPDATA = Join-Path $SubfinderHome "AppData"
-    # It logs to stderr, which would stop the script.
-    $ErrorActionPreference = "Continue"
-    try {
-        return & $SubfinderPath @args 2>&1 | Out-String
-    }
-    finally {
-        $env:USERPROFILE, $env:APPDATA = $saved
-    }
-}
 
-function Add-OllamaToPath {
-    if ((Test-Path $OllamaFolder) -and ($env:PATH -notlike "*$OllamaFolder*")) {
-        $env:PATH = "$OllamaFolder;$env:PATH"
-    }
-}
-
-function Test-OllamaRunning {
-    try {
-        Invoke-WebRequest -Uri $OllamaUrl -UseBasicParsing -TimeoutSec 2 | Out-Null
-        return $true
-    }
-    catch {
-        return $false
-    }
-}
+# --- Errors ----------------------------------------------------------------
 
 # Programs do not stop the script when they fail: their exit code says it.
 function Assert-Success($Message) {

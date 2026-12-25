@@ -82,9 +82,12 @@ already built.
 - **In Docker**, `Dockerfile.evint` copies it from the official image,
   `projectdiscovery/subfinder`, to `/usr/local/bin/`. It is static, so it
   runs on the image of EvINT too.
-- **Its files**: subfinder writes its config, even with `-version`. It runs
-  with its home folder in `.evint/tools/subfinder/`, so nothing goes to
-  yours. In Docker that folder is in the volume of `.evint/`.
+- **Its files**: subfinder writes `config.yaml` and `provider-config.yaml`,
+  even with `-version`. They go in `.evint/tools/subfinder/`, which is also
+  its home folder, so nothing goes to yours: it adds its name to the config
+  folder of the system, set to `.evint/tools/` (`XDG_CONFIG_HOME`, and
+  `APPDATA` on Windows). In Docker that folder is in the volume of
+  `.evint/`.
 - **Its environment** is the one of EvINT without the `EVINT_*` variables,
   which may hold keys.
 - **Without it**, the agents go on without this tool: `@tool(program=...)`

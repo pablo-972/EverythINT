@@ -3,26 +3,35 @@
 # models of ai.toml. Safe to run again: it skips what is already done.
 set -euo pipefail
 
+
+# --- Configuration ---------------------------------------------------------
+
 ROOT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VENV_PATH="$ROOT_PATH/.venv"
-VENV_PYTHON="$VENV_PATH/bin/python"
 WORK_PATH="$ROOT_PATH/.evint"
+# Only while it installs: removed at the end.
 DOWNLOAD_PATH="$WORK_PATH/downloads"
 BIN_PATH="$WORK_PATH/bin"
-SUBFINDER_PATH="$BIN_PATH/subfinder"
-# The files it writes go here, instead of the home folder.
-SUBFINDER_HOME="$WORK_PATH/tools/subfinder"
-OLLAMA_LOG_PATH="$WORK_PATH/logs/ollama.log"
+# The files each program writes go in its folder here, not in the home folder.
+TOOLS_PATH="$WORK_PATH/tools"
 
 PYTHON_VERSION="3.12"
+VENV_PATH="$ROOT_PATH/.venv"
+VENV_PYTHON="$VENV_PATH/bin/python"
+
 # Also in deploy/Dockerfile.evint and setup/install.ps1.
 SUBFINDER_VERSION="2.17.0"
 SUBFINDER_URL="https://github.com/projectdiscovery/subfinder/releases/download/v$SUBFINDER_VERSION"
+SUBFINDER_PATH="$BIN_PATH/subfinder"
+SUBFINDER_HOME="$TOOLS_PATH/subfinder"
+
 OLLAMA_INSTALLER_URL="https://ollama.com/install.sh"
 OLLAMA_URL="http://localhost:11434"
+OLLAMA_LOG_PATH="$WORK_PATH/logs/ollama.log"
 # Seconds to wait for Ollama after starting it.
 OLLAMA_WAIT=30
 
+
+# --- Main ------------------------------------------------------------------
 
 main() {
     cd "$ROOT_PATH"
@@ -34,10 +43,13 @@ main() {
     install_ollama
     start_ollama
     install_models
+    remove_downloads
 
     echo "done: activate it with 'source .venv/bin/activate'"
 }
 
+
+# --- Python ----------------------------------------------------------------
 
 test_python() {
     if ! command -v python3 >/dev/null; then
@@ -65,6 +77,9 @@ install_requirements() {
     "$VENV_PYTHON" -m pip install --quiet -r requirements.txt
 }
 
+
+# --- Subfinder -------------------------------------------------------------
+
 install_subfinder() {
     if is_subfinder_installed; then
         echo "subfinder: already installed, version $SUBFINDER_VERSION"
@@ -89,6 +104,38 @@ install_subfinder() {
     chmod +x "$SUBFINDER_PATH.part"
     mv "$SUBFINDER_PATH.part" "$SUBFINDER_PATH"
 }
+
+is_subfinder_installed() {
+    if [[ ! -x "$SUBFINDER_PATH" ]]; then
+        return 1
+    fi
+
+    local output
+    if ! output="$(run_subfinder -version 2>&1)"; then
+        return 1
+    fi
+    [[ "$output" == *"v$SUBFINDER_VERSION"* ]]
+}
+
+# With its files in .evint/tools/subfinder, not in ~/.config: it adds its
+# own name to XDG_CONFIG_HOME.
+run_subfinder() {
+    mkdir -p "$SUBFINDER_HOME"
+    HOME="$SUBFINDER_HOME" XDG_CONFIG_HOME="$TOOLS_PATH" \
+        "$SUBFINDER_PATH" "$@"
+}
+
+# As the releases of Go name it.
+get_arch() {
+    case "$(uname -m)" in
+        x86_64) echo "amd64" ;;
+        aarch64 | arm64) echo "arm64" ;;
+        *) fail "no subfinder for $(uname -m)" ;;
+    esac
+}
+
+
+# --- Ollama ----------------------------------------------------------------
 
 install_ollama() {
     if command -v ollama >/dev/null; then
@@ -123,11 +170,20 @@ start_ollama() {
     done
 }
 
+is_ollama_running() {
+    curl --silent --output /dev/null "$OLLAMA_URL"
+}
+
+
+# --- Models ----------------------------------------------------------------
+
 install_models() {
     echo "models: pulling those of ai.toml"
     "$VENV_PYTHON" main.py models pull
 }
 
+
+# --- Downloads -------------------------------------------------------------
 
 # Into a .part file first, so that a cut download is never used.
 download() {
@@ -158,37 +214,17 @@ check_sha256() {
     fi
 }
 
-# As the releases of Go name it.
-get_arch() {
-    case "$(uname -m)" in
-        x86_64) echo "amd64" ;;
-        aarch64 | arm64) echo "arm64" ;;
-        *) fail "no subfinder for $(uname -m)" ;;
-    esac
-}
-
-is_subfinder_installed() {
-    if [[ ! -x "$SUBFINDER_PATH" ]]; then
-        return 1
+remove_downloads() {
+    if [[ ! -d "$DOWNLOAD_PATH" ]]; then
+        return
     fi
 
-    local output
-    if ! output="$(run_subfinder -version 2>&1)"; then
-        return 1
-    fi
-    [[ "$output" == *"v$SUBFINDER_VERSION"* ]]
+    echo "downloads: removing .evint/downloads, no longer needed"
+    rm -rf "$DOWNLOAD_PATH"
 }
 
-# With its files in .evint/tools/subfinder, not in ~/.config.
-run_subfinder() {
-    mkdir -p "$SUBFINDER_HOME"
-    HOME="$SUBFINDER_HOME" XDG_CONFIG_HOME="$SUBFINDER_HOME/.config" \
-        "$SUBFINDER_PATH" "$@"
-}
 
-is_ollama_running() {
-    curl --silent --output /dev/null "$OLLAMA_URL"
-}
+# --- Errors ----------------------------------------------------------------
 
 fail() {
     echo "error: $1" >&2
