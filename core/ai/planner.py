@@ -91,7 +91,7 @@ class Planner:
         round_number: int,
         run_task: TaskRunner,
     ) -> TaskResult:
-        logger.info("%s on %s", task.agent, task.target)
+        logger.info("%s on %s: %s", task.agent, task.target, task.question)
         if task.missing:
             logger.info("%s looks for: %s", task.agent, task.missing)
         result = await run_task(task)

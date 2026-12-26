@@ -23,7 +23,7 @@ class AgentLoop:
     are still here."""
 
     agent_name: str
-    request: str
+    question: str
     context: Context
     tools: ToolRunner
     memory: Memory
@@ -84,7 +84,7 @@ class AgentLoop:
         step.leads = observation.leads
         await self.memory.remember(
             result,
-            request=self.request,
+            request=self.question,
             model=self.context.settings.name,
             seen=step.seen,
             leads=step.leads,

@@ -63,7 +63,10 @@ def observe(answer: str, *leads: str) -> Answer:
 
 
 def plan(*targets: str, agent: str = "domains") -> Answer:
-    tasks = [{"agent": agent, "target": name} for name in targets]
+    tasks = []
+    for name in targets:
+        question = f"the IP of {name}"
+        tasks.append({"agent": agent, "target": name, "question": question})
     return {"reason": "it is needed", "tasks": tasks}
 
 

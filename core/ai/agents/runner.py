@@ -20,7 +20,7 @@ INTRO = """\
 You investigate {target} with public information, using tools. You choose
 what the program does and it does it. You only answer JSON.
 
-Request of the user: {request}
+What to find: {question}
 """
 
 MISSING = """
@@ -49,13 +49,14 @@ class AgentRunner:
         self,
         agent: Agent,
         target: str,
-        request: str,
+        question: str,
         *,
         missing: str = "",
     ) -> AgentResult:
         """In each step the model chooses a tool, fills its parameters and
         looks at the results for leads to follow, until none is left. The
-        request is the user's; missing, what earlier rounds did not find."""
+        question is what the planner asked it; missing, what earlier rounds
+        did not find."""
         try:
             target = agent.clean_target(target)
         except ValueError as exc:
@@ -71,7 +72,7 @@ class AgentRunner:
             )
 
         settings = self.settings.agents[agent.name]
-        intro = _build_intro(target, request, missing, recollections, settings)
+        intro = _build_intro(target, question, missing, recollections, settings)
         chat = Chat(intro, settings, self.settings.provider_of(settings))
         # What was done before counts as done: it is not repeated, and the
         # target is not pending if a tool already looked at it.
@@ -85,7 +86,7 @@ class AgentRunner:
         )
         loop = AgentLoop(
             agent.name,
-            request,
+            question,
             context,
             self.tools,
             self.memory,
@@ -115,13 +116,13 @@ class AgentRunner:
 
 def _build_intro(
     target: str,
-    request: str,
+    question: str,
     missing: str,
     recollections: list[Recollection],
     settings: AgentSettings,
 ) -> str:
     """What the agent knows before its first turn."""
-    intro = INTRO.format(target=target, request=request)
+    intro = INTRO.format(target=target, question=question)
     if missing:
         intro += MISSING.format(missing=clean_line(missing))
     if recollections:

@@ -91,9 +91,14 @@ class TestReplanTasks:
         # Arrange
         chat = fakes.FakeChat(fakes.plan("a.com"))
         done = [
-            Task(agent="domains", target="a.com"),
-            Task(agent="domains", target="b.com"),
-            Task(agent="domains", target="a.com", missing="the IP"),
+            Task(agent="domains", target="a.com", question="the IP"),
+            Task(agent="domains", target="b.com", question="the IP"),
+            Task(
+                agent="domains",
+                target="a.com",
+                question="the mail",
+                missing="the IP",
+            ),
         ]
 
         # Act

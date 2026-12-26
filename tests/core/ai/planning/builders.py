@@ -33,7 +33,12 @@ def make_task_result(
     **result: Any,
 ) -> TaskResult:
     return TaskResult(
-        task=Task(agent=agent, target=target, missing=missing),
+        task=Task(
+            agent=agent,
+            target=target,
+            question="the IP",
+            missing=missing,
+        ),
         round=round_,
         result=make_agent_result(**result),
     )

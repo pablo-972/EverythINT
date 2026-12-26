@@ -47,3 +47,15 @@ max_steps = 5
 max_leads = 25
 # What the model sees of the results of a step. More needs a bigger num_ctx.
 max_result_lines = 150
+
+[agents.ips]
+name = "ollama_chat/qwen3.5:2b"
+temperature = 0.0
+seed = 42
+max_tokens = 1024
+retries = 2
+options = { num_ctx = 8192, think = false }
+# It has one tool, which answers in one step.
+max_steps = 3
+max_leads = 25
+max_result_lines = 150

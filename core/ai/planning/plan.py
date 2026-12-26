@@ -24,6 +24,8 @@ Plan the tasks that answer the request. Answer in JSON:
 - "tasks": as few as possible, at most {max_tasks}. Each one has:
   - "agent": the agent that does it.
   - "target": what it investigates, copied exactly from the request.
+  - "question": what the agent finds on its target, with the words of the
+    request about it. The agent only sees this.
 """
 
 REPLAN = """\
@@ -44,6 +46,8 @@ Plan new tasks only for what is missing. Answer in JSON:
   - "agent": the agent that does it.
   - "target": what it investigates, copied exactly from the request or the
     results.
+  - "question": what the agent finds on its target, of what is missing.
+    The agent only sees this.
 """
 
 

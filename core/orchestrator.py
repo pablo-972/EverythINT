@@ -53,7 +53,7 @@ async def run_search(request: str, settings: Settings) -> "SearchResult":
             return await runner.run(
                 agents_by_name[task.agent],
                 task.target,
-                request,
+                task.question,
                 missing=task.missing,
             )
 

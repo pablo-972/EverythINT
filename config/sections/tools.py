@@ -46,6 +46,11 @@ class WhoisSettings(SettingsSection):
     addresses it authorized. They are not asked."""
 
 
+class IpWhoisSettings(SettingsSection):
+    max_seconds: float = Field(gt=0)
+    """The whole lookup: the list of IANA and the registry."""
+
+
 class ToolsSettings(SettingsSection):
     """One section per tool."""
 
@@ -53,6 +58,7 @@ class ToolsSettings(SettingsSection):
     subfinder: SubfinderSettings
     dns: DnsSettings
     whois: WhoisSettings
+    ip_whois: IpWhoisSettings
 
     def section_of[T: SettingsSection](self, section_type: type[T]) -> T:
         """The section of that class, such as CrtshSettings, whatever its

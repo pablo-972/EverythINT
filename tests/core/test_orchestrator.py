@@ -15,7 +15,7 @@ def database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class TestRunSearch:
-    async def test_gives_the_request_to_the_agent_of_each_task(
+    async def test_gives_its_question_to_the_agent_of_each_task(
         self,
         model: FakeModel,
     ) -> None:
@@ -27,12 +27,13 @@ class TestRunSearch:
         ]
 
         # Act
-        result = await run_search("the IP", load_defaults())
+        result = await run_search("the request", load_defaults())
 
         # Assert
         intro = model.requests[1]["messages"][0]["content"]
         assert "You investigate example.com" in intro
-        assert "Request of the user: the IP" in intro
+        assert "What to find: the IP of example.com" in intro
+        assert "the request" not in intro
         assert result.evaluation.is_achieved
 
     async def test_fails_before_searching_without_the_section_of_an_agent(
