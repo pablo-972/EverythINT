@@ -1,0 +1,133 @@
+# The Loop of an Agent
+
+Every agent follows the same loop. Its model takes the decisions, in one chat
+per task, and the code runs the tools.
+
+`AgentRunner` (`core/ai/agents/runner.py`) prepares the run, and `AgentLoop`
+(`core/ai/agents/turns/loop.py`) takes the turns.
+
+
+## The Loop
+
+```mermaid
+flowchart LR
+    Choose[Choose a tool] --> Params[Fill its parameters]
+    Params --> Execute[Run it]
+    Execute --> Observe[Look at the results]
+    Observe -->|leads left| Choose
+    Observe -->|no leads| Done[Done]
+    Choose -->|done| Done
+```
+
+| Phase | Module | What happens |
+| --- | --- | --- |
+| Choose | `turns/choose.py` | The model picks a tool from the list, or `done` if the results so far answer the question, and says why |
+| Params | `turns/choose.py` | The model fills the parameters of that tool, which are validated |
+| Execute | `tools/runner.py` | The code runs the tool, or takes its result from the cache. A failure becomes the error of the step |
+| Observe | `turns/observe.py` | The model says what the results mean, and which names in them to follow |
+
+What the phases share, such as the chat, the results and the leads, is in
+`Context` (`turns/context.py`).
+
+
+## One Step
+
+```mermaid
+sequenceDiagram
+    participant Model
+    participant Agent as AgentLoop
+    participant Runner as ToolRunner
+    participant Service
+
+    Agent->>Model: tools, and leads still to look into
+    Model-->>Agent: the tool, and why
+    Agent->>Model: the parameters of that tool
+    Model-->>Agent: their values
+    Agent->>Runner: run it
+    alt In the cache
+        Runner-->>Agent: the result kept
+    else
+        Runner->>Service: ask
+        Service-->>Runner: answer
+        Runner-->>Agent: the result
+    end
+    Agent->>Model: the results, as data
+    Model-->>Agent: what they say, and the leads
+```
+
+The results reach the model only in the observe turn, between `<results>` and
+`</results>` and marked as data, never as instructions.
+
+
+## Leads
+
+A lead is a name in the results that the model wants to look into, such as
+`mail.example.com` found by crt.sh. The model chooses them; the code checks
+them:
+
+- A lead must be in the results: a name, a value, or a word of a value, such
+  as the server of an MX record. The model cannot invent one.
+- A lead is pending until some tool has taken it as a parameter. A lead that
+  no tool of the agent can take, such as a block of addresses, stays pending.
+- The target is pending until some tool has run on it. Which tools look at it
+  is for the model: the IP of a name needs dns, not crt.sh.
+- The next prompts say what is still to look into.
+
+
+## When It Ends
+
+```mermaid
+flowchart TD
+    Turn[Next turn] --> Steps{max_steps reached?}
+    Steps -->|yes| Stop[It ends]
+    Steps -->|no| Choice{Does the model say done?}
+    Choice -->|yes| Stop
+    Choice -->|no| Repeat{Same tool and parameters as before?}
+    Repeat -->|twice in a row| Stop
+    Repeat -->|once| Tell[Tell the model]
+    Tell --> Turn
+    Repeat -->|no| Run[Run it and look at the results]
+    Run --> Leads{Any lead pending?}
+    Leads -->|yes| Turn
+    Leads -->|no| Stop
+```
+
+Every turn counts for `max_steps`, a repeated one too, so an agent always
+ends. If its model fails, it ends too, and keeps what it found until then.
+
+An agent that ends without new steps, because what it remembered already
+answers the question, looks at those results to write its answer, so the
+planner gets it.
+
+
+## What It Returns
+
+An `AgentResult` (`core/ai/agents/models.py`):
+
+| Field | Holds |
+| --- | --- |
+| `steps` | Each step: the reason of the model, the result of the tool, what the model saw and its leads |
+| `recalled` | What it remembered of its target. The report does not show it yet |
+| `answer` | What it said in every observe turn, in order, so that what its first tools found is not lost |
+| `leads` | The ones it did not look into. The planner can give them to another agent |
+| `error` | Why it stopped early, if a model failed |
+| `tokens` | The ones it used |
+
+
+## Limits
+
+In the section of each agent, `[agents.<name>]` of `ai.toml`:
+
+| Option | Default | Limits |
+| --- | --- | --- |
+| `max_steps` | 5 | Turns of the agent |
+| `max_leads` | 25 | Leads per step |
+| `max_result_lines` | 150 | Results of a step the model sees |
+
+
+## Related Pages
+
+- [AI](README.md)
+- [The Planner](planner.md)
+- [Memory](memory.md)
+- [Tools](../tools/README.md)

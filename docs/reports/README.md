@@ -118,10 +118,11 @@ answer, and one object for each thing found:
 | Found | STIX |
 | --- | --- |
 | A domain, subdomain or server | `domain-name` |
+| An IP address that was looked up | `ipv4-addr` or `ipv6-addr` |
 | `a`, `aaaa` | `ipv4-addr`, `ipv6-addr`, in `resolves_to_refs` of the domain |
 | `cname` | `domain-name`, in `resolves_to_refs` of the alias |
 | `mx`, `ns`, `subdomain`, `related_domain` | A `relationship` `related-to`, with the type as its description |
-| Anything else, such as `txt` | A `note` about the domain |
+| Anything else, such as `txt` or `holder` | A `note` about the domain or the address |
 
 The ids of domains and addresses come from their value, as the standard
 asks, so the same domain has the same id in every report, and the tools that

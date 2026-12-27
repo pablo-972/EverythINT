@@ -37,7 +37,8 @@ async def ip_whois(
         raise ToolError(message) from exc
     except NotFoundError:
         return []
-    except json.JSONDecodeError as exc:
+    # whodap asserts that the registry answered JSON.
+    except (json.JSONDecodeError, AssertionError) as exc:
         raise ToolError("the answer is not the expected JSON") from exc
     except httpx2.HTTPError as exc:
         raise ToolError(describe_failure(exc)) from exc

@@ -84,7 +84,7 @@ flowchart LR
    them, and the `AgentRunner` that runs the agents with all of it.
 3. `Planner.search()` asks its model for a plan: which agent, on which
    target, to find what.
-4. Each task runs the loop of its agent (see [Agents](../agents/README.md)),
+4. Each task runs the loop of its agent (see [The Loop of an Agent](../ai/agent-loop.md)),
    one after another.
 5. The planner evaluates what the agents found. If something is missing and
    rounds are left, it plans again only that.
@@ -151,6 +151,7 @@ core/
                             subfinder
         domains/            domain.py, crtsh.py, subfinder.py, dns.py,
                             whois.py
+        ips/                address.py, ip_whois.py
     report/
         models.py           Report: what a search did and found
         build.py            build_report(): a Report from a SearchResult
@@ -167,23 +168,10 @@ core/
 ```
 
 
-## Talking to a Model
+## The AI
 
-Every call to a model goes through `Chat.ask()` (`core/ai/chat.py`):
-
-1. The answer is a Pydantic class. Its JSON schema goes to the model as the
-   response format, so Ollama can only generate valid JSON of that shape.
-2. The answer is validated. If it is not valid, the errors are sent back and
-   the model tries again, up to `retries` times.
-3. An answer cut by `max_tokens` is an error at once: another try would be
-   cut at the same point.
-
-The planner and each agent keep one `Chat`: every prompt only adds
-what is new, and Ollama reuses the part it already read.
-
-What a model may choose is limited in the schema itself: the name of a tool
-or an agent is an `enum` built for that turn, and the targets and the leads
-are checked against the request and the results.
+How the planner, the agents and the models work together, with their
+diagrams, is in [AI](../ai/README.md).
 
 
 ## Adding an Agent
@@ -214,13 +202,13 @@ The planner reads its `description` to decide when to use it.
 3. Add it to the `tools` of the agents that use it.
 4. If it runs a program, name it with `@tool(program="<name>")`, and install
    it in `setup/install.sh`, `setup/install.ps1` and
-   `deploy/Dockerfile.evint`, as [subfinder](../tools/subfinder.md#the-program)
+   `deploy/Dockerfile.evint`, as [subfinder](../tools/domains/subfinder.md#the-program)
    does.
 
 
 ## Related Pages
 
-- [Agents](../agents/README.md)
+- [AI](../ai/README.md)
+- [Agents](../ai/agents/README.md)
 - [Tools](../tools/README.md)
 - [Reports](../reports/README.md)
-- [Development](../development/README.md)

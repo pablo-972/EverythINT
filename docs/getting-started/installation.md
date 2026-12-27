@@ -67,8 +67,8 @@ home folder.
 
 ## Models
 
-By default the planner and the `domains` agent use `qwen3.5:2b`, through a
-local [Ollama](https://ollama.com). Install Ollama, then pull the models of
+By default the planner and the agents use `qwen3.5:2b`, through a local
+[Ollama](https://ollama.com). Install Ollama, then pull the models of
 `ai.toml`, yours included:
 
 ```bash

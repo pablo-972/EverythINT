@@ -51,7 +51,8 @@ async def dns(
     types: Annotated[list[RecordType], Field(min_length=1)],
 ) -> list[Item]:
     """Looks up DNS records: IP addresses, mail servers, services, and how
-    the domain guards its mail and its certificates.
+    the domain guards its mail and its certificates. It does not find who
+    registered a domain.
 
     Args:
         domains: Full names to look up: the domain, its subdomains or names

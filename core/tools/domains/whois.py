@@ -46,9 +46,9 @@ async def whois(
     settings: WhoisSettings,
     domain: Domain,
 ) -> list[Item]:
-    """Looks up the registration of a domain: its registrar, its holder,
-    when it was registered and when it expires, its name servers and its
-    status, such as a transfer lock.
+    """Finds who registered a domain: its holder, its registrar, when it was
+    registered and when it expires, its name servers and its status, such as
+    a transfer lock.
 
     Args:
         domain: The domain, such as example.com. For a subdomain, the
@@ -69,7 +69,8 @@ async def whois(
     except (RdapNotFound, WhoisNotFound):
         status = DomainResult.STATUS
         return [Item(name=domain, type=status, value="not registered")]
-    except json.JSONDecodeError as exc:
+    # whodap asserts that the registry answered JSON.
+    except (json.JSONDecodeError, AssertionError) as exc:
         raise ToolError("the answer is not the expected JSON") from exc
     except httpx2.HTTPError as exc:
         raise ToolError(describe_failure(exc)) from exc

@@ -25,8 +25,9 @@ async def crtsh(
 ```
 
 - Its name is the name of the tool.
-- Its docstring says what it does: the model reads it to choose the tool. The
-  `Args:` section has a line for every parameter.
+- Its docstring says what it does: the model reads it to choose the tool. It
+  only speaks of its own tool, never of another one. The `Args:` section has
+  a line for every parameter.
 - Some parameters are given by the code, found by their type: a `Network`
   for a tool that goes out to the internet, and its class of settings
   (`CrtshSettings`) for one with a section in `tools.toml`. Both are
@@ -47,8 +48,9 @@ leaves the tool out of its agents, with a warning in the log, so that the
 model does not spend steps on it.
 
 Each topic has, next to its tools, a module named after what it looks into
-(`domains/domain.py`): the type its tools take (`Domain`) and the `type` of
-each `Item` they return (`DomainResult`).
+(`domains/domain.py`, `ips/address.py`): the type its tools take (`Domain`,
+`IpAddress`) and the `type` of each `Item` they return (`DomainResult`,
+`IpResult`).
 
 
 ## What a Tool Returns
@@ -81,6 +83,11 @@ do it over HTTPS, so all their traffic goes through it too.
 
 Redirects are followed: some registries answer RDAP with one.
 
+`Network.get()` returns only good answers. A timeout, a failed connection or
+an error code raises `NetworkError`, a `ToolError` with a reason short enough
+for the model (`HTTP 503`, not the whole message of httpx2) and its
+`status_code`, so a tool can decide whether to try again.
+
 
 ## Programs
 
@@ -92,47 +99,45 @@ then in the `PATH`, as in Docker. Each program has its home folder in
 `.evint/tools/<name>/`, so what it writes stays there, and gets the
 environment of EvINT without the `EVINT_*` variables.
 
-`Network.get()` returns only good answers. A timeout, a failed connection or
-an error code raises `NetworkError`, a `ToolError` with a reason short enough
-for the model (`HTTP 503`, not the whole message of httpx2) and its
-`status_code`, so a tool can decide whether to try again.
 
+## The Cache
 
-## The Cache and the Memory
+The tools know nothing of it: the agents run every tool through `ToolRunner`
+(`core/tools/runner.py`), which looks in the cache first, and gives the tool
+the network and its settings when it runs it.
 
-Both are in `.evint/db/evint.db`, reached through SQLAlchemy
-(`core/db/database.py`), so the database can move from SQLite to Postgres
-by changing its URL. The tools know nothing of them: the agents run every
-tool through `ToolRunner` (`core/tools/runner.py`), which looks in the cache
-first, and gives the tool the network and its settings when it runs it.
+```mermaid
+flowchart LR
+    Agent[Agent] --> Runner[ToolRunner]
+    Runner --> Cache{In the cache?}
+    Cache -->|yes| Result[ToolResult]
+    Cache -->|no| Tool[Run the tool]
+    Tool --> Result
+    Tool -->|if it did not fail| Keep[(Cache)]
+```
 
-- **The cache** (`ToolCache`, `core/db/cache.py`, table `cache`) keeps every
-  run of a tool that did not fail, with its parameters and the time. Before
-  running a tool, the agent looks there: the same tool with the same
-  parameters, in any order, run less than `[cache] max_age_hours` ago
-  (`evint.toml`, 24 by default) is not run again, also in a later search. A
-  run with an error is not kept, so it is tried again the next time.
-  `max_age_hours = 0` turns it off.
-- **The memory** (`Memory`, `core/db/memory.py`, table `memory`) keeps what
-  the model saw in each result: its answer, its leads, which model and for
-  which request. They are its words, never facts, so each entry belongs to
-  a result of the cache and is deleted when that result is replaced. A
-  result has one entry each time a model looks at it. An agent starts with
-  what both hold on its target (see [Agents](../agents/README.md)).
+`ToolCache` (`core/db/cache.py`) keeps every run of a tool that did not fail,
+with its parameters and the time. The same tool with the same parameters, in
+any order, run less than `[cache] max_age_hours` ago (`evint.toml`, 24 by
+default) is not run again, also in a later search. A run with an error is not
+kept, so it is tried again the next time. `max_age_hours = 0` turns it off.
+
+It is in `.evint/db/evint.db`, reached through SQLAlchemy
+(`core/db/database.py`), so the database can move from SQLite to Postgres by
+changing its URL. What the models saw in each result is kept next to it: see
+[Memory](../ai/memory.md).
 
 
 ## Tools
 
-| Tool | Topic | Finds |
+| Topic | Tools | Agent |
 | --- | --- | --- |
-| [crtsh](crtsh.md) | Domains | Subdomains, and other domains in the same certificates |
-| [subfinder](subfinder.md) | Domains | Subdomains, from many public sources at once |
-| [dns](dns.md) | Domains | A, AAAA, MX, NS, TXT, SOA, CAA and DMARC records |
-| [whois](whois.md) | Domains | Registrar, holder, dates and status of the registration |
+| [Domains](domains/README.md) | [crtsh](domains/crtsh.md), [subfinder](domains/subfinder.md), [dns](domains/dns.md), [whois](domains/whois.md) | [domains](../ai/agents/domains.md) |
+| [IPs](ips/README.md) | [ip_whois](ips/ip_whois.md) | [ips](../ai/agents/ips.md) |
 
 
 ## Related Pages
 
-- [Agents](../agents/README.md)
+- [Agents](../ai/agents/README.md)
 - [Architecture](../architecture/README.md#adding-a-tool)
 - [Configuration](../getting-started/configuration.md#tools)

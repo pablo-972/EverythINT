@@ -61,6 +61,6 @@ looked up.
 
 ## Related Pages
 
-- [Tools](README.md)
+- [Tools](../README.md)
 - [crtsh](crtsh.md)
-- [The domains Agent](../agents/domains.md)
+- [The domains Agent](../../ai/agents/domains.md)

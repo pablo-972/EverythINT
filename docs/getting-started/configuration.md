@@ -90,7 +90,7 @@ The planner has two more:
 | `max_tasks` | Agents it may launch in one round |
 | `max_rounds` | Rounds of tasks: after the first, only for what is missing |
 
-And each agent four more:
+And each agent three more:
 
 | Option | Meaning |
 | --- | --- |
@@ -194,5 +194,5 @@ error: invalid configuration:
 ## Related Pages
 
 - [Command Line](cli.md)
-- [Agents](../agents/README.md)
+- [Agents](../ai/agents/README.md)
 - [Troubleshooting](../troubleshooting/README.md)

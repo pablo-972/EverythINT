@@ -22,6 +22,9 @@ python main.py search "all the IP addresses of the subdomains of example.com"
 | `-f`, `--format` | Also save the result: `json`, `csv` or `stix` |
 | `-o`, `--output` | Folder of the saved result. Default: `reports/` |
 
+With a small model, ask for a search: "busca" or "find", not "dime" or "tell
+me". See [The Request](../troubleshooting/ai.md#the-request).
+
 The result is always shown in the terminal, in four parts:
 
 | Part | What it shows |
@@ -85,7 +88,7 @@ the time and the module):
 
 ```text
 plan: domains on example.com
-domains on example.com
+domains on example.com: all the IP addresses of the subdomains
 domains chooses crtsh: The subdomains are needed first.
 running crtsh {"domain": "example.com"}
 domains sees: The tool found 42 subdomains, including www and mail.

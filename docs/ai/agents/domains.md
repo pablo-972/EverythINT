@@ -8,7 +8,7 @@ needs: the IP of a name is one DNS lookup, without crt.sh.
 | | |
 | --- | --- |
 | Target | A domain or one of its names, such as `example.com` or `www.example.com`. `españa.es` is looked up, and shown, as `xn--espaa-rta.es` |
-| Tools | [crtsh](../tools/crtsh.md), [subfinder](../tools/subfinder.md), [dns](../tools/dns.md), [whois](../tools/whois.md) |
+| Tools | [crtsh](../../tools/domains/crtsh.md), [subfinder](../../tools/domains/subfinder.md), [dns](../../tools/domains/dns.md), [whois](../../tools/domains/whois.md) |
 | Model | `qwen3.5:2b` by default, in `[agents.domains]` of `ai.toml` |
 
 
@@ -57,6 +57,6 @@ model to choose: not every request needs all of them.
 ## Related Pages
 
 - [Agents](README.md)
-- [crt.sh](../tools/crtsh.md)
-- [subfinder](../tools/subfinder.md)
-- [DNS](../tools/dns.md)
+- [crt.sh](../../tools/domains/crtsh.md)
+- [subfinder](../../tools/domains/subfinder.md)
+- [DNS](../../tools/domains/dns.md)

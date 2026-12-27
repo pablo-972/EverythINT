@@ -125,12 +125,10 @@ python main.py search "the mail servers of example.com" -f json
 
 - [Getting Started](docs/getting-started/README.md)
 - [Architecture](docs/architecture/README.md)
-- [Agents](docs/agents/README.md)
+- [AI](docs/ai/README.md)
 - [Tools](docs/tools/README.md)
 - [Reports](docs/reports/README.md)
-- [Development](docs/development/README.md)
 - [Troubleshooting](docs/troubleshooting/README.md)
-- [Roadmap](docs/roadmap/README.md)
 
 
 ## License

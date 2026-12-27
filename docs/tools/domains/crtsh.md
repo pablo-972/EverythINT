@@ -52,6 +52,6 @@ crt.sh is free and very loaded:
 
 ## Related Pages
 
-- [Tools](README.md)
+- [Tools](../README.md)
 - [dns](dns.md)
-- [The domains Agent](../agents/domains.md)
+- [The domains Agent](../../ai/agents/domains.md)

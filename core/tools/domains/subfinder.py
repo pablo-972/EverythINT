@@ -1,6 +1,11 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, StringConstraints, ValidationError
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    StringConstraints,
+    ValidationError,
+)
 
 from config.sections.tools import SubfinderSettings
 from core.exceptions import ToolError
@@ -38,14 +43,12 @@ Source = Literal[
     "waybackarchive",
 ]
 
-# One word of a name, such as mail or vpn.
+# One word of a name, such as mail or vpn. In small letters at the end: Pydantic
+# checks the pattern before to_lower.
 Word = Annotated[
     str,
-    StringConstraints(
-        strip_whitespace=True,
-        to_lower=True,
-        pattern="^[a-z0-9-]+$",
-    ),
+    StringConstraints(strip_whitespace=True, pattern="^[A-Za-z0-9-]+$"),
+    AfterValidator(str.lower),
 ]
 
 
@@ -66,8 +69,7 @@ async def subfinder(
     words: list[Word],
 ) -> list[Item]:
     """Finds the subdomains of a domain in many public sources at once, such
-    as archives of the web, records of DNS and of certificates, crt.sh among
-    them. It finds more names than crtsh, and works when crtsh fails.
+    as archives of the web, and records of DNS and of certificates.
 
     Args:
         domain: The domain, such as example.com, or a subdomain to look
@@ -76,8 +78,8 @@ async def subfinder(
             minutes.
         recursive: Only the sources that also find names under a subdomain,
             such as a.dev.example.com. For a domain that is a subdomain.
-        exclude_sources: Sources not to ask, such as crtsh when crtsh already
-            ran or failed. Empty to ask every one.
+        exclude_sources: Sources not to ask, such as one that already
+            failed. Empty to ask every one.
         words: Keep only the names with one of these words, such as mail,
             vpn or dev. Empty to keep them all.
     """

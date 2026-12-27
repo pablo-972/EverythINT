@@ -55,7 +55,6 @@ seed = 42
 max_tokens = 1024
 retries = 2
 options = { num_ctx = 8192, think = false }
-# It has one tool, which answers in one step.
-max_steps = 3
+max_steps = 5
 max_leads = 25
 max_result_lines = 150

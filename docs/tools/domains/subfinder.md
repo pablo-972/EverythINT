@@ -22,10 +22,10 @@ The model fills them all, from what it read in the docstring:
 | `domain` | `-d` | The domain, such as `example.com`, or a subdomain to look under, such as `dev.example.com` |
 | `all_sources` | `-all` | Also the slow sources: more names, but it can take minutes |
 | `recursive` | `-recursive` | Only the sources that also find names under a subdomain, such as `a.dev.example.com` |
-| `exclude_sources` | `-es` | Sources not to ask, such as `crtsh` when crtsh already ran or failed |
+| `exclude_sources` | `-es` | Sources not to ask, such as one that already failed |
 | `words` | | Keep only the names with one of these words, such as `mail`, `vpn` or `dev` |
 
-`domain` must be the target or one of its subdomains, as in every tool.
+The model is told to use only the target and the names in the results.
 `exclude_sources` takes only the sources that work without a key: `anubis`,
 `commoncrawl`, `crtname`, `crtsh`, `digitorus`, `hackertarget`, `hudsonrock`,
 `rapiddns`, `reconeer`, `scanmalware`, `shodanct`, `sitedossier`,
@@ -78,7 +78,7 @@ already built.
 - **On this machine**, `setup/install.sh` and `setup/install.ps1` download
   the release, check it against the checksums of the release and put it in
   `.evint/bin/`. EvINT also finds it in the `PATH`. See
-  [Installation](../getting-started/installation.md#subfinder).
+  [Installation](../../getting-started/installation.md#subfinder).
 - **In Docker**, `Dockerfile.evint` copies it from the official image,
   `projectdiscovery/subfinder`, to `/usr/local/bin/`. It is static, so it
   runs on the image of EvINT too.
@@ -110,7 +110,7 @@ To change its version, change it in the three places that name it:
 
 ## Related Pages
 
-- [Tools](README.md)
+- [Tools](../README.md)
 - [crtsh](crtsh.md)
 - [dns](dns.md)
-- [The domains Agent](../agents/domains.md)
+- [The domains Agent](../../ai/agents/domains.md)

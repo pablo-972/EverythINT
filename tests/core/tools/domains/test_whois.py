@@ -12,6 +12,7 @@ from config.sections.tools import WhoisSettings
 from core.exceptions import ToolError
 from core.tools.domains.whois import whois
 from core.tools.gateways.network import Network
+from tests.conftest import NetworkFactory
 
 
 def make_settings(**changes: Any) -> WhoisSettings:
@@ -124,13 +125,34 @@ class TestWhois:
         # Assert
         assert str(raised.value) == "refused"
 
-    async def test_an_error_page_is_a_tool_error(
+    async def test_an_error_page_of_iana_is_a_tool_error(
         self,
         look_up: AsyncMock,
         network: Any,
     ) -> None:
         # Arrange
         look_up.side_effect = json.JSONDecodeError("no value", "<html>", 0)
+
+        # Act
+        with pytest.raises(ToolError) as raised:
+            await whois.function(network, SETTINGS, "example.com")
+
+        # Assert
+        assert str(raised.value) == "the answer is not the expected JSON"
+
+    async def test_an_error_page_of_the_registry_is_a_tool_error(
+        self,
+        make_network: NetworkFactory,
+    ) -> None:
+        # Arrange
+        def answer(request: httpx2.Request) -> httpx2.Response:
+            if request.url.host == "data.iana.org":
+                services = [[["com"], ["https://registry.test/"]]]
+                return httpx2.Response(200, json={"services": services})
+
+            return httpx2.Response(200, text="<html>")
+
+        network = make_network(answer)
 
         # Act
         with pytest.raises(ToolError) as raised:
