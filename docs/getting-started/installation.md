@@ -125,9 +125,9 @@ docker compose -f deploy/docker-compose.yml run --rm evint search "busca la IP d
 ```
 
 The container reads your changes from `config/user/` and `.env`, reaches
-Ollama at `http://ollama:11434`, keeps its logs and cache in a volume, and
-saves the reports in `reports/` of the project. Ollama keeps its models in
-another volume.
+Ollama at `http://ollama:11434`, and keeps its logs, its cache and the full
+report of every search in a volume. With `-f` it saves the report in
+`reports/` of the project. Ollama keeps its models in another volume.
 
 
 ## Related Pages

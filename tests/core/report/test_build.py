@@ -78,6 +78,21 @@ class TestBuildReport:
         assert found["a.com"] == {"a": ["x"]}
         assert found["example.com"] == {"a": ["2", "1"]}
 
+    def test_each_step_has_all_that_its_tool_returned(self) -> None:
+        # Arrange
+        values = [str(number) for number in range(500)]
+        first = make_finding(*[make_item(value) for value in values])
+        second = make_finding(make_item("1"), error="HTTP 503")
+        search = make_search(make_task_result(findings=[first, second]))
+
+        # Act
+        report = build_report(search)
+
+        # Assert
+        steps = report.agents["domains"].tasks[0].steps
+        assert steps[0].found == {"example.com": {"a": values}}
+        assert steps[1].found == {"example.com": {"a": ["1"]}}
+
     def test_groups_the_tasks_by_agent(self) -> None:
         # Arrange
         search = make_search(

@@ -1,7 +1,7 @@
 # The ips Agent
 
-Answers questions about a public IP address: who holds it, the block it is
-in, its country, when it was registered and its hostname.
+Answers questions about a public IP address: who holds it and who to contact,
+the block it is in, its country, when it was registered and its hostname.
 
 | | |
 | --- | --- |
@@ -27,6 +27,7 @@ the domains agent: no tool of this one takes it.
 - "who holds 1.1.1.1"
 - "which block is 8.8.8.8 in"
 - "which company does 2606:4700::1111 belong to, and since when"
+- "where to report abuse from 8.8.8.8"
 - "the hostname of 8.8.8.8"
 
 

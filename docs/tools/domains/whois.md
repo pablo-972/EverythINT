@@ -1,7 +1,8 @@
 # whois
 
-Looks up the registration of a domain: its registrar, its holder, when it was
-registered and when it expires, its name servers and its status.
+Looks up the registration of a domain: its registrar, its holder and how to
+reach it, when it was registered and when it expires, its name servers and its
+status.
 
 | | |
 | --- | --- |
@@ -20,13 +21,19 @@ All of them are in the name of the registered domain: `example.com` for
 | --- | --- |
 | `registrar` | The company the domain was registered with: `MarkMonitor Inc.` |
 | `holder` | Who registered it, often hidden: `REDACTED FOR PRIVACY` |
+| `address`, `phone`, `email` | Those of the holder, when the registry shows them. An address goes in one line |
 | `registered`, `expires` | A day: `1997-09-15` |
 | `ns` | A name server, as in [dns](dns.md) |
 | `registry_status` | A lock or state: `client transfer prohibited` |
 | `status` | `not registered`, when the registry does not have it |
 
-Of the holder only the name and the organization are kept, never its
-address, phone or email.
+Most registries hide the holder of a domain, and more so if it is a person:
+then these values are missing, or say `REDACTED FOR PRIVACY`. When they are
+there they can be the data of a person. They stay in the cache and in the
+reports, and the model of the agent reads them: with a model that is not
+local, they leave your machine.
+
+The administrative, technical and billing contacts are not kept.
 
 
 ## RDAP and Whois

@@ -22,9 +22,10 @@ async def ip_whois(
     settings: IpWhoisSettings,
     ip: IpAddress,
 ) -> list[Item]:
-    """Finds who holds an IP address: the organization, its country, the
-    block it is in, the name of that block and when it was registered. It
-    does not find its hostname.
+    """Finds who holds an IP address: the organization, with its address,
+    phone and email, the people and teams to contact, such as the one for
+    abuse, its country, the block it is in, the name of that block and when
+    it was registered. It does not find its hostname.
 
     Args:
         ip: The public IP address, IPv4 or IPv6, such as 1.1.1.1.
@@ -77,8 +78,10 @@ def _to_items(ip: str, answer: dict[str, Any]) -> list[Item]:
         value = str(network_name)
         items.append(Item(name=ip, type=IpResult.NETWORK, value=value))
 
-    for holder in _read_holders(answer.get("entities", [])):
-        items.append(Item(name=ip, type=IpResult.HOLDER, value=holder))
+    entities = _list_entities(answer.get("entities", []))
+    for entity in entities:
+        if _is_holder(entity):
+            items += _describe_holder(ip, entity)
 
     country = answer.get("country")
     if country:
@@ -89,6 +92,12 @@ def _to_items(ip: str, answer: dict[str, Any]) -> list[Item]:
     if registered:
         result = IpResult.REGISTERED
         items.append(Item(name=ip, type=result, value=registered))
+
+    # The last ones: there can be many.
+    for entity in entities:
+        contact = _describe_contact(entity)
+        if contact and not _is_holder(entity):
+            items.append(Item(name=ip, type=IpResult.CONTACT, value=contact))
 
     return unique(items)
 
@@ -110,33 +119,112 @@ def _read_ranges(answer: dict[str, Any], span: str) -> list[str]:
     return ranges
 
 
-def _read_holders(entities: list[Any]) -> list[str]:
-    """The organizations that registered it, at any level: RIPE puts them
-    under its maintainer. Never the names of people."""
-    holders = []
+def _list_entities(entities: list[Any]) -> list[dict[str, Any]]:
+    """Everyone in the registration, at any level: RIPE puts the holder
+    under its maintainer."""
+    listed = []
     for entity in entities:
-        is_registrant = "registrant" in entity.get("roles", [])
-        if is_registrant and _read_card(entity, "kind") == "org":
-            name = _read_card(entity, "fn")
-            if name:
-                holders.append(name)
+        listed.append(entity)
+        listed += _list_entities(entity.get("entities", []))
 
-        holders.extend(_read_holders(entity.get("entities", [])))
-
-    return holders
+    return listed
 
 
-def _read_card(entity: dict[str, Any], key: str) -> str | None:
-    """A field of its jCard: ["vcard", [["fn", {}, "text", "Google LLC"]]]."""
-    card = entity.get("vcardArray")
-    if not card or len(card) < 2:
+def _is_holder(entity: dict[str, Any]) -> bool:
+    """Only an organization: RIPE gives its maintainers as people who
+    registered the block."""
+    is_registrant = "registrant" in entity.get("roles", [])
+    return is_registrant and _read_texts(entity, "kind") == ["org"]
+
+
+def _describe_holder(ip: str, entity: dict[str, Any]) -> list[Item]:
+    values_by_type = {
+        IpResult.HOLDER: _read_texts(entity, "fn"),
+        IpResult.ADDRESS: _read_addresses(entity),
+        IpResult.PHONE: _read_phones(entity),
+        IpResult.EMAIL: _read_texts(entity, "email"),
+    }
+    items = []
+    for type_, values in values_by_type.items():
+        for value in values:
+            items.append(Item(name=ip, type=type_, value=value))
+
+    return items
+
+
+def _describe_contact(entity: dict[str, Any]) -> str | None:
+    """In one line, so that each phone and email stays with its name. None
+    if the registry only gives its handle."""
+    details = _read_texts(entity, "fn")
+    details += _read_phones(entity)
+    details += _read_texts(entity, "email")
+    details += _read_addresses(entity)
+    if not details:
         return None
 
-    for field in card[1]:
-        if len(field) >= 4 and field[0] == key:
-            return str(field[3])
+    # Not with commas: an address has its own.
+    roles = "/".join(entity.get("roles", []))
+    return f"{roles or 'contact'}: {' · '.join(details)}"
 
-    return None
+
+def _read_texts(entity: dict[str, Any], key: str) -> list[str]:
+    """The values of a field, such as its emails, each once."""
+    values = [str(field[3]).strip() for field in _read_fields(entity, key)]
+    return unique(value for value in values if value)
+
+
+def _read_phones(entity: dict[str, Any]) -> list[str]:
+    """Without its faxes."""
+    phones = []
+    for field in _read_fields(entity, "tel"):
+        # One kind, or a list of them.
+        if "fax" in field[1].get("type", ""):
+            continue
+
+        phone = str(field[3]).removeprefix("tel:").strip()
+        if phone:
+            phones.append(phone)
+
+    return unique(phones)
+
+
+def _read_addresses(entity: dict[str, Any]) -> list[str]:
+    """Each in one line. The registries write it in the label, with several
+    lines, or else in its parts."""
+    addresses = []
+    for field in _read_fields(entity, "adr"):
+        lines = str(field[1].get("label", "")).splitlines()
+        if not lines:
+            lines = _list_parts(field[3])
+
+        address = ", ".join(line.strip() for line in lines if line.strip())
+        if address:
+            addresses.append(address)
+
+    return unique(addresses)
+
+
+def _list_parts(value: Any) -> list[str]:
+    """The parts of an address: a street of several lines is a list in the
+    list."""
+    if not isinstance(value, list):
+        return [str(value)]
+
+    parts = []
+    for part in value:
+        parts += _list_parts(part)
+
+    return parts
+
+
+def _read_fields(entity: dict[str, Any], key: str) -> list[list[Any]]:
+    """The fields of its jCard with that name:
+    ["vcard", [["fn", {}, "text", "Google LLC"]]]."""
+    card = entity.get("vcardArray")
+    if not card or len(card) < 2:
+        return []
+
+    return [field for field in card[1] if len(field) >= 4 and field[0] == key]
 
 
 def _read_registered(answer: dict[str, Any]) -> str | None:

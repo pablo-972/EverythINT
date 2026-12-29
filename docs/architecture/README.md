@@ -46,8 +46,9 @@ EverythINT/
     requirements-dev.txt    The same, plus ruff, mypy and pytest
     pyproject.toml          ruff, mypy and pytest settings
     .env.example            Secrets, copied to .env
-    .evint/                 Logs, the cache and the memory, ignored by git
-    reports/                Saved results, ignored by git
+    .evint/                 Logs, the cache, the memory and the full report of
+                            every search, ignored by git
+    reports/                The results saved with -f, ignored by git
     cli/
     config/
         defaults/           The values of EvINT
@@ -89,8 +90,8 @@ flowchart LR
 5. The planner evaluates what the agents found. If something is missing and
    rounds are left, it plans again only that.
 6. The result is a `SearchResult`. The command turns it into a `Report` with
-   `build_report()`, prints it with `render_report()` (`cli/console/report.py`), and
-   saves it with `-f`.
+   `build_report()`, prints it with `render_report()` (`cli/console/report.py`),
+   saves it with `-f`, and always saves it as JSON in `.evint/searches/`.
 
 Errors are `EverythINTError` subclasses: `ConfigError` for the settings,
 `ModelError` when a model does not answer or not well, `ReportError` when a

@@ -67,7 +67,29 @@ class TestWhois:
             ("registry_status", "client transfer prohibited"),
         ]
 
-    async def test_never_keeps_the_contact_of_the_holder(
+    async def test_joins_the_pieces_of_the_address(
+        self,
+        look_up: AsyncMock,
+        network: Any,
+    ) -> None:
+        # Arrange
+        look_up.return_value = {
+            "registrant_address": "1 Main Street",
+            "registrant_city": "New York",
+            "registrant_state": "New York",
+            "registrant_zipcode": None,
+            "registrant_country": "US",
+        }
+
+        # Act
+        items = await whois.function(network, SETTINGS, "example.com")
+
+        # Assert
+        assert [(item.type, item.value) for item in items] == [
+            ("address", "1 Main Street, New York, New York, US"),
+        ]
+
+    async def test_keeps_the_contact_of_the_holder(
         self,
         look_up: AsyncMock,
         network: Any,
@@ -76,14 +98,18 @@ class TestWhois:
         look_up.return_value = {
             "registrant_name": "Jane Doe",
             "registrant_email": "jane@example.com",
-            "registrant_phone": "+1.5555550100",
+            "registrant_phone": "tel:+1.5555550100",
         }
 
         # Act
         items = await whois.function(network, SETTINGS, "example.com")
 
         # Assert
-        assert [item.value for item in items] == ["Jane Doe"]
+        assert [(item.type, item.value) for item in items] == [
+            ("holder", "Jane Doe"),
+            ("phone", "+1.5555550100"),
+            ("email", "jane@example.com"),
+        ]
 
     async def test_says_that_a_domain_is_not_registered(
         self,

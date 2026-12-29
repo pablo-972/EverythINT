@@ -21,7 +21,7 @@ from core.utils.text import describe_age
 # Wider lines are hard to read, even on a wide terminal.
 MAX_WIDTH = 100
 
-# Values of one name and type on the screen. The saved reports have all.
+# Values of one name and type in a step. The saved reports have all.
 MAX_VALUES = 5
 
 # Of "answer" and "stopped", the longest labels of a task.
@@ -126,13 +126,8 @@ def _render_agents(report: Report) -> RenderableType:
 
 
 def _render_agent(agent: AgentReport, report: Report) -> RenderableType:
-    parts: list[RenderableType] = [Text("Found", style="bold")]
-    if agent.found:
-        parts.append(_render_found(agent.found))
-    else:
-        parts.append(Text("nothing", style="dim"))
-
-    parts += [Text(), Text("Tasks", style="bold")]
+    """Its tasks. What it found is in the step of the tool that found it."""
+    parts: list[RenderableType] = []
     for index, task in enumerate(agent.tasks):
         if index:
             parts.append(Text())
@@ -184,6 +179,8 @@ def _render_task(task: TaskReport, now: datetime) -> RenderableType:
         number += 1
         parts.append(_indent(_render_step(number, step), 2))
 
+    if task.steps:
+        parts.append(Text())
     closing = _build_details()
     closing.add_row("answer", _or_none(task.answer))
     if not task.checked:
@@ -196,13 +193,15 @@ def _render_task(task: TaskReport, now: datetime) -> RenderableType:
 
 
 def _render_step(number: int, step: StepReport) -> RenderableType:
-    """Which tool with what, its result, why the model chose it and what it
-    saw."""
+    """Which tool with what, why the model chose it, what the tool found and
+    what the model saw in it."""
     details = _build_details()
     # Not in the line above: a long one leaves no room for the parameters.
     if step.error:
         details.add_row("error", Text(step.error, style="red"))
     details.add_row("why", Text(step.reason))
+    if step.found:
+        details.add_row("found", _render_found(step.found))
     details.add_row("saw", _or_none(step.seen))
     if step.leads:
         details.add_row("leads", Text(", ".join(step.leads)))
@@ -211,10 +210,12 @@ def _render_step(number: int, step: StepReport) -> RenderableType:
 
 
 def _render_remembered(step: StepReport, age: str) -> RenderableType:
-    """Only which tool with what, its result and when it ran: what a model
-    saw then was about another question."""
+    """Only which tool with what, when it ran and what it found: what a
+    model saw then was about another question."""
     details = _build_details()
     details.add_row("ran", Text(f"{age}, remembered"))
+    if step.found:
+        details.add_row("found", _render_found(step.found))
     return Group(_render_run(REMEMBERED_MARK, step), _indent(details, 4))
 
 

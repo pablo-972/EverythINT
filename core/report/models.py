@@ -46,6 +46,8 @@ class StepReport(BaseModel):
     error: str | None
     seen: str
     leads: list[str]
+    found: Found
+    """All that the tool returned. The last one, since it can be very long."""
 
 
 class TaskReport(BaseModel):

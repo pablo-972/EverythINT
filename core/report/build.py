@@ -77,17 +77,17 @@ def _build_agents(search: SearchResult) -> dict[str, AgentReport]:
     agents = {}
     for agent, tasks in by_agent.items():
         agents[agent] = AgentReport(
-            found=_collect_found(tasks),
+            found=_group_items(_list_items(tasks)),
             tasks=[_build_task(task) for task in tasks],
         )
 
     return agents
 
 
-def _collect_found(tasks: list[TaskResult]) -> Found:
+def _group_items(items: list[Item]) -> Found:
     """Sorted by name and type, with each value once."""
     values: dict[tuple[str, str], list[str]] = {}
-    for item in _list_items(tasks):
+    for item in unique(items):
         key = (item.name, item.type)
         if key not in values:
             values[key] = []
@@ -126,6 +126,7 @@ def _build_step(finding: Finding) -> StepReport:
         error=run.error,
         seen=finding.seen,
         leads=finding.leads,
+        found=_group_items(run.results),
     )
 
 

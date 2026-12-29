@@ -1,8 +1,8 @@
 # ip_whois
 
 Looks up who holds an IP address: the block it is in, the name the registry
-gives it, the organization that holds it, its country and when it was
-registered.
+gives it, the organization that holds it, who to contact, its country and when
+it was registered.
 
 | | |
 | --- | --- |
@@ -21,11 +21,19 @@ The `name` of every result is the address that was looked up.
 | `range` | The block the address is in: `1.1.1.0/24`, or `192.0.2.0 - 192.0.2.255` when the registry gives no prefix |
 | `network` | The name the registry gives the block: `APNIC-LABS` |
 | `holder` | The organization that registered it: `Google LLC` |
+| `address`, `phone`, `email` | Those of the holder. An address goes in one line |
 | `country` | Its code: `AU`. Not every registration has it |
 | `registered` | A day: `2011-08-10` |
+| `contact` | Someone else in the registration, one line each: `abuse: RIPE NCC Operations · abuse@ripe.net` |
 
-Only organizations are holders. The names of people are never kept, nor any
-address, phone or email.
+Only organizations are holders. The people and teams in the registration are
+contacts, with their role, name, phones, emails and address. RIPE also gives
+its maintainers so, by their handle: `registrant: RIPE-NCC-MNT`. Faxes are not
+kept.
+
+The contacts can be the data of a person. They stay in the cache and in the
+reports, and the model of the agent reads them: with a model that is not
+local, they leave your machine.
 
 An address that the registry does not have gives no results. Private and
 reserved addresses are refused before asking anyone.

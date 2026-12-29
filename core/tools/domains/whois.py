@@ -26,15 +26,26 @@ from core.utils.lists import unique
 # the home folder.
 SUFFIXES = TLDExtract(cache_dir=None, suffix_list_urls=())
 
-# What is kept of the registration, by its key. Only the name of the holder:
-# never its address, phone or email.
+# What is kept of the registration, by its key.
 FIELDS = {
     "registrar": DomainResult.REGISTRAR,
     "registrant_organization": DomainResult.HOLDER,
     "registrant_name": DomainResult.HOLDER,
+    "registrant_phone": DomainResult.PHONE,
+    "registrant_email": DomainResult.EMAIL,
     "created": DomainResult.REGISTERED,
     "expires": DomainResult.EXPIRES,
 }
+
+# The address of the holder: whole in the first key with RDAP, and in pieces
+# with whois.
+ADDRESS_KEYS = (
+    "registrant_address",
+    "registrant_city",
+    "registrant_state",
+    "registrant_zipcode",
+    "registrant_country",
+)
 
 # clientTransferProhibited, as whois writes it.
 CAMEL_CASE = re.compile(r"(?<=[a-z])(?=[A-Z])")
@@ -46,9 +57,10 @@ async def whois(
     settings: WhoisSettings,
     domain: Domain,
 ) -> list[Item]:
-    """Finds who registered a domain: its holder, its registrar, when it was
-    registered and when it expires, its name servers and its status, such as
-    a transfer lock.
+    """Finds who registered a domain: its holder, with its address, phone
+    and email when they are public, its registrar, when it was registered
+    and when it expires, its name servers and its status, such as a transfer
+    lock.
 
     Args:
         domain: The domain, such as example.com. For a subdomain, the
@@ -127,6 +139,10 @@ def _to_items(domain: str, registration: dict[str, Any]) -> list[Item]:
             continue
         items.append(Item(name=name, type=result, value=_describe(value)))
 
+    address = _read_address(registration)
+    if address:
+        items.append(Item(name=name, type=DomainResult.ADDRESS, value=address))
+
     for server in _read_list(registration, "name_servers"):
         value = str(server).lower()
         items.append(Item(name=name, type=DomainResult.NS, value=value))
@@ -139,6 +155,17 @@ def _to_items(domain: str, registration: dict[str, Any]) -> list[Item]:
     return unique(items)
 
 
+def _read_address(registration: dict[str, Any]) -> str:
+    """In one line."""
+    pieces = []
+    for key in ADDRESS_KEYS:
+        value = registration.get(key)
+        if value:
+            pieces.append(str(value).strip())
+
+    return ", ".join(pieces)
+
+
 def _read_list(registration: dict[str, Any], key: str) -> list[Any]:
     """Its values, or none: a registry without them leaves it empty or out."""
     values = registration.get(key)
@@ -149,8 +176,9 @@ def _read_list(registration: dict[str, Any], key: str) -> list[Any]:
 
 
 def _describe(value: Any) -> str:
-    """A date as its day: its time is the one of the registry."""
+    """A date as its day: its time is the one of the registry. A phone
+    without the tel: of RDAP."""
     if isinstance(value, datetime):
         return value.date().isoformat()
 
-    return str(value)
+    return str(value).removeprefix("tel:")

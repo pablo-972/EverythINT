@@ -32,6 +32,15 @@ class IpResult(StrEnum):
     """The name the registry gives the block."""
 
     HOLDER = "holder"
+    ADDRESS = "address"
+    """The postal address of the holder."""
+
+    PHONE = "phone"
+    EMAIL = "email"
+    CONTACT = "contact"
+    """Someone else in the registration, in one line:
+    technical: Jane Doe · +1.5555550100 · jane@example.com."""
+
     COUNTRY = "country"
     REGISTERED = "registered"
 

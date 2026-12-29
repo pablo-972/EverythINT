@@ -5,7 +5,7 @@ from pathlib import Path
 from cli.console.logs import build_log_handler
 from cli.console.report import render_report
 from config.load import load_settings
-from config.paths import LOG_PATH, REPORTS_PATH
+from config.paths import LOG_PATH, REPORTS_PATH, SEARCHES_PATH
 from core.orchestrator import run_search
 from core.report.build import build_report
 from core.report.save import ReportFormat, save_report
@@ -56,3 +56,7 @@ def run_search_command(args: argparse.Namespace) -> None:
     if args.format:
         path = save_report(report, args.format, args.output)
         print(f"saved: {path}")
+
+    # Always, since the screen does not show all that the tools returned.
+    full_path = save_report(report, ReportFormat.JSON, SEARCHES_PATH)
+    print(f"full report: {full_path}")

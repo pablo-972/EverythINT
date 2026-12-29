@@ -32,12 +32,15 @@ The result is always shown in the terminal, in four parts:
 | Prompt | Your request |
 | Answer | The answer of the planner, `✓` when it is achieved, and what is missing |
 | Planner | The tasks of each round, and its evaluation of the round |
-| Agents | For each agent, what it found, and each step: the tool, why, what it saw and its leads |
+| Agents | For each agent, each step: the tool, why, what it found, what the model saw and its leads |
 
-With `-f`, the same result is saved in `reports/`, named by its time in UTC:
+Long results are cut on the screen. The full report, with all that the tools
+returned, is always saved as JSON in `.evint/searches/`, named by its time in
+UTC. With `-f`, the result is also saved in `reports/`, in that format:
 
 ```text
-saved: reports/search-20261206-215835.json
+saved: reports/search-20261206-215835.csv
+full report: .evint/searches/search-20261206-215835.json
 ```
 
 The formats are described in [Reports](../reports/README.md).

@@ -5,7 +5,7 @@ The tools that look into an IP address, in `core/tools/ips/`. The
 
 | Tool | Finds | Service |
 | --- | --- | --- |
-| [ip_whois](ip_whois.md) | Block, holder, country and date of an IP address | RDAP of each registry |
+| [ip_whois](ip_whois.md) | Block, holder, contacts, country and date of an IP address | RDAP of each registry |
 | [reverse_dns](reverse_dns.md) | Hostname of an IP address | DNS over HTTPS |
 
 `address.py` has what they share: `IpAddress`, the type of their parameters,

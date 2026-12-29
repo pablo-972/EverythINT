@@ -94,8 +94,8 @@ or a higher `max_steps`, helps.
 ### The answer says something the tools did not find
 
 The answer is written by a model, and small models sometimes invent. The
-facts are what the tools returned: check them in the Agents part of the
-output, or in the JSON with `-f json`.
+facts are what the tools returned: in each step of the output, compare `found`
+with `saw`. The JSON of the search, in `.evint/searches/`, has all of it.
 
 
 ## Related Pages

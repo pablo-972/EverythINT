@@ -16,6 +16,7 @@ def make_step(**changes: Any) -> StepReport:
         "error": None,
         "seen": "one address",
         "leads": [],
+        "found": {},
     }
     return StepReport(**{**values, **changes})
 
@@ -62,6 +63,16 @@ class TestRender:
         assert "2 results" in text
         assert "the IP is missing" in text
 
+    def test_leaves_a_line_between_the_steps_and_the_answer(self) -> None:
+        # Act
+        text = render_report(make_report(steps=[make_step()]))
+
+        # Assert
+        lines = [line.split() for line in text.splitlines()]
+        answer = lines.index(["answer", "It", "has", "one", "address."])
+        assert lines[answer - 1] == []
+        assert lines[answer - 2] == ["saw", "one", "address"]
+
     def test_shows_why_a_step_failed(self) -> None:
         # Act
         text = render_report(make_report(steps=[make_step(error="HTTP 503")]))
@@ -93,22 +104,46 @@ class TestRender:
         # Assert
         assert "dns  domains: a.com, b.com · limit: 3" in text
 
+    def test_shows_what_a_step_found_before_what_the_model_saw(self) -> None:
+        # Arrange
+        step = make_step(found={"example.com": {"a": ["192.0.2.7"]}})
+
+        # Act
+        text = render_report(make_report(steps=[step]))
+
+        # Assert
+        assert text.index("192.0.2.7") < text.index("one address")
+
+    def test_shows_what_was_found_in_a_remembered_step(self) -> None:
+        # Arrange
+        step = make_step(
+            remembered_at=datetime(2026, 1, 2, 1, tzinfo=UTC),
+            found={"example.com": {"a": ["192.0.2.7"]}},
+        )
+
+        # Act
+        text = render_report(make_report(steps=[step]))
+
+        # Assert
+        assert "192.0.2.7" in text
+
     def test_counts_the_values_that_do_not_fit(self) -> None:
         # Arrange
         values = [str(number) for number in range(MAX_VALUES + 2)]
+        step = make_step(found={"example.com": {"a": values}})
 
         # Act
-        text = render_report(make_report({"example.com": {"a": values}}))
+        text = render_report(make_report(steps=[step]))
 
         # Assert
         assert "0, 1, 2, 3, 4 … and 2 more" in text
 
     def test_never_reads_a_value_as_markup(self) -> None:
         # Arrange
-        report = make_report({"example.com": {"txt": ["[bold]text[/bold]"]}})
+        step = make_step(found={"example.com": {"txt": ["[bold]text[/bold]"]}})
 
         # Act
-        text = render_report(report)
+        text = render_report(make_report(steps=[step]))
 
         # Assert
         assert "[bold]text[/bold]" in text

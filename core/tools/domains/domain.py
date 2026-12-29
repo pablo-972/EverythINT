@@ -61,6 +61,11 @@ class DomainResult(StrEnum):
     DMARC = "dmarc"
     REGISTRAR = "registrar"
     HOLDER = "holder"
+    ADDRESS = "address"
+    """The postal address of the holder."""
+
+    PHONE = "phone"
+    EMAIL = "email"
     REGISTERED = "registered"
     EXPIRES = "expires"
     REGISTRY_STATUS = "registry_status"

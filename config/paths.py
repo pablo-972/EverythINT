@@ -14,6 +14,8 @@ USER_PATH = ROOT_PATH / "config" / "user"
 WORK_PATH = ROOT_PATH / ".evint"
 LOG_PATH = WORK_PATH / "logs"
 DB_PATH = WORK_PATH / "db" / "evint.db"
+# The full report of every search, saved without asking for it.
+SEARCHES_PATH = WORK_PATH / "searches"
 # Programs that tools run, such as subfinder, and what each one writes.
 BIN_PATH = WORK_PATH / "bin"
 TOOLS_PATH = WORK_PATH / "tools"

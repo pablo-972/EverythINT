@@ -50,15 +50,18 @@ def entity(
     kind: str = "org",
     role: str = "registrant",
     entities: list[Any] | None = None,
+    fields: list[Any] | None = None,
 ) -> dict[str, Any]:
     """Someone in a registration, with its jCard."""
     if entities is None:
         entities = []
+    if fields is None:
+        fields = []
 
     card = [["fn", {}, "text", name], ["kind", {}, "text", kind]]
     return {
         "roles": [role],
-        "vcardArray": ["vcard", card],
+        "vcardArray": ["vcard", card + fields],
         "entities": entities,
     }
 
@@ -195,21 +198,22 @@ class TestIpWhois:
         # Assert
         assert [(item.type, item.value) for item in items] == [
             ("holder", "Example Inc."),
+            ("contact", "registrant: EXAMPLE-MNT"),
         ]
 
     @pytest.mark.parametrize(
-        "someone",
+        ("someone", "contact"),
         [
-            entity("Jane Doe", kind="individual"),
-            entity("Example Support", role="abuse"),
-            {"roles": ["registrant"]},
+            (entity("Jane Doe", kind="individual"), "registrant: Jane Doe"),
+            (entity("Example Support", role="abuse"), "abuse: Example Support"),
         ],
-        ids=["a person", "another role", "without a card"],
+        ids=["a person", "another role"],
     )
-    async def test_only_an_organization_that_registered_it_is_a_holder(
+    async def test_who_is_not_the_organization_that_holds_it_is_a_contact(
         self,
         make_network: NetworkFactory,
         someone: dict[str, Any],
+        contact: str,
     ) -> None:
         # Arrange
         network = make_network(registration(entities=[someone]))
@@ -218,7 +222,85 @@ class TestIpWhois:
         items = await ip_whois.function(network, SETTINGS, IPV4)
 
         # Assert
+        assert [(item.type, item.value) for item in items] == [
+            ("contact", contact),
+        ]
+
+    async def test_someone_without_a_card_is_not_kept(
+        self,
+        make_network: NetworkFactory,
+    ) -> None:
+        # Arrange
+        someone = {"roles": ["registrant"], "handle": "JD1-TEST"}
+        network = make_network(registration(entities=[someone]))
+
+        # Act
+        items = await ip_whois.function(network, SETTINGS, IPV4)
+
+        # Assert
         assert items == []
+
+    async def test_keeps_how_to_reach_the_holder(
+        self,
+        make_network: NetworkFactory,
+    ) -> None:
+        # Arrange
+        label = {"label": "1 Main Street\nSpringfield"}
+        holder = entity(
+            "Example Inc.",
+            fields=[
+                ["adr", label, "text", ["", "", "", "", "", "", ""]],
+                ["tel", {"type": ["work", "voice"]}, "uri", "tel:+1-555-0100"],
+                ["tel", {"type": "fax"}, "text", "+1-555-0199"],
+                ["email", {}, "text", "info@example.com"],
+                ["email", {"pref": "1"}, "text", "info@example.com"],
+            ],
+        )
+        network = make_network(registration(entities=[holder]))
+
+        # Act
+        items = await ip_whois.function(network, SETTINGS, IPV4)
+
+        # Assert
+        assert [(item.type, item.value) for item in items] == [
+            ("holder", "Example Inc."),
+            ("address", "1 Main Street, Springfield"),
+            ("phone", "+1-555-0100"),
+            ("email", "info@example.com"),
+        ]
+
+    async def test_a_contact_keeps_its_details_with_its_name(
+        self,
+        make_network: NetworkFactory,
+    ) -> None:
+        # Arrange
+        street = ["1 Main Street", "Floor 2"]
+        parts = ["", "", street, "Springfield", "", "", ""]
+        person = entity(
+            "Jane Doe",
+            kind="individual",
+            role="technical",
+            fields=[
+                ["tel", {}, "text", "+1-555-0100"],
+                ["email", {}, "text", "jane@example.com"],
+                ["adr", {}, "text", parts],
+            ],
+        )
+        holder = entity("Example Inc.", entities=[person])
+        network = make_network(registration(entities=[holder]))
+
+        # Act
+        items = await ip_whois.function(network, SETTINGS, IPV4)
+
+        # Assert
+        assert [(item.type, item.value) for item in items] == [
+            ("holder", "Example Inc."),
+            (
+                "contact",
+                "technical: Jane Doe · +1-555-0100 · jane@example.com · "
+                "1 Main Street, Floor 2, Springfield",
+            ),
+        ]
 
     async def test_finds_nothing_when_the_registry_does_not_have_it(
         self,

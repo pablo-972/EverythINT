@@ -22,7 +22,7 @@ COPY cli ./cli
 COPY config ./config
 COPY core ./core
 
-# Not as root. Its own folder is .evint/, for logs and the cache.
+# Not as root. Its own folder is .evint/, for logs, the cache and searches.
 RUN useradd --create-home evint \
     && mkdir -p /app/.evint \
     && chown evint /app/.evint
