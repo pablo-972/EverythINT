@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from rich import box
 from rich.console import Console, Group, RenderableType
 from rich.padding import Padding
@@ -13,6 +15,7 @@ from core.report.models import (
     StepReport,
     TaskReport,
 )
+from core.utils.text import describe_age
 
 
 # Wider lines are hard to read, even on a wide terminal.
@@ -26,6 +29,9 @@ LABEL_WIDTH = 7
 
 # Before each step. Not a quote, as ruff thinks.
 STEP_MARK = "›"  # noqa: RUF001
+
+# In place of the number of a step that was remembered and not run.
+REMEMBERED_MARK = "-"
 
 NOT_CHECKED = "not checked: it is what the model knows, no tool found it"
 
@@ -111,13 +117,13 @@ def _render_agents(report: Report) -> RenderableType:
             parts.append(Text())
         parts += [
             Text(name.capitalize(), style="bold cyan"),
-            _indent(_render_agent(agent), 2),
+            _indent(_render_agent(agent, report), 2),
         ]
 
     return Group(*parts)
 
 
-def _render_agent(agent: AgentReport) -> RenderableType:
+def _render_agent(agent: AgentReport, report: Report) -> RenderableType:
     parts: list[RenderableType] = [Text("Found", style="bold")]
     if agent.found:
         parts.append(_render_found(agent.found))
@@ -128,7 +134,7 @@ def _render_agent(agent: AgentReport) -> RenderableType:
     for index, task in enumerate(agent.tasks):
         if index:
             parts.append(Text())
-        parts.append(_render_task(task))
+        parts.append(_render_task(task, report.created_at))
 
     return Group(*parts)
 
@@ -156,7 +162,8 @@ def _render_found(found: Found) -> RenderableType:
     return Group(*trees)
 
 
-def _render_task(task: TaskReport) -> RenderableType:
+def _render_task(task: TaskReport, now: datetime) -> RenderableType:
+    """What it remembered, the steps it took and how it ended."""
     title = Text.assemble(
         (f"Round {task.round}", "dim"),
         " · ",
@@ -165,7 +172,14 @@ def _render_task(task: TaskReport) -> RenderableType:
         (task.missing, "italic"),
     )
     parts: list[RenderableType] = [title]
-    for number, step in enumerate(task.steps, start=1):
+    number = 0
+    for step in task.steps:
+        if step.remembered_at is not None:
+            age = describe_age(step.remembered_at, now)
+            parts.append(_indent(_render_remembered(step, age), 2))
+            continue
+
+        number += 1
         parts.append(_indent(_render_step(number, step), 2))
 
     closing = _build_details()
@@ -182,19 +196,6 @@ def _render_task(task: TaskReport) -> RenderableType:
 def _render_step(number: int, step: StepReport) -> RenderableType:
     """Which tool with what, its result, why the model chose it and what it
     saw."""
-    line = Table.grid(expand=True, padding=(0, 2))
-    line.add_column(ratio=1, overflow="fold")
-    line.add_column(justify="right")
-    line.add_row(
-        Text.assemble(
-            (f"{number} {STEP_MARK} ", "dim"),
-            (step.tool, "cyan"),
-            "  ",
-            _describe_params(step),
-        ),
-        _describe_outcome(step),
-    )
-
     details = _build_details()
     # Not in the line above: a long one leaves no room for the parameters.
     if step.error:
@@ -204,7 +205,32 @@ def _render_step(number: int, step: StepReport) -> RenderableType:
     if step.leads:
         details.add_row("leads", Text(", ".join(step.leads)))
 
-    return Group(line, _indent(details, 4))
+    return Group(_render_run(str(number), step), _indent(details, 4))
+
+
+def _render_remembered(step: StepReport, age: str) -> RenderableType:
+    """Only which tool with what, its result and when it ran: what a model
+    saw then was about another question."""
+    details = _build_details()
+    details.add_row("ran", Text(f"{age}, remembered"))
+    return Group(_render_run(REMEMBERED_MARK, step), _indent(details, 4))
+
+
+def _render_run(mark: str, step: StepReport) -> RenderableType:
+    """The line of a tool with its parameters and its result."""
+    line = Table.grid(expand=True, padding=(0, 2))
+    line.add_column(ratio=1, overflow="fold")
+    line.add_column(justify="right")
+    line.add_row(
+        Text.assemble(
+            (f"{mark} {STEP_MARK} ", "dim"),
+            (step.tool, "cyan"),
+            "  ",
+            _describe_params(step),
+        ),
+        _describe_outcome(step),
+    )
+    return line
 
 
 def _build_details() -> Table:

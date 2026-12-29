@@ -10,6 +10,8 @@ from pydantic_settings import SettingsConfigDict
 from config.paths import CONFIG_FILES, DEFAULTS_PATH
 from config.sections.ai import AgentSettings, PlannerSettings
 from config.settings import Settings
+from core.models.findings import Finding
+from core.models.results import Item, Params, ToolResult
 from core.report.models import (
     AgentReport,
     Answer,
@@ -22,7 +24,6 @@ from core.report.models import (
     StepReport,
     TaskReport,
 )
-from core.tools.contract.models import Item, Params, ToolResult
 
 
 MODEL: dict[str, Any] = {
@@ -81,6 +82,11 @@ def make_result(
         results=list(items),
         error=error,
     )
+
+
+def make_finding(*items: Item, **result: Any) -> Finding:
+    """Of a tool that ran in this task."""
+    return Finding(result=make_result(*items, **result), reason="why")
 
 
 def make_report(

@@ -6,7 +6,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from config.sections.base import SettingsSection
-from core.tools.contract.models import Item
+from core.models.results import Item
 from core.tools.gateways.network import Network
 
 

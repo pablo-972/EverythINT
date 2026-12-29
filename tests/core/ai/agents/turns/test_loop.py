@@ -2,7 +2,7 @@ from typing import Any
 
 from core.ai.agents.turns.loop import AgentLoop
 from tests.core.ai.agents.turns.builders import make_context
-from tests.support.builders import make_item, make_result
+from tests.support.builders import make_finding, make_item
 from tests.support.fakes import Answer, FakeChat, choose, observe
 
 
@@ -35,9 +35,9 @@ class TestFollowLeads:
         await loop.follow_leads()
 
         # Assert
-        [step] = loop.steps
-        assert step.reason == "why"
-        assert step.seen == "only www"
+        [finding] = loop.context.findings
+        assert finding.reason == "why"
+        assert finding.seen == "only www"
         assert loop.seen == ["only www"]
 
     async def test_follows_the_leads_it_sees(
@@ -60,7 +60,7 @@ class TestFollowLeads:
         await loop.follow_leads()
 
         # Assert
-        params = [step.result.params for step in loop.steps]
+        params = [finding.result.params for finding in loop.context.findings]
         assert params == [TARGET, WWW]
         assert "Still to look into: www.example.com" in chat.prompts[3]
 
@@ -77,7 +77,7 @@ class TestFollowLeads:
         await loop.follow_leads()
 
         # Assert
-        assert len(loop.steps) == 1
+        assert len(loop.context.findings) == 1
         assert loop.context.pending_leads() == ["www.example.com"]
 
     async def test_stops_after_max_steps(
@@ -93,7 +93,7 @@ class TestFollowLeads:
         await loop.follow_leads()
 
         # Assert
-        assert len(loop.steps) == 1
+        assert len(loop.context.findings) == 1
 
     async def test_does_not_run_a_repeated_step(
         self,
@@ -126,7 +126,7 @@ class TestFollowLeads:
         await loop.follow_leads()
 
         # Assert
-        assert len(loop.steps) == 1
+        assert len(loop.context.findings) == 1
         assert chat.answers == []
 
     async def test_a_new_step_forgives_the_repeated_ones(
@@ -151,7 +151,7 @@ class TestFollowLeads:
         await loop.follow_leads()
 
         # Assert
-        assert len(loop.steps) == 2
+        assert len(loop.context.findings) == 2
         assert chat.answers == []
 
     async def test_remembers_what_it_saw(
@@ -167,13 +167,13 @@ class TestFollowLeads:
         await loop.follow_leads()
 
         # Assert
+        [finding] = loop.context.findings
         memory.remember.assert_awaited_once_with(
-            loop.steps[0].result,
-            request="the subdomains",
+            finding,
             model="ollama_chat/test",
-            seen="only www",
-            leads=[],
         )
+        assert finding.request == "the subdomains"
+        assert finding.seen == "only www"
 
 
 class TestLookBack:
@@ -185,13 +185,14 @@ class TestLookBack:
         # Arrange
         chat = FakeChat(FOUND_WWW)
         loop = make_loop(chat, tools, memory)
-        remembered = make_result(make_item("www.example.com"))
+        remembered = make_finding(make_item("www.example.com"))
+        loop.context.findings = [remembered]
 
         # Act
-        await loop.look_back([remembered])
+        await loop.look_back()
 
         # Assert
         assert loop.seen == ["there is www"]
         assert loop.context.leads == ["www.example.com"]
-        assert loop.steps == []
+        assert loop.context.findings == [remembered]
         memory.remember.assert_not_awaited()

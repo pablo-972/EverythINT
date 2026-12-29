@@ -1,8 +1,6 @@
-from collections.abc import Awaitable, Callable
-
 from pydantic import BaseModel
 
-from core.ai.agents.models import AgentResult
+from core.models.findings import Finding
 
 
 class Task(BaseModel):
@@ -17,10 +15,25 @@ class Task(BaseModel):
     It is not in the schema of the plan: the model never writes it."""
 
 
-class Plan(BaseModel):
-    # Before the tasks, so that the model thinks before it writes them.
-    reason: str
-    tasks: list[Task]
+class AgentResult(BaseModel):
+    findings: list[Finding]
+    """What it remembered of its target, and then what its tools found, in
+    order."""
+
+    answer: str
+    """What the model saw in each step, in order, or what it knows if it
+    looked nothing up."""
+
+    is_checked: bool = True
+    """False if the model answered with what it knows, without any result."""
+
+    leads: list[str]
+    """The ones it did not look into before it stopped."""
+
+    error: str | None = None
+    """Why it stopped early. What it found until then is kept."""
+
+    tokens: int
 
 
 class TaskResult(BaseModel):
@@ -33,11 +46,6 @@ class Evaluation(BaseModel):
     answer: str
     is_achieved: bool
     missing: str
-
-
-# How the caller runs the agent of a task: the planner does not know their
-# settings nor the HTTP client.
-TaskRunner = Callable[[Task], Awaitable[AgentResult]]
 
 
 class SearchResult(BaseModel):

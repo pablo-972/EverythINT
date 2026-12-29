@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from core.tools.contract.models import Params
+from core.models.results import Params
 
 
 # Values by name and type, each once.
@@ -37,6 +37,9 @@ class Round(BaseModel):
 
 class StepReport(BaseModel):
     tool: str
+    remembered_at: datetime | None
+    """When it ran, if its results are remembered from an earlier task."""
+
     reason: str
     params: Params
     results: int
@@ -65,6 +68,8 @@ class AgentReport(BaseModel):
 class Stats(BaseModel):
     rounds: int
     tools_run: int
+    """Without what was remembered."""
+
     results: int
     """Each name, type and value once."""
 

@@ -13,7 +13,8 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from core.tools.contract.models import Item, Params, ToolResult, sort_lists
+from core.models.results import Item, Params, ToolResult
+from core.utils.lists import sort_lists
 
 
 Sessions = async_sessionmaker[AsyncSession]

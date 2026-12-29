@@ -9,10 +9,10 @@ from whodap.errors import NotFoundError, WhodapError
 
 from config.sections.tools import IpWhoisSettings
 from core.exceptions import ToolError
-from core.tools.contract.models import Item
-from core.tools.contract.tool import tool
+from core.models.results import Item
 from core.tools.gateways.network import Network, describe_failure
 from core.tools.ips.address import IpAddress, IpResult
+from core.tools.tool import tool
 from core.utils.lists import unique
 
 

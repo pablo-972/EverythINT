@@ -1,22 +1,26 @@
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
 from config.sections.ai import PlannerSettings, ProviderSettings
-from core.ai.agents.models import Agent
+from core.ai.agents.agent import Agent
 from core.ai.chat import Chat
 from core.ai.planning.evaluate import evaluate
-from core.ai.planning.models import (
+from core.ai.planning.plan import Plan, plan_tasks, replan_tasks
+from core.models.search import (
+    AgentResult,
     Evaluation,
-    Plan,
     SearchResult,
     Task,
     TaskResult,
-    TaskRunner,
 )
-from core.ai.planning.plan import plan_tasks, replan_tasks
 from core.utils.logger import get_logger
 
 
 logger = get_logger(__name__)
+
+# How the caller runs the agent of a task: the planner does not know their
+# settings nor the HTTP client.
+TaskRunner = Callable[[Task], Awaitable[AgentResult]]
 
 # What is missing when an agent answered with what its model knows.
 CHECK = "the result of a tool that confirms it: nothing was looked up yet"

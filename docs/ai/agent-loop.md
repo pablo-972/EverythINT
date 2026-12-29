@@ -26,7 +26,7 @@ flowchart LR
 | Execute | `tools/runner.py` | The code runs the tool, or takes its result from the cache. A failure becomes the error of the step |
 | Observe | `turns/observe.py` | The model says what the results mean, and which names in them to follow |
 
-What the phases share, such as the chat, the results and the leads, is in
+What the phases share, such as the chat, the findings and the leads, is in
 `Context` (`turns/context.py`).
 
 
@@ -108,12 +108,11 @@ The planner then sends the same task again if there is a round left: see
 
 ## What It Returns
 
-An `AgentResult` (`core/ai/agents/models.py`):
+An `AgentResult` (`core/models/search.py`):
 
 | Field | Holds |
 | --- | --- |
-| `steps` | Each step: the reason of the model, the result of the tool, what the model saw and its leads |
-| `recalled` | What it remembered of its target. The report does not show it yet |
+| `findings` | What it remembered of its target, and then what its tools found. Each `Finding` (`core/models/findings.py`) has the result of the tool, why the model chose it, what it saw and its leads. `remembered_at` says when a remembered one ran |
 | `answer` | What it said in every observe turn, in order, so that what its first tools found is not lost |
 | `leads` | The ones it did not look into. The planner can give them to another agent |
 | `error` | Why it stopped early, if a model failed |

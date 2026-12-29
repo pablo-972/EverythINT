@@ -7,9 +7,9 @@ from pydantic import BaseModel
 from config.sections.base import SettingsSection
 from config.sections.tools import ToolsSettings
 from core.exceptions import ToolError
-from core.tools.contract.models import Item, Params, ToolResult
-from core.tools.contract.schema import ToolFunction, read_function
+from core.models.results import Item, Params, ToolResult
 from core.tools.gateways.network import Network
+from core.tools.schema import ToolFunction, read_function
 from core.utils.logger import get_logger
 
 

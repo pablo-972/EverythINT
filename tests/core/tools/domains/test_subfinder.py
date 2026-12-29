@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from config.sections.tools import SubfinderSettings
 from core.exceptions import ToolError
-from core.tools.contract.models import Item, Params
+from core.models.results import Item, Params
 from core.tools.domains.subfinder import subfinder
 from core.tools.gateways.network import Network
 from core.tools.gateways.program import ProgramRun

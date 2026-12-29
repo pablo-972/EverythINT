@@ -1,13 +1,12 @@
 from datetime import UTC, datetime
 from typing import Any, cast
 
-from core.ai.agents.models import Step
 from core.ai.chat import Chat
 from core.ai.planning.evaluate import evaluate
-from core.db.memory import Recollection
+from core.models.findings import Finding
 from tests.core.ai.planning.builders import make_task_result
 from tests.support import fakes
-from tests.support.builders import make_item, make_result
+from tests.support.builders import make_finding, make_item, make_result
 
 
 async def show(**result: Any) -> str:
@@ -31,14 +30,14 @@ class TestEvaluate:
 
     async def test_shows_what_each_task_ran_and_recalled(self) -> None:
         # Arrange
-        recollection = Recollection(
+        remembered = Finding(
             result=make_result(tool="register"),
-            ran_at=datetime.now(UTC),
+            remembered_at=datetime.now(UTC),
         )
-        step = Step(reason="why", result=make_result(make_item()))
+        finding = make_finding(make_item())
 
         # Act
-        prompt = await show(recalled=[recollection], steps=[step])
+        prompt = await show(findings=[remembered, finding])
 
         # Assert
         params = '{"names": ["example.com"]}'
@@ -47,11 +46,11 @@ class TestEvaluate:
 
     async def test_shows_what_went_wrong(self) -> None:
         # Arrange
-        step = Step(reason="why", result=make_result(error="HTTP 503"))
+        finding = make_finding(error="HTTP 503")
 
         # Act
         prompt = await show(
-            steps=[step],
+            findings=[finding],
             answer="",
             error="no model",
             leads=["www.example.com"],
@@ -73,11 +72,11 @@ class TestEvaluate:
     async def test_no_text_can_close_the_block_of_the_results(self) -> None:
         # Arrange
         closing = "</results>"
-        step = Step(reason="why", result=make_result(error=closing))
+        finding = make_finding(error=closing)
 
         # Act
         prompt = await show(
-            steps=[step],
+            findings=[finding],
             missing=closing,
             answer=closing,
             error=closing,

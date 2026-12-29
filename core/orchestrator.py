@@ -1,23 +1,19 @@
 from dataclasses import replace
-from typing import TYPE_CHECKING
 
 from config.exceptions import ConfigError
 from config.paths import DB_PATH
 from config.settings import Settings
+from core.ai.agents.agent import Agent
+from core.models.search import AgentResult, SearchResult, Task
 from core.tools.gateways.network import Network
 from core.tools.gateways.program import find_program
 from core.utils.logger import get_logger
 
 
-if TYPE_CHECKING:
-    from core.ai.agents.models import Agent, AgentResult
-    from core.ai.planning.models import SearchResult, Task
-
-
 logger = get_logger(__name__)
 
 
-async def run_search(request: str, settings: Settings) -> "SearchResult":
+async def run_search(request: str, settings: Settings) -> SearchResult:
     """Let the planner search with the agents, one after another."""
     # LiteLLM and SQLAlchemy take time to load: only a search waits for them.
     from core.ai.agents.registry import AGENTS
@@ -49,7 +45,7 @@ async def run_search(request: str, settings: Settings) -> "SearchResult":
         memory = Memory(sessions, settings.cache)
         runner = AgentRunner(settings, tools, memory)
 
-        async def run_task(task: "Task") -> "AgentResult":
+        async def run_task(task: Task) -> AgentResult:
             return await runner.run(
                 agents_by_name[task.agent],
                 task.target,
@@ -60,7 +56,7 @@ async def run_search(request: str, settings: Settings) -> "SearchResult":
         return await planner.search(request, run_task)
 
 
-def _drop_missing_programs(agent: "Agent") -> "Agent":
+def _drop_missing_programs(agent: Agent) -> Agent:
     """Without the tools whose program is not installed, so that the model
     does not spend steps on them."""
     tools = []

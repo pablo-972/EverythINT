@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field, create_model, model_validator
 
 from config.sections.ai import AgentSettings
 from core.ai.agents.turns.context import Context, describe_result
-from core.tools.contract.models import ToolResult
+from core.models.results import ToolResult
 
 
 OBSERVE = """\

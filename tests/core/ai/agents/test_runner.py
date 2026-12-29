@@ -3,10 +3,11 @@ from typing import Any
 
 import pytest
 
-from core.ai.agents.models import Agent, AgentResult
+from core.ai.agents.agent import Agent
 from core.ai.agents.runner import AgentRunner
-from core.db.memory import Recollection
 from core.exceptions import AgentError
+from core.models.findings import Finding
+from core.models.search import AgentResult
 from core.tools.domains.domain import clean_domain
 from tests.core.ai.agents.turns.builders import lookup, register
 from tests.support.builders import (
@@ -42,14 +43,14 @@ async def run_agent(
     return await runner.run(agent, target, "the subdomains", missing=missing)
 
 
-def make_recollection(**changes: Any) -> Recollection:
+def make_remembered(**changes: Any) -> Finding:
     values: dict[str, Any] = {
         "result": make_result(make_item("www.example.com")),
-        "ran_at": datetime.now(UTC) - timedelta(hours=2, minutes=1),
+        "remembered_at": datetime.now(UTC) - timedelta(hours=2, minutes=1),
         "request": "earlier",
         "seen": "it has www",
     }
-    return Recollection(**{**values, **changes})
+    return Finding(**{**values, **changes})
 
 
 class TestRun:
@@ -74,7 +75,7 @@ class TestRun:
 
         # Assert
         assert result.answer == "there is www nothing else"
-        assert len(result.steps) == 2
+        assert len(result.findings) == 2
         assert result.leads == []
 
     async def test_uses_the_model_of_its_agent(
@@ -109,7 +110,7 @@ class TestRun:
         # Assert
         assert result.error is not None
         assert "invalid answer" in result.error
-        assert len(result.steps) == 1
+        assert len(result.findings) == 1
         memory.remember.assert_not_awaited()
 
     async def test_marks_what_the_model_knows_as_not_checked(
@@ -127,7 +128,7 @@ class TestRun:
         # Assert
         assert result.answer == "it has www"
         assert not result.is_checked
-        assert result.steps == []
+        assert result.findings == []
         memory.remember.assert_not_awaited()
 
     async def test_counts_the_tokens_of_its_chat(
@@ -184,7 +185,7 @@ class TestIntro:
         memory: Any,
     ) -> None:
         # Arrange
-        memory.recall.return_value = [make_recollection()]
+        memory.recall.return_value = [make_remembered()]
         model.answers = [choose("done"), observe("it has www")]
 
         # Act
@@ -204,8 +205,8 @@ class TestMemory:
         memory: Any,
     ) -> None:
         # Arrange
-        recollection = make_recollection()
-        memory.recall.return_value = [recollection]
+        remembered = make_remembered()
+        memory.recall.return_value = [remembered]
         model.answers = [choose("done"), observe("it has www")]
 
         # Act
@@ -213,8 +214,7 @@ class TestMemory:
 
         # Assert
         assert result.answer == "it has www"
-        assert result.steps == []
-        assert result.recalled == [recollection]
+        assert result.findings == [remembered]
         assert result.is_checked
         tools.run.assert_not_awaited()
 
@@ -225,7 +225,7 @@ class TestMemory:
         memory: Any,
     ) -> None:
         # Arrange
-        memory.recall.return_value = [make_recollection()]
+        memory.recall.return_value = [make_remembered()]
         model.answers = [
             choose("lookup"),
             TARGET,
@@ -238,3 +238,25 @@ class TestMemory:
 
         # Assert
         tools.run.assert_not_awaited()
+
+    async def test_adds_what_it_finds_to_what_it_remembers(
+        self,
+        model: FakeModel,
+        tools: Any,
+        memory: Any,
+    ) -> None:
+        # Arrange
+        memory.recall.return_value = [make_remembered()]
+        model.answers = [
+            choose("register"),
+            {"domain": "example.com"},
+            observe("Ann has it"),
+        ]
+
+        # Act
+        result = await run_agent(tools, memory)
+
+        # Assert
+        remembered = [finding.is_remembered for finding in result.findings]
+        assert remembered == [True, False]
+        assert result.answer == "Ann has it"

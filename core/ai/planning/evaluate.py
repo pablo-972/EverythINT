@@ -1,8 +1,8 @@
 import json
 
 from core.ai.chat import Chat
-from core.ai.planning.models import Evaluation, TaskResult
-from core.tools.contract.models import ToolResult
+from core.models.results import ToolResult
+from core.models.search import Evaluation, TaskResult
 from core.utils.logger import get_logger
 from core.utils.text import clean_line
 
@@ -63,10 +63,9 @@ def _describe_task(task_result: TaskResult) -> str:
     lines = [f"{task.agent} on {task.target}"]
     if task.missing:
         lines.append(f"  looked for: {clean_line(task.missing)}")
-    for recollection in result.recalled:
-        lines.append(_describe_run("recalled", recollection.result))
-    for step in result.steps:
-        lines.append(_describe_run("ran", step.result))
+    for finding in result.findings:
+        verb = "recalled" if finding.is_remembered else "ran"
+        lines.append(_describe_run(verb, finding.result))
 
     if result.error:
         lines.append(f"  stopped: {clean_line(result.error)}")

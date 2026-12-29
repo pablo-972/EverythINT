@@ -3,15 +3,17 @@ from datetime import UTC, datetime
 
 from config.sections.ai import AgentSettings
 from config.settings import Settings
-from core.ai.agents.models import Agent, AgentResult
+from core.ai.agents.agent import Agent
 from core.ai.agents.turns.context import Context, describe_result
 from core.ai.agents.turns.loop import AgentLoop
 from core.ai.chat import Chat
-from core.db.memory import Memory, Recollection
+from core.db.memory import Memory
 from core.exceptions import AgentError, ModelError
+from core.models.findings import Finding
+from core.models.search import AgentResult
 from core.tools.runner import ToolRunner
 from core.utils.logger import get_logger
-from core.utils.text import clean_line
+from core.utils.text import clean_line, describe_age
 
 
 logger = get_logger(__name__)
@@ -62,27 +64,26 @@ class AgentRunner:
         except ValueError as exc:
             raise AgentError(str(exc)) from exc
 
-        recollections = await self.memory.recall(target)
-        if recollections:
+        remembered = await self.memory.recall(target)
+        if remembered:
             logger.info(
                 "%s remembers %d results on %s",
                 agent.name,
-                len(recollections),
+                len(remembered),
                 target,
             )
 
         settings = self.settings.agents[agent.name]
-        intro = _build_intro(target, question, missing, recollections, settings)
+        intro = _build_intro(target, question, missing, remembered, settings)
         chat = Chat(intro, settings, self.settings.provider_of(settings))
         # What was done before counts as done: it is not repeated, and the
         # target is not pending if a tool already looked at it.
-        remembered = [recollection.result for recollection in recollections]
         context = Context(
             target=target,
             settings=settings,
             chat=chat,
             tools=agent.tools,
-            results=list(remembered),
+            findings=list(remembered),
         )
         loop = AgentLoop(
             agent.name,
@@ -96,8 +97,8 @@ class AgentRunner:
         try:
             await loop.follow_leads()
             # Done with what it remembered: its answer comes from there.
-            if not loop.steps and remembered:
-                await loop.look_back(remembered)
+            if remembered and context.findings == remembered:
+                await loop.look_back()
         except ModelError as exc:
             logger.warning("%s stopped: %s", agent.name, exc)
             error = str(exc)
@@ -106,10 +107,9 @@ class AgentRunner:
         # what the first tools found.
         answer = " ".join(loop.seen)
         return AgentResult(
-            steps=loop.steps,
-            recalled=recollections,
+            findings=context.findings,
             answer=answer,
-            is_checked=bool(context.results) or not answer,
+            is_checked=bool(context.findings) or not answer,
             leads=context.pending_leads(),
             error=error,
             tokens=chat.tokens,
@@ -120,45 +120,35 @@ def _build_intro(
     target: str,
     question: str,
     missing: str,
-    recollections: list[Recollection],
+    findings: list[Finding],
     settings: AgentSettings,
 ) -> str:
     """What the agent knows before its first turn."""
     intro = INTRO.format(target=target, question=question)
     if missing:
         intro += MISSING.format(missing=clean_line(missing))
-    if recollections:
-        intro += _describe_memory(target, recollections, settings)
+    if findings:
+        intro += _describe_memory(target, findings, settings)
 
     return intro
 
 
 def _describe_memory(
     target: str,
-    recollections: list[Recollection],
+    findings: list[Finding],
     settings: AgentSettings,
 ) -> str:
+    now = datetime.now(UTC)
     lines = []
-    for recollection in recollections:
-        result = recollection.result
-        age = _describe_age(recollection.ran_at)
-        described = describe_result(result, settings)
-        # The first line names the run: when it ran goes after it.
-        described[0] += f", {age}"
+    for finding in findings:
+        described = describe_result(finding.result, settings)
+        if finding.remembered_at is not None:
+            # The first line names the run: when it ran goes after it.
+            described[0] += f", {describe_age(finding.remembered_at, now)}"
         lines += described
-        if recollection.seen:
-            request = clean_line(recollection.request)
-            seen = clean_line(recollection.seen)
+        if finding.seen:
+            request = clean_line(finding.request)
+            seen = clean_line(finding.seen)
             lines.append(f'  seen for "{request}": {seen}')
 
     return MEMORY.format(target=target, memory="\n".join(lines))
-
-
-def _describe_age(moment: datetime) -> str:
-    hours = int((datetime.now(UTC) - moment).total_seconds() // 3600)
-    if hours < 1:
-        return "less than an hour ago"
-    if hours == 1:
-        return "1 hour ago"
-
-    return f"{hours} hours ago"

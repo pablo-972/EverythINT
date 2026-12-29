@@ -52,6 +52,19 @@ rounds: 1 · tools run: 1 · results: 2 · tokens: 1,840
 ```
 
 Each type of a name shows at most five values; the files have all of them.
+
+What an agent remembered of its target is in `Found` too, also what an earlier
+search looked up for another question. In the tasks it has `-` instead of a
+number, and when it ran:
+
+```text
+    - › whois  domain: example.com                                 5 results
+        ran      3 hours ago, remembered
+```
+
+It does not count in `tools run`. The JSON has it among the steps, with
+`remembered_at`, which is `null` in those that ran.
+
 An answer with `?` instead of `✓` is not checked: some of it is what a model
 knows, and no tool found it. The JSON says it in `checked`, and the STIX report
 at the start of its description.
@@ -79,8 +92,8 @@ code of the agents changes:
       "found": {"example.com": {"a": ["93.184.215.14"], "mx": ["0 example-com..."]}},
       "tasks": [
         {"round": 1, "target": "example.com", "missing": "",
-         "steps": [{"tool": "dns", "reason": "...", "params": {...}, "results": 2,
-                    "error": null, "seen": "...", "leads": []}],
+         "steps": [{"tool": "dns", "remembered_at": null, "reason": "...",
+                    "params": {...}, "results": 2, "error": null, "seen": "...", "leads": []}],
          "answer": "...", "checked": true, "stopped": null}
       ]
     }
@@ -93,9 +106,9 @@ code of the agents changes:
 | --- | --- |
 | `answer` | The answer to the request, what is missing, and whether it is checked |
 | `planner` | Each round: the tasks it gave and its evaluation |
-| `agents.<name>.found` | Every value found, by name and type, once |
+| `agents.<name>.found` | Every value found or remembered, by name and type, once |
 | `agents.<name>.tasks` | Each task, step by step: tool, why, parameters, results, error, what the model saw and its leads |
-| `stats` | Rounds, tools run, distinct results and tokens |
+| `stats` | Rounds, tools run without the remembered ones, distinct results and tokens |
 
 
 ## CSV

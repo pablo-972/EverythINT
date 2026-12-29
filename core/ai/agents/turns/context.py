@@ -4,30 +4,32 @@ from typing import Any
 
 from config.sections.ai import AgentSettings
 from core.ai.chat import Chat
-from core.tools.contract.models import Params, ToolResult, sort_lists
-from core.tools.contract.tool import Tool
-from core.utils.lists import unique
+from core.models.findings import Finding
+from core.models.results import Params, ToolResult
+from core.tools.tool import Tool
+from core.utils.lists import sort_lists, unique
 from core.utils.text import clean_line
 
 
 @dataclass
 class Context:
     """What the phases of a step share: one chat with the model for
-    the whole run, the results so far, also the remembered ones, and the
+    the whole run, the findings so far, also the remembered ones, and the
     leads it wants to follow."""
 
     target: str
     settings: AgentSettings
     chat: Chat
     tools: tuple[Tool, ...]
-    results: list[ToolResult] = field(default_factory=list)
+    findings: list[Finding] = field(default_factory=list)
     leads: list[str] = field(default_factory=list)
 
     def has_run(self, tool: Tool, params: Params) -> bool:
         """Whether the tool already ran with these parameters, in any
         order."""
         wanted = sort_lists(params)
-        for result in self.results:
+        for finding in self.findings:
+            result = finding.result
             if result.tool != tool.name:
                 continue
             if sort_lists(result.params) == wanted:
@@ -55,7 +57,8 @@ class Context:
     def _has_used(self, value: str) -> bool:
         """Whether a tool had it as a parameter."""
         return any(
-            value in _param_values(result.params) for result in self.results
+            value in _param_values(finding.result.params)
+            for finding in self.findings
         )
 
 

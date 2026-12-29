@@ -4,7 +4,7 @@ from config.sections.cache import CacheSettings
 from core.db.cache import ToolCache
 from core.db.database import CacheEntry, Sessions
 from core.db.memory import Memory
-from tests.support.builders import make_item, make_result
+from tests.support.builders import make_finding, make_item, make_result
 
 
 ONE_DAY = CacheSettings(max_age_hours=24)
@@ -91,13 +91,9 @@ class TestToolCache:
         cache = ToolCache(sessions, ONE_DAY)
         memory = Memory(sessions, ONE_DAY)
         await cache.save(make_result(make_item("old")))
-        await memory.remember(
-            make_result(make_item("old")),
-            request="ip",
-            model="m",
-            seen="the old one",
-            leads=[],
-        )
+        finding = make_finding(make_item("old"))
+        finding.seen = "the old one"
+        await memory.remember(finding, model="m")
 
         # Act
         await cache.save(make_result(make_item("new")))

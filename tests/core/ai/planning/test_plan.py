@@ -4,8 +4,8 @@ import pytest
 from pydantic import ValidationError
 
 from core.ai.chat import Chat
-from core.ai.planning.models import Plan, Task
-from core.ai.planning.plan import plan_tasks, replan_tasks
+from core.ai.planning.plan import Plan, plan_tasks, replan_tasks
+from core.models.search import Task
 from tests.core.ai.planning.builders import make_agent
 from tests.support import fakes
 

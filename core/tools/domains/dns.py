@@ -16,11 +16,11 @@ from pydantic import Field
 
 from config.sections.tools import DnsSettings
 from core.exceptions import ToolError
-from core.tools.contract.models import Item
-from core.tools.contract.tool import tool
+from core.models.results import Item
 from core.tools.domains.domain import Domain, DomainResult
 from core.tools.gateways.network import Network
 from core.tools.gateways.resolver import ask_dns
+from core.tools.tool import tool
 from core.utils.lists import unique
 
 

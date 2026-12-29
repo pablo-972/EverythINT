@@ -5,9 +5,9 @@ import pytest
 
 from config.sections.tools import DnsSettings, ToolsSettings
 from core.exceptions import ToolError
-from core.tools.contract.models import Item
-from core.tools.contract.tool import tool
+from core.models.results import Item
 from core.tools.gateways.network import Network
+from core.tools.tool import tool
 from tests.support.builders import load_defaults, make_item
 
 

@@ -4,7 +4,8 @@ from config.sections.cache import CacheSettings
 from core.db.cache import ToolCache
 from core.db.database import CacheEntry, Sessions
 from core.db.memory import Memory
-from core.tools.contract.models import ToolResult
+from core.models.findings import Finding
+from core.models.results import ToolResult
 from tests.support.builders import make_result
 
 
@@ -13,7 +14,8 @@ OFF = CacheSettings(max_age_hours=0)
 
 
 async def remember(memory: Memory, result: ToolResult, seen: str) -> None:
-    await memory.remember(result, request="ip", model="m", seen=seen, leads=[])
+    finding = Finding(result=result, request="ip", seen=seen, leads=["a.com"])
+    await memory.remember(finding, model="m")
 
 
 async def store(sessions: Sessions, result: ToolResult, hours: int) -> None:
@@ -40,8 +42,10 @@ class TestRecall:
         recalled = await memory.recall("example.com")
 
         # Assert
-        assert [recollection.seen for recollection in recalled] == ["last"]
+        assert [finding.seen for finding in recalled] == ["last"]
         assert recalled[0].request == "ip"
+        assert recalled[0].leads == ["a.com"]
+        assert recalled[0].is_remembered
 
     async def test_does_not_take_a_subdomain_for_its_domain(
         self,
@@ -70,7 +74,7 @@ class TestRecall:
         recalled = await Memory(sessions, ONE_DAY).recall("example.com")
 
         # Assert
-        tools = [recollection.result.tool for recollection in recalled]
+        tools = [finding.result.tool for finding in recalled]
         assert tools == ["newer", "older"]
 
     async def test_gives_nothing_when_it_is_off(
@@ -114,7 +118,7 @@ class TestRemember:
 
         # Assert
         recalled = await memory.recall("example.com")
-        assert [recollection.seen for recollection in recalled] == [""]
+        assert [finding.seen for finding in recalled] == [""]
 
     async def test_does_not_tie_a_run_without_cache_to_an_older_one(
         self,
@@ -128,4 +132,4 @@ class TestRemember:
 
         # Assert
         recalled = await Memory(sessions, ONE_DAY).recall("example.com")
-        assert [recollection.seen for recollection in recalled] == [""]
+        assert [finding.seen for finding in recalled] == [""]

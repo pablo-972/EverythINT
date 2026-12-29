@@ -1,10 +1,9 @@
-from typing import Any
+from datetime import UTC, datetime
 
-from core.ai.agents.models import Step
-from core.ai.planning.models import Evaluation, SearchResult, TaskResult
+from core.models.search import Evaluation, SearchResult, TaskResult
 from core.report.build import build_report
 from tests.core.ai.planning.builders import make_task_result
-from tests.support.builders import make_item, make_result
+from tests.support.builders import make_finding, make_item
 
 
 def make_search(*tasks: TaskResult, rounds: int = 1) -> SearchResult:
@@ -24,10 +23,6 @@ def make_search(*tasks: TaskResult, rounds: int = 1) -> SearchResult:
         evaluations=evaluations,
         tokens=500,
     )
-
-
-def make_step(*items: Any, **result: Any) -> Step:
-    return Step(reason="why", result=make_result(*items, **result))
 
 
 class TestBuildReport:
@@ -71,9 +66,9 @@ class TestBuildReport:
 
     def test_groups_what_was_found_once_by_name_and_type(self) -> None:
         # Arrange
-        first = make_step(make_item("2"), make_item("1"))
-        second = make_step(make_item("1"), make_item("x", name="a.com"))
-        search = make_search(make_task_result(steps=[first, second]))
+        first = make_finding(make_item("2"), make_item("1"))
+        second = make_finding(make_item("1"), make_item("x", name="a.com"))
+        search = make_search(make_task_result(findings=[first, second]))
 
         # Act
         report = build_report(search)
@@ -101,8 +96,10 @@ class TestBuildReport:
 
     def test_keeps_why_a_step_and_a_task_failed(self) -> None:
         # Arrange
-        step = make_step(error="HTTP 503")
-        search = make_search(make_task_result(steps=[step], error="no model"))
+        finding = make_finding(error="HTTP 503")
+        search = make_search(
+            make_task_result(findings=[finding], error="no model")
+        )
 
         # Act
         report = build_report(search)
@@ -114,8 +111,8 @@ class TestBuildReport:
 
     def test_counts_each_result_once(self) -> None:
         # Arrange
-        step = make_step(make_item("1"), make_item("2"))
-        task = make_task_result(steps=[step, step])
+        finding = make_finding(make_item("1"), make_item("2"))
+        task = make_task_result(findings=[finding, finding])
 
         # Act
         stats = build_report(make_search(task)).stats
@@ -124,3 +121,20 @@ class TestBuildReport:
         assert stats.tools_run == 2
         assert stats.results == 2
         assert stats.tokens == 500
+
+    def test_has_what_was_remembered_without_counting_it_as_run(self) -> None:
+        # Arrange
+        yesterday = datetime(2026, 1, 1, tzinfo=UTC)
+        remembered = make_finding(make_item("1"))
+        remembered.remembered_at = yesterday
+        search = make_search(make_task_result(findings=[remembered]))
+
+        # Act
+        report = build_report(search)
+
+        # Assert
+        domains = report.agents["domains"]
+        assert domains.found == {"example.com": {"a": ["1"]}}
+        assert domains.tasks[0].steps[0].remembered_at == yesterday
+        assert report.stats.tools_run == 0
+        assert report.stats.results == 1

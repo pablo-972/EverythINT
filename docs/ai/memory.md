@@ -61,8 +61,9 @@ flowchart LR
 4. Each new result is kept in the cache, and what the model saw in it, in the
    memory.
 
-They are not steps of this agent: its `AgentResult` has them apart, in
-`recalled`, so that the planner evaluates them too.
+They are the first of the `findings` of its `AgentResult`, with the time they
+ran in `remembered_at`, so the planner evaluates them and the report shows
+them too.
 
 
 ## Limits

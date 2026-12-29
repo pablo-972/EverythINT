@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Any
 
 from cli.console.report import MAX_VALUES, NOT_CHECKED, render_report
@@ -8,6 +9,7 @@ from tests.support.builders import make_report
 def make_step(**changes: Any) -> StepReport:
     values: dict[str, Any] = {
         "tool": "dns",
+        "remembered_at": None,
         "reason": "the IP is missing",
         "params": {"domains": ["a.com", "b.com"], "limit": 3},
         "results": 2,
@@ -67,6 +69,19 @@ class TestRender:
         # Assert
         lines = [line.split() for line in text.splitlines()]
         assert ["error", "HTTP", "503"] in lines
+
+    def test_marks_what_was_remembered_and_does_not_number_it(self) -> None:
+        # Arrange
+        ran_at = datetime(2026, 1, 2, 1, tzinfo=UTC)
+        steps = [make_step(tool="whois", remembered_at=ran_at), make_step()]
+
+        # Act
+        text = render_report(make_report(steps=steps))
+
+        # Assert
+        assert "- › whois" in text  # noqa: RUF001
+        assert "2 hours ago, remembered" in text
+        assert "1 › dns" in text  # noqa: RUF001
 
     def test_a_long_error_leaves_room_for_the_parameters(self) -> None:
         # Arrange

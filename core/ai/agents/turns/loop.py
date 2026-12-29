@@ -1,13 +1,13 @@
 from dataclasses import dataclass, field
 
-from core.ai.agents.models import Step
 from core.ai.agents.turns.choose import choose_tool, fill_params
 from core.ai.agents.turns.context import Context
 from core.ai.agents.turns.observe import Observation, observe
 from core.db.memory import Memory
-from core.tools.contract.models import Params, ToolResult
-from core.tools.contract.tool import Tool
+from core.models.findings import Finding
+from core.models.results import Params, ToolResult
 from core.tools.runner import ToolRunner
+from core.tools.tool import Tool
 from core.utils.logger import get_logger
 
 
@@ -19,15 +19,14 @@ MAX_REPEATS = 2
 
 @dataclass
 class AgentLoop:
-    """The turns of one run. If the model fails in one, the steps until then
-    are still here."""
+    """The turns of one run. If the model fails in one, the findings until
+    then are still in the context."""
 
     agent_name: str
     question: str
     context: Context
     tools: ToolRunner
     memory: Memory
-    steps: list[Step] = field(default_factory=list)
     seen: list[str] = field(default_factory=list)
     """What the model said each time it looked at some results."""
 
@@ -42,7 +41,7 @@ class AgentLoop:
             tool, reason = await choose_tool(self.context, repeated)
             if tool is None:
                 logger.info("%s is done: %s", self.agent_name, reason)
-                if not self.context.results:
+                if not self.context.findings:
                     # Nothing was looked up: this is all its answer.
                     self.seen.append(reason)
                 return
@@ -69,30 +68,25 @@ class AgentLoop:
                 return
             logger.info("%s follows: %s", self.agent_name, ", ".join(pending))
 
-    async def look_back(self, remembered: list[ToolResult]) -> None:
-        """Look at the results of earlier searches, without any step."""
-        observation = await self._observe(remembered)
+    async def look_back(self) -> None:
+        """Look again at the findings, all of them remembered, without any
+        step."""
+        results = [finding.result for finding in self.context.findings]
+        observation = await self._observe(results)
         logger.info("%s remembers: %s", self.agent_name, observation.answer)
 
     async def _take_step(self, tool: Tool, params: Params, reason: str) -> None:
         """Run the tool, look at what it found and remember it."""
         result = await self.tools.run(tool, params)
-        self.context.results.append(result)
-        step = Step(reason=reason, result=result)
+        finding = Finding(result=result, reason=reason, request=self.question)
         # Kept before observing, in case the model fails then.
-        self.steps.append(step)
+        self.context.findings.append(finding)
 
         observation = await self._observe([result])
-        step.seen = observation.answer
-        step.leads = observation.leads
-        await self.memory.remember(
-            result,
-            request=self.question,
-            model=self.context.settings.name,
-            seen=step.seen,
-            leads=step.leads,
-        )
-        logger.info("%s sees: %s", self.agent_name, step.seen)
+        finding.seen = observation.answer
+        finding.leads = observation.leads
+        await self.memory.remember(finding, model=self.context.settings.name)
+        logger.info("%s sees: %s", self.agent_name, finding.seen)
 
     async def _observe(self, results: list[ToolResult]) -> Observation:
         observation = await observe(self.context, results)

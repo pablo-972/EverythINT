@@ -1,7 +1,7 @@
 from typing import Any
 
-from core.ai.agents.models import Agent, AgentResult
-from core.ai.planning.models import Task, TaskResult
+from core.ai.agents.agent import Agent
+from core.models.search import AgentResult, Task, TaskResult
 from core.tools.domains.domain import clean_domain
 
 
@@ -16,7 +16,7 @@ def make_agent(name: str = "domains") -> Agent:
 
 def make_agent_result(**changes: Any) -> AgentResult:
     values: dict[str, Any] = {
-        "steps": [],
+        "findings": [],
         "answer": "nothing",
         "leads": [],
         "tokens": 100,

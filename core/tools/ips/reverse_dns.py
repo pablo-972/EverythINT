@@ -1,11 +1,11 @@
 from dns import rdatatype, reversename
 
 from config.sections.tools import DnsSettings
-from core.tools.contract.models import Item
-from core.tools.contract.tool import tool
+from core.models.results import Item
 from core.tools.gateways.network import Network
 from core.tools.gateways.resolver import ask_dns
 from core.tools.ips.address import IpAddress, IpResult
+from core.tools.tool import tool
 
 
 @tool

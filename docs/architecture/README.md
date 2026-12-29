@@ -122,15 +122,22 @@ core/
     orchestrator.py         run_search(): the planner, the agents, the network
                             and the database
     exceptions.py           The exceptions of the models, agents and tools
+    models/                 What several packages share. What only one uses
+                            stays in it
+        results.py          Item, Params and ToolResult: what a tool takes and
+                            gives
+        findings.py         Finding: a result, new or remembered, and what a
+                            model saw in it
+        search.py           SearchResult, with its tasks, what each agent
+                            answered and the evaluations
     ai/
         planner.py          Planner: the entry point of the AI
         planning/           The turns of the planner
-            models.py       Task, Plan, TaskResult, Evaluation, SearchResult
             plan.py         Plan and plan again
             evaluate.py     Evaluate a round
         agents/
+            agent.py        Agent: its tools and what it takes
             registry.py     AGENTS: every agent the planner may launch
-            models.py       Agent, Step and AgentResult
             runner.py       AgentRunner: runs an agent on a target
             turns/          The turns of one run
                 loop.py     AgentLoop: takes the turns until it is done
@@ -140,11 +147,9 @@ core/
         chat.py             Chat: talks to a model and remembers
         ollama_models.py    Pulls and removes the models of Ollama
     tools/
+        tool.py             Tool and @tool
+        schema.py           Reads a tool function: its description and params
         runner.py           ToolRunner: runs a tool, or takes it from the cache
-        contract/           What a tool is and what it returns
-            tool.py         @tool and Tool
-            schema.py       Reads a tool function: its description and params
-            models.py       Item, Params and ToolResult: what goes in and out
         gateways/           How a tool reaches the outside
             network.py      Network: all the HTTP of the tools
             resolver.py     ask_dns(): DNS over HTTPS
@@ -163,9 +168,10 @@ core/
         cache.py            ToolCache: the results of the tools, used again
         memory.py           Memory: what the models saw in those results
     utils/
-        lists.py            unique(): a list without repeated values
+        lists.py            unique() and sort_lists()
         logger.py           The logging setup
-        text.py             clean_line(): outside text, safe in a prompt
+        text.py             clean_line(): outside text, safe in a prompt, and
+                            describe_age()
 ```
 
 

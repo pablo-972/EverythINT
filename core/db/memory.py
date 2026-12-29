@@ -1,26 +1,12 @@
 import json
 from datetime import UTC, datetime, timedelta
 
-from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from config.sections.cache import CacheSettings
 from core.db.database import CacheEntry, MemoryEntry, Sessions, params_key
-from core.tools.contract.models import ToolResult
-
-
-class Recollection(BaseModel):
-    """A result of the cache, and what a model saw in it the last time."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    result: ToolResult
-    ran_at: datetime
-    request: str = ""
-    """What that model was looking for."""
-
-    seen: str = ""
+from core.models.findings import Finding
 
 
 class Memory:
@@ -34,9 +20,9 @@ class Memory:
         self.sessions = sessions
         self.max_age = timedelta(hours=settings.max_age_hours)
 
-    async def recall(self, name: str) -> list[Recollection]:
+    async def recall(self, name: str) -> list[Finding]:
         """The results of the cache that took that name as a parameter, the
-        newest first, each with what a model saw in it."""
+        newest first, each with what a model saw in it the last time."""
         if not self.max_age:
             return []
 
@@ -55,20 +41,13 @@ class Memory:
         )
         async with self.sessions() as session:
             entries = await session.scalars(query)
-            return [_recollect(entry) for entry in entries]
+            return [_to_finding(entry) for entry in entries]
 
-    async def remember(
-        self,
-        result: ToolResult,
-        *,
-        request: str,
-        model: str,
-        seen: str,
-        leads: list[str],
-    ) -> None:
+    async def remember(self, finding: Finding, *, model: str) -> None:
         """Keep what the model saw, if its result is in the cache. A run
         that is not kept there may have an older one, which is not what the
         model saw."""
+        result = finding.result
         if not self.max_age or result.error is not None:
             return
 
@@ -76,10 +55,10 @@ class Memory:
         entry = MemoryEntry(
             tool=result.tool,
             params=key,
-            request=request,
+            request=finding.request,
             model=model,
-            seen=seen,
-            leads=json.dumps(leads),
+            seen=finding.seen,
+            leads=json.dumps(finding.leads),
             seen_at=datetime.now(UTC),
         )
         async with self.sessions.begin() as session:
@@ -88,14 +67,12 @@ class Memory:
                 session.add(entry)
 
 
-def _recollect(entry: CacheEntry) -> Recollection:
-    if not entry.memories:
-        return Recollection(result=entry.to_result(), ran_at=entry.ran_at)
+def _to_finding(entry: CacheEntry) -> Finding:
+    finding = Finding(result=entry.to_result(), remembered_at=entry.ran_at)
+    if entry.memories:
+        last = entry.memories[0]
+        finding.request = last.request
+        finding.seen = last.seen
+        finding.leads = json.loads(last.leads)
 
-    last = entry.memories[0]
-    return Recollection(
-        result=entry.to_result(),
-        ran_at=entry.ran_at,
-        request=last.request,
-        seen=last.seen,
-    )
+    return finding

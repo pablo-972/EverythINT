@@ -1,6 +1,8 @@
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
 
+from core.models.findings import Finding
+from core.models.results import Item
+from core.models.search import SearchResult, TaskResult
 from core.report.models import (
     AgentReport,
     Answer,
@@ -13,16 +15,10 @@ from core.report.models import (
     StepReport,
     TaskReport,
 )
-from core.tools.contract.models import Item
 from core.utils.lists import unique
 
 
-if TYPE_CHECKING:
-    from core.ai.agents.models import Step
-    from core.ai.planning.models import SearchResult, TaskResult
-
-
-def build_report(search: "SearchResult") -> Report:
+def build_report(search: SearchResult) -> Report:
     evaluation = search.evaluation
     return Report(
         request=search.request,
@@ -39,7 +35,7 @@ def build_report(search: "SearchResult") -> Report:
     )
 
 
-def _build_rounds(search: "SearchResult") -> list[Round]:
+def _build_rounds(search: SearchResult) -> list[Round]:
     rounds = []
     for number, evaluation in enumerate(search.evaluations, start=1):
         tasks = []
@@ -69,7 +65,7 @@ def _build_rounds(search: "SearchResult") -> list[Round]:
     return rounds
 
 
-def _build_agents(search: "SearchResult") -> dict[str, AgentReport]:
+def _build_agents(search: SearchResult) -> dict[str, AgentReport]:
     """In the order the agents first ran."""
     by_agent: dict[str, list[TaskResult]] = {}
     for task_result in search.tasks:
@@ -88,7 +84,7 @@ def _build_agents(search: "SearchResult") -> dict[str, AgentReport]:
     return agents
 
 
-def _collect_found(tasks: list["TaskResult"]) -> Found:
+def _collect_found(tasks: list[TaskResult]) -> Found:
     """Sorted by name and type, with each value once."""
     values: dict[tuple[str, str], list[str]] = {}
     for item in _list_items(tasks):
@@ -106,36 +102,39 @@ def _collect_found(tasks: list["TaskResult"]) -> Found:
     return found
 
 
-def _build_task(task_result: "TaskResult") -> TaskReport:
+def _build_task(task_result: TaskResult) -> TaskReport:
     result = task_result.result
     return TaskReport(
         round=task_result.round,
         target=task_result.task.target,
         missing=task_result.task.missing,
-        steps=[_build_step(step) for step in result.steps],
+        steps=[_build_step(finding) for finding in result.findings],
         answer=result.answer,
         checked=result.is_checked,
         stopped=result.error,
     )
 
 
-def _build_step(step: "Step") -> StepReport:
-    run = step.result
+def _build_step(finding: Finding) -> StepReport:
+    run = finding.result
     return StepReport(
         tool=run.tool,
-        reason=step.reason,
+        remembered_at=finding.remembered_at,
+        reason=finding.reason,
         params=run.params,
         results=len(run.results),
         error=run.error,
-        seen=step.seen,
-        leads=step.leads,
+        seen=finding.seen,
+        leads=finding.leads,
     )
 
 
-def _build_stats(search: "SearchResult") -> Stats:
+def _build_stats(search: SearchResult) -> Stats:
     tools_run = 0
     for task_result in search.tasks:
-        tools_run += len(task_result.result.steps)
+        for finding in task_result.result.findings:
+            if not finding.is_remembered:
+                tools_run += 1
 
     return Stats(
         rounds=len(search.evaluations),
@@ -145,11 +144,11 @@ def _build_stats(search: "SearchResult") -> Stats:
     )
 
 
-def _list_items(tasks: list["TaskResult"]) -> list[Item]:
-    """Every result of every tool the tasks ran, in order, each once."""
+def _list_items(tasks: list[TaskResult]) -> list[Item]:
+    """Every result the tasks found or remembered, in order, each once."""
     items: list[Item] = []
     for task_result in tasks:
-        for step in task_result.result.steps:
-            items += step.result.results
+        for finding in task_result.result.findings:
+            items += finding.result.results
 
     return unique(items)

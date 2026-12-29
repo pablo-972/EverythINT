@@ -1,11 +1,11 @@
 from typing import Annotated, Any, Literal
 
-from pydantic import Field, create_model, model_validator
+from pydantic import BaseModel, Field, create_model, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
-from core.ai.agents.models import Agent
+from core.ai.agents.agent import Agent
 from core.ai.chat import Chat
-from core.ai.planning.models import Plan, Task
+from core.models.search import Task
 from core.utils.lists import unique
 from core.utils.logger import get_logger
 
@@ -49,6 +49,12 @@ Plan new tasks only for what is missing. Answer in JSON:
   - "question": what the agent finds on its target, of what is missing.
     The agent only sees this.
 """
+
+
+class Plan(BaseModel):
+    # Before the tasks, so that the model thinks before it writes them.
+    reason: str
+    tasks: list[Task]
 
 
 async def plan_tasks(
