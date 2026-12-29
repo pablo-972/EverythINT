@@ -18,12 +18,13 @@ flowchart LR
     domains --> dns[dns]
     domains --> whois[whois]
     ips --> ip_whois[ip_whois]
+    ips --> reverse_dns[reverse_dns]
 ```
 
 | Agent | Target | Tools |
 | --- | --- | --- |
 | [domains](domains.md) | A domain or one of its names | [crt.sh, subfinder, DNS, whois](../../tools/domains/README.md) |
-| [ips](ips.md) | A public IP address | [whois of IP addresses](../../tools/ips/README.md) |
+| [ips](ips.md) | A public IP address | [whois and reverse DNS of IP addresses](../../tools/ips/README.md) |
 
 
 ## What Makes an Agent

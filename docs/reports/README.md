@@ -52,6 +52,10 @@ rounds: 1 · tools run: 1 · results: 2 · tokens: 1,840
 ```
 
 Each type of a name shows at most five values; the files have all of them.
+An answer with `?` instead of `✓` is not checked: some of it is what a model
+knows, and no tool found it. The JSON says it in `checked`, and the STIX report
+at the start of its description.
+
 The width is limited to 100 columns, and the colors are only used when the
 output is a terminal.
 
@@ -65,7 +69,7 @@ code of the agents changes:
 {
   "request": "the mail servers of example.com",
   "created_at": "2026-12-06T20:57:14Z",
-  "answer": {"text": "...", "achieved": true, "missing": ""},
+  "answer": {"text": "...", "achieved": true, "missing": "", "checked": true},
   "planner": [
     {"round": 1, "tasks": [{"agent": "domains", "target": "example.com", "missing": ""}],
      "evaluation": {"achieved": true, "missing": ""}}
@@ -77,7 +81,7 @@ code of the agents changes:
         {"round": 1, "target": "example.com", "missing": "",
          "steps": [{"tool": "dns", "reason": "...", "params": {...}, "results": 2,
                     "error": null, "seen": "...", "leads": []}],
-         "answer": "...", "stopped": null}
+         "answer": "...", "checked": true, "stopped": null}
       ]
     }
   },
@@ -87,7 +91,7 @@ code of the agents changes:
 
 | Part | Holds |
 | --- | --- |
-| `answer` | The answer to the request, and what is missing |
+| `answer` | The answer to the request, what is missing, and whether it is checked |
 | `planner` | Each round: the tasks it gave and its evaluation |
 | `agents.<name>.found` | Every value found, by name and type, once |
 | `agents.<name>.tasks` | Each task, step by step: tool, why, parameters, results, error, what the model saw and its leads |
@@ -121,7 +125,7 @@ answer, and one object for each thing found:
 | An IP address that was looked up | `ipv4-addr` or `ipv6-addr` |
 | `a`, `aaaa` | `ipv4-addr`, `ipv6-addr`, in `resolves_to_refs` of the domain |
 | `cname` | `domain-name`, in `resolves_to_refs` of the alias |
-| `mx`, `ns`, `subdomain`, `related_domain` | A `relationship` `related-to`, with the type as its description |
+| `mx`, `ns`, `subdomain`, `related_domain`, `hostname` | A `relationship` `related-to`, with the type as its description |
 | Anything else, such as `txt` or `holder` | A `note` about the domain or the address |
 
 The ids of domains and addresses come from their value, as the standard

@@ -42,6 +42,9 @@ class AgentLoop:
             tool, reason = await choose_tool(self.context, repeated)
             if tool is None:
                 logger.info("%s is done: %s", self.agent_name, reason)
+                if not self.context.results:
+                    # Nothing was looked up: this is all its answer.
+                    self.seen.append(reason)
                 return
             logger.info("%s chooses %s: %s", self.agent_name, tool.name, reason)
 

@@ -27,6 +27,8 @@ LABEL_WIDTH = 7
 # Before each step. Not a quote, as ruff thinks.
 STEP_MARK = "›"  # noqa: RUF001
 
+NOT_CHECKED = "not checked: it is what the model knows, no tool found it"
+
 
 def render_report(report: Report) -> str:
     """For a terminal, with colors when it has them. The same parts as the
@@ -58,11 +60,15 @@ def _render_section(title: str, content: RenderableType) -> RenderableType:
 
 def _render_answer(report: Report) -> RenderableType:
     answer = report.answer
-    mark = ("✓ ", "green") if answer.achieved else ("✗ ", "yellow")
+    mark = ("✗ ", "yellow")
+    if answer.achieved:
+        mark = ("✓ ", "green") if answer.checked else ("? ", "yellow")
 
     parts: list[RenderableType] = [Text.assemble(mark, answer.text)]
     if answer.missing:
         parts.append(Text(f"  missing: {answer.missing}", "yellow"))
+    if not answer.checked:
+        parts.append(Text(f"  {NOT_CHECKED}", "yellow"))
     return Group(*parts)
 
 
@@ -164,6 +170,8 @@ def _render_task(task: TaskReport) -> RenderableType:
 
     closing = _build_details()
     closing.add_row("answer", _or_none(task.answer))
+    if not task.checked:
+        closing.add_row("", Text(NOT_CHECKED, style="yellow"))
     if task.stopped:
         closing.add_row("stopped", Text(task.stopped, style="red"))
     parts.append(_indent(closing, 2))

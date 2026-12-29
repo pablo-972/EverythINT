@@ -147,11 +147,12 @@ core/
             models.py       Item, Params and ToolResult: what goes in and out
         gateways/           How a tool reaches the outside
             network.py      Network: all the HTTP of the tools
+            resolver.py     ask_dns(): DNS over HTTPS
             program.py      find_program(), run_program(): programs, such as
                             subfinder
         domains/            domain.py, crtsh.py, subfinder.py, dns.py,
                             whois.py
-        ips/                address.py, ip_whois.py
+        ips/                address.py, ip_whois.py, reverse_dns.py
     report/
         models.py           Report: what a search did and found
         build.py            build_report(): a Report from a SearchResult

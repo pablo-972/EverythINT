@@ -50,6 +50,17 @@ class SearchResult(BaseModel):
     """Of the planner and the agents."""
 
     @property
+    def is_checked(self) -> bool:
+        """Whether every answer comes from results: the last one of each
+        agent on each target counts."""
+        last = {}
+        for task_result in self.tasks:
+            task = task_result.task
+            last[(task.agent, task.target)] = task_result.result.is_checked
+
+        return all(last.values())
+
+    @property
     def evaluation(self) -> Evaluation:
         """The last one, with the answer to the request."""
         return self.evaluations[-1]

@@ -102,12 +102,14 @@ class AgentRunner:
             logger.warning("%s stopped: %s", agent.name, exc)
             error = str(exc)
 
+        # What it saw in each step, in order: the last one alone would lose
+        # what the first tools found.
+        answer = " ".join(loop.seen)
         return AgentResult(
             steps=loop.steps,
             recalled=recollections,
-            # What it saw in each step, in order: the last one alone would
-            # lose what the first tools found.
-            answer=" ".join(loop.seen),
+            answer=answer,
+            is_checked=bool(context.results) or not answer,
             leads=context.pending_leads(),
             error=error,
             tokens=chat.tokens,

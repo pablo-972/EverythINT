@@ -1,15 +1,16 @@
 import inspect
 import re
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from config.sections.base import SettingsSection
+from core.tools.contract.models import Item
 from core.tools.gateways.network import Network
 
 
-ToolFunction = Callable[..., Any]
+ToolFunction = Callable[..., Awaitable[list[Item]]]
 
 # "name: text" in the Args section of a docstring.
 ARG_LINE = re.compile(r"(\w+): (.*)")

@@ -1,11 +1,8 @@
 import asyncio
 from typing import Annotated, Literal
 
-import httpx2
-
 # The tool is named dns, like the package: only its modules are imported.
-from dns import asyncquery, message, rcode, rdatatype
-from dns.exception import DNSException
+from dns import message, rcode, rdatatype
 from dns.rdata import Rdata
 from dns.rdtypes.ANY.CAA import CAA
 from dns.rdtypes.ANY.CNAME import CNAME
@@ -22,7 +19,8 @@ from core.exceptions import ToolError
 from core.tools.contract.models import Item
 from core.tools.contract.tool import tool
 from core.tools.domains.domain import Domain, DomainResult
-from core.tools.gateways.network import Network, describe_failure
+from core.tools.gateways.network import Network
+from core.tools.gateways.resolver import ask_dns
 from core.utils.lists import unique
 
 
@@ -99,31 +97,16 @@ async def _look_up(
     returned, not raised, so that the other lookups go on."""
     label = f"{record_type} of {domain}"
     name, query_type = _build_query(domain, record_type)
-    query = message.make_query(name, query_type)
     try:
         async with limit:
-            answer = await asyncquery.https(
-                query,
-                settings.url,
-                timeout=settings.timeout_seconds,
-                client=network.client,
-            )
-    except DNSException as exc:
+            answer = await ask_dns(network, settings, name, query_type)
+    except ToolError as exc:
         return [], f"{label}: {exc}"
-    except httpx2.HTTPError as exc:
-        return [], f"{label}: {describe_failure(exc)}"
-    except ValueError as exc:
-        # An answer that is not 2xx, whose next lines are its whole body.
-        return [], f"{label}: {str(exc).splitlines()[0]}"
-
-    status = answer.rcode()
-    if status not in (rcode.NOERROR, rcode.NXDOMAIN):
-        return [], f"{label}: DNS status {rcode.to_text(status)}"
 
     if record_type == "DMARC":
         return _read_dmarc(domain, answer), None
 
-    if status == rcode.NXDOMAIN:
+    if answer.rcode() == rcode.NXDOMAIN:
         missing = Item(
             name=domain,
             type=DomainResult.STATUS,

@@ -31,6 +31,7 @@ def build_report(search: "SearchResult") -> Report:
             text=evaluation.answer,
             achieved=evaluation.is_achieved,
             missing=evaluation.missing,
+            checked=search.is_checked,
         ),
         planner=_build_rounds(search),
         agents=_build_agents(search),
@@ -113,6 +114,7 @@ def _build_task(task_result: "TaskResult") -> TaskReport:
         missing=task_result.task.missing,
         steps=[_build_step(step) for step in result.steps],
         answer=result.answer,
+        checked=result.is_checked,
         stopped=result.error,
     )
 

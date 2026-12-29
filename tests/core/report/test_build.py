@@ -42,6 +42,17 @@ class TestBuildReport:
         assert report.answer.text == "answer 2"
         assert report.answer.achieved
 
+    def test_says_when_the_answer_is_not_checked(self) -> None:
+        # Arrange
+        search = make_search(make_task_result(is_checked=False))
+
+        # Act
+        report = build_report(search)
+
+        # Assert
+        assert not report.answer.checked
+        assert not report.agents["domains"].tasks[0].checked
+
     def test_puts_each_task_in_its_round(self) -> None:
         # Arrange
         search = make_search(

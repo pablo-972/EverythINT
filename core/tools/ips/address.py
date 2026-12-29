@@ -34,3 +34,6 @@ class IpResult(StrEnum):
     HOLDER = "holder"
     COUNTRY = "country"
     REGISTERED = "registered"
+
+    HOSTNAME = "hostname"
+    """The name of the address in DNS, such as mail.example.com."""

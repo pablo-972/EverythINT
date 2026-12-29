@@ -59,6 +59,12 @@ internet provider. Who uses each address is not in the registration.
 Not every registry gives it: for `8.8.8.8`, ARIN gives none. When there is
 one, it is the country of the registration, not where the machine is.
 
+### There is no hostname
+
+Many addresses have none: only whoever holds the address can give it one. When
+it is a generic one, such as `ec2-192-0-2-1.compute-1.amazonaws.com`, it is the
+name of the provider for that machine.
+
 ### `no answer in 30 seconds`
 
 The registry, or the list of IANA, took more than `max_seconds`. Try again

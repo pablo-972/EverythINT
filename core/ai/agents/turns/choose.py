@@ -20,12 +20,10 @@ Choose the tool to use now. Answer in JSON:
 
 DONE = "done"
 
-
 REPEATED = """
 You already ran {tool} with those parameters. Choose another tool, or other
 parameters.
 """
-
 
 FILL_PARAMS = """\
 You have chosen the tool {tool}: {description}

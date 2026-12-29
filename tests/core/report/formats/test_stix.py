@@ -58,6 +58,18 @@ class TestRender:
         assert relationship["target_ref"] == target["id"]
         assert relationship["description"] == type_
 
+    def test_the_hostname_of_an_address_is_a_relationship(self) -> None:
+        # Act
+        objects = render_objects({"192.0.2.1": {"hostname": ["example.com"]}})
+
+        # Assert
+        [address] = objects["ipv4-addr"]
+        [domain] = objects["domain-name"]
+        [relationship] = objects["relationship"]
+        assert relationship["source_ref"] == address["id"]
+        assert relationship["target_ref"] == domain["id"]
+        assert relationship["description"] == "hostname"
+
     def test_the_rest_is_a_note_about_the_domain(self) -> None:
         # Act
         objects = render_objects({"example.com": {"txt": ["v=spf1 -all"]}})
@@ -90,6 +102,14 @@ class TestRender:
             objects["note"][0]["id"],
         ]
         assert report["published"] == "2026-01-02T03:04:05Z"
+
+    def test_says_when_the_answer_is_not_checked(self) -> None:
+        # Act
+        bundle = json.loads(render(make_report(checked=False)))
+
+        # Assert
+        [report] = [o for o in bundle["objects"] if o["type"] == "report"]
+        assert report["description"].startswith("Not checked")
 
     def test_an_empty_report_points_at_evint(self) -> None:
         # Act

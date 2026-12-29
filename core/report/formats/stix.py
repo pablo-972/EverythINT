@@ -19,8 +19,8 @@ IDENTITY_CREATED = "2026-11-28T00:00:00Z"
 # Results that say what a name resolves to.
 RESOLVES_TO = ("a", "aaaa", "cname")
 
-# Results that are another name related to a name.
-RELATED = ("mx", "ns", "subdomain", "related_domain")
+# Results that are another name related to a name or to an address.
+RELATED = ("mx", "ns", "subdomain", "related_domain", "hostname")
 
 StixObject = dict[str, Any]
 
@@ -148,8 +148,8 @@ def _build_relationship(
     type_: str,
     value: str,
 ) -> StixObject | None:
-    """related-to from the name to another one, such as its mail server, or
-    None if the result is not another name."""
+    """related-to from what was looked up to another name, such as its mail
+    server, or None if the result is not another name."""
     if source is None or type_ not in RELATED:
         return None
 
@@ -210,10 +210,17 @@ def _build_report(
         "type": "report",
         "id": report_id,
         "name": report.request,
-        "description": report.answer.text,
+        "description": _describe_answer(report),
         "report_types": ["observed-data"],
         "object_refs": refs,
     }
+
+
+def _describe_answer(report: Report) -> str:
+    if report.answer.checked:
+        return report.answer.text
+
+    return f"Not checked, from what a model knows: {report.answer.text}"
 
 
 def _stamp(stix_object: StixObject, created: str) -> StixObject:

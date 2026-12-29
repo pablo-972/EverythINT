@@ -30,6 +30,8 @@ class SubfinderSettings(SettingsSection):
 
 
 class DnsSettings(SettingsSection):
+    """Of every tool that asks DNS: dns and reverse_dns."""
+
     url: str = Field(pattern="^https://")
     timeout_seconds: float = Field(gt=0)
     max_concurrent: int = Field(ge=1)

@@ -74,7 +74,7 @@ sequenceDiagram
 | The parameters | The agent's model | Validated by the types of the tool |
 | Which leads to follow | The agent's model | Only names in the results, at most `max_leads` |
 | Running a tool | The code | A model never gets a shell |
-| When to stop | Both | The model says `done`; the code limits the rounds, the steps and the repeats |
+| When to stop | Both | The model says `done`; the code limits the rounds, the steps and the repeats, and sends again what no tool checked |
 
 
 ## What Comes From Outside

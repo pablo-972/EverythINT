@@ -35,7 +35,11 @@ class AgentResult(BaseModel):
     """What it started from: results of earlier searches on its target."""
 
     answer: str
-    """What the model saw in the last step."""
+    """What the model saw in each step, in order, or what it knows if it
+    looked nothing up."""
+
+    is_checked: bool = True
+    """False if the model answered with what it knows, without any result."""
 
     leads: list[str]
     """The ones it did not look into before it stopped."""

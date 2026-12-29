@@ -1,15 +1,14 @@
-import base64
-
 import httpx2
 import pytest
 
 # As in the tool: dns is also the name of the tool.
-from dns import message, rcode, rrset
+from dns import rcode
 
 from config.sections.tools import DnsSettings
 from core.exceptions import ToolError
 from core.tools.domains.dns import dns
 from tests.conftest import NetworkFactory
+from tests.support.fakes import FakeDnsServer
 
 
 SETTINGS = DnsSettings(
@@ -17,45 +16,6 @@ SETTINGS = DnsSettings(
     timeout_seconds=5,
     max_concurrent=2,
 )
-
-
-class FakeServer:
-    """A DNS over HTTPS server with these records: "<name> <type>" and the
-    text of the answer. The rest is the status given."""
-
-    def __init__(
-        self,
-        records: dict[str, list[str]],
-        status: rcode.Rcode = rcode.NOERROR,
-    ) -> None:
-        self.records = records
-        self.status = status
-
-    def __call__(self, request: httpx2.Request) -> httpx2.Response:
-        query = message.from_wire(self._read_wire(request))
-        question = query.question[0]
-        name = question.name.to_text(omit_final_dot=True)
-        answer = message.make_response(query)
-
-        key = f"{name} {question.rdtype.name}"
-        if key in self.records:
-            for line in self.records[key]:
-                answer.answer.append(self._parse(line))
-        else:
-            answer.set_rcode(self.status)
-
-        headers = {"Content-Type": "application/dns-message"}
-        return httpx2.Response(200, content=answer.to_wire(), headers=headers)
-
-    def _read_wire(self, request: httpx2.Request) -> bytes:
-        if request.method == "POST":
-            return request.content
-
-        return base64.urlsafe_b64decode(request.url.params["dns"] + "===")
-
-    def _parse(self, line: str) -> rrset.RRset:
-        name, type_, value = line.split(" ", 2)
-        return rrset.from_text(f"{name}.", 60, "IN", type_, value)
 
 
 class TestDns:
@@ -85,7 +45,7 @@ class TestDns:
     ) -> None:
         # Arrange
         line = f"example.com {type_} {record}"
-        network = make_network(FakeServer({f"example.com {type_}": [line]}))
+        network = make_network(FakeDnsServer({f"example.com {type_}": [line]}))
 
         # Act
         items = await dns.function(network, SETTINGS, ["example.com"], [type_])
@@ -101,7 +61,7 @@ class TestDns:
     ) -> None:
         # Arrange
         alias = "www.example.com CNAME example.com."
-        server = FakeServer(
+        server = FakeDnsServer(
             {
                 "www.example.com A": [alias, "example.com A 192.0.2.1"],
                 "www.example.com AAAA": [alias],
@@ -128,7 +88,7 @@ class TestDns:
         make_network: NetworkFactory,
     ) -> None:
         # Arrange
-        network = make_network(FakeServer({}, status=rcode.NXDOMAIN))
+        network = make_network(FakeDnsServer({}, status=rcode.NXDOMAIN))
 
         # Act
         items = await dns.function(network, SETTINGS, ["no.example.com"], ["A"])
@@ -144,7 +104,8 @@ class TestDns:
     ) -> None:
         # Arrange
         policy = '_dmarc.example.com TXT "v=DMARC1; p=reject"'
-        network = make_network(FakeServer({"_dmarc.example.com TXT": [policy]}))
+        server = FakeDnsServer({"_dmarc.example.com TXT": [policy]})
+        network = make_network(server)
 
         # Act
         items = await dns.function(
@@ -164,7 +125,7 @@ class TestDns:
         make_network: NetworkFactory,
     ) -> None:
         # Arrange
-        network = make_network(FakeServer({}, status=rcode.NXDOMAIN))
+        network = make_network(FakeDnsServer({}, status=rcode.NXDOMAIN))
 
         # Act
         items = await dns.function(
@@ -185,7 +146,7 @@ class TestDns:
     ) -> None:
         # Arrange
         records = {"example.com A": ["example.com A 192.0.2.1"]}
-        network = make_network(FakeServer(records, status=rcode.SERVFAIL))
+        network = make_network(FakeDnsServer(records, status=rcode.SERVFAIL))
 
         # Act
         with pytest.raises(ToolError) as raised:

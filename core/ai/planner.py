@@ -6,6 +6,7 @@ from core.ai.chat import Chat
 from core.ai.planning.evaluate import evaluate
 from core.ai.planning.models import (
     Evaluation,
+    Plan,
     SearchResult,
     Task,
     TaskResult,
@@ -17,6 +18,8 @@ from core.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
+# What is missing when an agent answered with what its model knows.
+CHECK = "the result of a tool that confirms it: nothing was looked up yet"
 
 INTRO = """\
 You plan an investigation with public information. You do not search: you give
@@ -59,12 +62,25 @@ class Planner:
             tasks += results
 
             evaluation = await evaluate(self.chat, request, results)
-            evaluations.append(evaluation)
             is_last = round_number == self.settings.max_rounds
+            to_check = _list_unchecked(results)
+            if to_check and not is_last:
+                # Achieved or not, it is not good enough while there is a
+                # round to check it.
+                changes = {"is_achieved": False, "missing": CHECK}
+                evaluation = evaluation.model_copy(update=changes)
+
+            evaluations.append(evaluation)
             if evaluation.is_achieved or is_last:
                 break
 
             round_number += 1
+            if to_check:
+                # The same tasks go again, without asking the model.
+                logger.info("not checked: the same agents look again")
+                plan = Plan(reason=CHECK, tasks=to_check)
+                continue
+
             done = [task_result.task for task_result in tasks]
             plan = await replan_tasks(
                 self.chat,
@@ -96,3 +112,14 @@ class Planner:
             logger.info("%s looks for: %s", task.agent, task.missing)
         result = await run_task(task)
         return TaskResult(task=task, round=round_number, result=result)
+
+
+def _list_unchecked(results: list[TaskResult]) -> list[Task]:
+    """The tasks answered with what a model knows, to be done again."""
+    tasks = []
+    for task_result in results:
+        if not task_result.result.is_checked:
+            task = task_result.task
+            tasks.append(task.model_copy(update={"missing": CHECK}))
+
+    return tasks

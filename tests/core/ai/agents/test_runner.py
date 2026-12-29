@@ -112,6 +112,24 @@ class TestRun:
         assert len(result.steps) == 1
         memory.remember.assert_not_awaited()
 
+    async def test_marks_what_the_model_knows_as_not_checked(
+        self,
+        model: FakeModel,
+        tools: Any,
+        memory: Any,
+    ) -> None:
+        # Arrange
+        model.answers = [choose("done", "it has www")]
+
+        # Act
+        result = await run_agent(tools, memory)
+
+        # Assert
+        assert result.answer == "it has www"
+        assert not result.is_checked
+        assert result.steps == []
+        memory.remember.assert_not_awaited()
+
     async def test_counts_the_tokens_of_its_chat(
         self,
         model: FakeModel,
@@ -197,6 +215,7 @@ class TestMemory:
         assert result.answer == "it has www"
         assert result.steps == []
         assert result.recalled == [recollection]
+        assert result.is_checked
         tools.run.assert_not_awaited()
 
     async def test_does_not_repeat_what_it_remembers(

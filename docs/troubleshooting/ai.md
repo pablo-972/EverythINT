@@ -7,8 +7,8 @@ How to write the request, the models, the agents and their answers.
 
 ### "Dime" is not "busca": the agent ends without looking anything up
 
-The log shows `is done` before any `running`, and the answer says that
-nothing was found.
+The log shows `is done` before any `running`, and the report marks the answer
+with `?`: it is what the model knows, and no tool checked it.
 
 Small models read the verb of the request literally: with "dime la IP de
 www.example.es" ("tell me"), a model of 2B answered from what it already knew

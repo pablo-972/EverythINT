@@ -42,7 +42,8 @@ error lists the ones that failed.
 
 ## Settings
 
-In `[tools.dns]` of `tools.toml`:
+In `[tools.dns]` of `tools.toml`. [reverse_dns](../ips/reverse_dns.md) uses
+the same server and timeout:
 
 | Option | Default | Meaning |
 | --- | --- | --- |

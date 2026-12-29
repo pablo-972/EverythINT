@@ -6,6 +6,7 @@ from core.tools.domains.subfinder import subfinder
 from core.tools.domains.whois import whois
 from core.tools.ips.address import clean_ip
 from core.tools.ips.ip_whois import ip_whois
+from core.tools.ips.reverse_dns import reverse_dns
 
 
 # Every agent the planner may launch. Each also needs its [agents.<name>] in
@@ -27,9 +28,9 @@ AGENTS = (
         description=(
             "Answers questions about a public IP address, such as 1.1.1.1 "
             "or 2606:4700::1111: who holds it, the block it is in, its "
-            "country and when it was registered."
+            "country, when it was registered and its hostname."
         ),
-        tools=(ip_whois,),
+        tools=(ip_whois, reverse_dns),
         clean_target=clean_ip,
     ),
 )

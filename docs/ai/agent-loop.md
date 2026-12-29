@@ -99,6 +99,12 @@ An agent that ends without new steps, because what it remembered already
 answers the question, looks at those results to write its answer, so the
 planner gets it.
 
+One that ends without steps and remembers nothing has no results to answer
+from: its answer is the reason the model gave for being done. It is marked as
+not checked, because nothing confirms it, and it is never kept in the memory.
+The planner then sends the same task again if there is a round left: see
+[Answers Nobody Checked](planner.md#answers-nobody-checked).
+
 
 ## What It Returns
 

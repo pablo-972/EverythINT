@@ -13,6 +13,8 @@ class Answer(BaseModel):
     text: str
     achieved: bool
     missing: str
+    checked: bool
+    """False if some of it is what a model knows, that no tool found."""
 
 
 class PlannedTask(BaseModel):
@@ -49,6 +51,9 @@ class TaskReport(BaseModel):
     missing: str
     steps: list[StepReport]
     answer: str
+    checked: bool
+    """False if the answer is what the model knows, without any result."""
+
     stopped: str | None
 
 

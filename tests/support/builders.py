@@ -88,6 +88,7 @@ def make_report(
     *,
     achieved: bool = True,
     missing: str = "",
+    checked: bool = True,
     steps: Iterable[StepReport] = (),
 ) -> Report:
     """One round with one task of the agent domains."""
@@ -100,6 +101,7 @@ def make_report(
         missing="",
         steps=list(steps),
         answer="It has one address.",
+        checked=checked,
         stopped=None,
     )
     planned = PlannedTask(agent="domains", target="example.com", missing="")
@@ -107,7 +109,12 @@ def make_report(
     return Report(
         request="the IP of example.com",
         created_at=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
-        answer=Answer(text="192.0.2.1", achieved=achieved, missing=missing),
+        answer=Answer(
+            text="192.0.2.1",
+            achieved=achieved,
+            missing=missing,
+            checked=checked,
+        ),
         planner=[Round(round=1, tasks=[planned], evaluation=evaluation)],
         agents={"domains": AgentReport(found=found, tasks=[task])},
         stats=Stats(rounds=1, tools_run=1, results=1, tokens=1500),

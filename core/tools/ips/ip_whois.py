@@ -22,9 +22,9 @@ async def ip_whois(
     settings: IpWhoisSettings,
     ip: IpAddress,
 ) -> list[Item]:
-    """Looks up who holds an IP address: the block it is in, the name the
-    registry gives it, the organization that holds it, its country and when
-    it was registered.
+    """Finds who holds an IP address: the organization, its country, the
+    block it is in, the name of that block and when it was registered. It
+    does not find its hostname.
 
     Args:
         ip: The public IP address, IPv4 or IPv6, such as 1.1.1.1.

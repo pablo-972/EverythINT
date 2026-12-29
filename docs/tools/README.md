@@ -30,8 +30,9 @@ async def crtsh(
   a line for every parameter.
 - Some parameters are given by the code, found by their type: a `Network`
   for a tool that goes out to the internet, and its class of settings
-  (`CrtshSettings`) for one with a section in `tools.toml`. Both are
-  optional, and the model never sees them.
+  (`CrtshSettings`) for one with a section in `tools.toml`. Two tools may
+  share a section, as `dns` and `reverse_dns` do. Both are optional, and the
+  model never sees them.
 - The types of the other parameters build the class that validates what the
   model writes, with the text of `Args:` as the description of each one.
   Its JSON schema is what the model follows. Limits go in `Annotated` with
@@ -79,7 +80,8 @@ when it takes an HTTP client: it gets `network.client`, an `httpx2`
 client, so its requests leave with the same settings. A library that cannot
 take one, such as an SDK with a client of its own, is not used. So when a
 proxy or Tor come, they apply to every tool at once. The tools that use DNS
-do it over HTTPS, so all their traffic goes through it too.
+do it over HTTPS, with `ask_dns()` (`core/tools/gateways/resolver.py`), so all
+their traffic goes through it too.
 
 Redirects are followed: some registries answer RDAP with one.
 
@@ -133,7 +135,7 @@ changing its URL. What the models saw in each result is kept next to it: see
 | Topic | Tools | Agent |
 | --- | --- | --- |
 | [Domains](domains/README.md) | [crtsh](domains/crtsh.md), [subfinder](domains/subfinder.md), [dns](domains/dns.md), [whois](domains/whois.md) | [domains](../ai/agents/domains.md) |
-| [IPs](ips/README.md) | [ip_whois](ips/ip_whois.md) | [ips](../ai/agents/ips.md) |
+| [IPs](ips/README.md) | [ip_whois](ips/ip_whois.md), [reverse_dns](ips/reverse_dns.md) | [ips](../ai/agents/ips.md) |
 
 
 ## Related Pages

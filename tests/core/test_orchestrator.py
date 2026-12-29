@@ -24,6 +24,9 @@ class TestRunSearch:
             plan("example.com"),
             choose("done"),
             evaluate(achieved=True),
+            # Nothing was looked up: the task goes again in the last round.
+            choose("done"),
+            evaluate(achieved=True),
         ]
 
         # Act

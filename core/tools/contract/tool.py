@@ -1,4 +1,4 @@
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, overload
 
@@ -8,14 +8,12 @@ from config.sections.base import SettingsSection
 from config.sections.tools import ToolsSettings
 from core.exceptions import ToolError
 from core.tools.contract.models import Item, Params, ToolResult
-from core.tools.contract.schema import read_function
+from core.tools.contract.schema import ToolFunction, read_function
 from core.tools.gateways.network import Network
 from core.utils.logger import get_logger
 
 
 logger = get_logger(__name__)
-
-ToolFunction = Callable[..., Awaitable[list[Item]]]
 
 
 @dataclass(frozen=True)

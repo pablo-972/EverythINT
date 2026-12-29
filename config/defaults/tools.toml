@@ -31,9 +31,11 @@ timeout_seconds = 30
 max_seconds = 180.0
 
 [tools.dns]
+# For dns and for reverse_dns, which finds the hostname of an IP address.
 # DNS over HTTPS (RFC 8484), so that it can go through Tor. Any server of it:
 # Google is https://dns.google/dns-query and Quad9
-# https://dns.quad9.net/dns-query. That server sees every name looked up.
+# https://dns.quad9.net/dns-query. That server sees every name and
+# address looked up.
 url = "https://cloudflare-dns.com/dns-query"
 # Per request.
 timeout_seconds = 15.0
