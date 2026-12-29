@@ -6,6 +6,7 @@ from core.ai.agents.agent import Agent
 from core.ai.chat import Chat
 from core.ai.planning.evaluate import evaluate
 from core.ai.planning.plan import Plan, plan_tasks, replan_tasks
+from core.exceptions import ModelError
 from core.models.search import (
     AgentResult,
     Evaluation,
@@ -24,6 +25,9 @@ TaskRunner = Callable[[Task], Awaitable[AgentResult]]
 
 # What is missing when an agent answered with what its model knows.
 CHECK = "the result of a tool that confirms it: nothing was looked up yet"
+
+# What is missing when the model could not judge the answers.
+NOT_JUDGED = "a judgement of the answers: the model of the planner failed"
 
 INTRO = """\
 You plan an investigation with public information. You do not search: you give
@@ -47,7 +51,9 @@ class Planner:
         self.chat = Chat(INTRO, self.settings, self.provider)
 
     async def search(self, request: str, run_task: TaskRunner) -> SearchResult:
-        """Rounds of tasks until the request is achieved or max_rounds."""
+        """Rounds of tasks until the request is achieved or max_rounds. If the
+        model fails after the first plan, the search ends with what the agents
+        found until then."""
         logger.info("search: %s", request)
         max_tasks = self.settings.max_tasks
         plan = await plan_tasks(
@@ -65,7 +71,14 @@ class Planner:
                 results.append(await self._run(task, round_number, run_task))
             tasks += results
 
-            evaluation = await evaluate(self.chat, request, results)
+            try:
+                evaluation = await evaluate(self.chat, request, results)
+            except ModelError as exc:
+                logger.warning("the evaluation failed: %s", exc)
+                failed = Evaluation(missing=NOT_JUDGED, is_achieved=False)
+                evaluations.append(failed)
+                break
+
             is_last = round_number == self.settings.max_rounds
             to_check = _list_unchecked(results)
             if to_check and not is_last:
@@ -86,13 +99,17 @@ class Planner:
                 continue
 
             done = [task_result.task for task_result in tasks]
-            plan = await replan_tasks(
-                self.chat,
-                self.agents,
-                max_tasks,
-                evaluation.missing,
-                done,
-            )
+            try:
+                plan = await replan_tasks(
+                    self.chat,
+                    self.agents,
+                    max_tasks,
+                    evaluation.missing,
+                    done,
+                )
+            except ModelError as exc:
+                logger.warning("no new plan: %s", exc)
+                break
 
         tokens = self.chat.tokens
         for task_result in tasks:
@@ -111,7 +128,7 @@ class Planner:
         round_number: int,
         run_task: TaskRunner,
     ) -> TaskResult:
-        logger.info("%s on %s: %s", task.agent, task.target, task.question)
+        logger.info("%s on %s", task.agent, task.target)
         if task.missing:
             logger.info("%s looks for: %s", task.agent, task.missing)
         result = await run_task(task)

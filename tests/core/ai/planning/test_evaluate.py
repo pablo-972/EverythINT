@@ -28,6 +28,17 @@ class TestEvaluate:
         assert not evaluation.is_achieved
         assert evaluation.missing == "the IP"
 
+    async def test_nothing_is_missing_when_it_is_achieved(self) -> None:
+        # Arrange
+        chat = fakes.FakeChat(fakes.evaluate(achieved=True, missing="the IP"))
+
+        # Act
+        evaluation = await evaluate(cast(Chat, chat), "the IP", [])
+
+        # Assert
+        assert evaluation.is_achieved
+        assert evaluation.missing == ""
+
     async def test_shows_what_each_task_ran_and_recalled(self) -> None:
         # Arrange
         remembered = Finding(

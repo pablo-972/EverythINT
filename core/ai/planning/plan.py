@@ -24,8 +24,6 @@ Plan the tasks that answer the request. Answer in JSON:
 - "tasks": as few as possible, at most {max_tasks}. Each one has:
   - "agent": the agent that does it.
   - "target": what it investigates, copied exactly from the request.
-  - "question": what the agent finds on its target, with the words of the
-    request about it. The agent only sees this.
 """
 
 REPLAN = """\
@@ -46,8 +44,6 @@ Plan new tasks only for what is missing. Answer in JSON:
   - "agent": the agent that does it.
   - "target": what it investigates, copied exactly from the request or the
     results.
-  - "question": what the agent finds on its target, of what is missing.
-    The agent only sees this.
 """
 
 
@@ -98,14 +94,18 @@ async def _ask_plan(
     *,
     missing: str,
 ) -> Plan:
-    """Tasks for the agents, with their targets checked and what is missing
-    set by the code."""
+    """Tasks for the agents, with their targets checked, and with what the
+    code sets."""
     plan_type = _build_plan_type(agents, max_tasks)
     plan = await chat.ask(prompt, plan_type)
 
+    joined = _join_tasks(plan.tasks)
+    targets = unique(task.target for task in joined)
     tasks = []
-    for task in _join_tasks(plan.tasks):
-        tasks.append(task.model_copy(update={"missing": missing}))
+    for task in joined:
+        others = [target for target in targets if target != task.target]
+        changes = {"others": others, "missing": missing}
+        tasks.append(task.model_copy(update=changes))
     plan = plan.model_copy(update={"tasks": tasks})
 
     described = [_describe_task(task) for task in plan.tasks]
@@ -150,7 +150,8 @@ def _build_plan_type(agents: list[Agent], max_tasks: int) -> type[Plan]:
         __base__=Task,
         __validators__={"check_target": target_validator},
         agent=agent_type,
-        # Set by the code, so the model does not see it.
+        # Set by the code, so the model does not see them.
+        others=(SkipJsonSchema[list[str]], []),
         missing=(SkipJsonSchema[str], ""),
     )
     tasks_type: Any = Annotated[

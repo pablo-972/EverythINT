@@ -4,10 +4,15 @@ from unittest.mock import AsyncMock
 import pytest
 
 from config.sections.ai import ProviderSettings
-from core.ai.planner import CHECK, Planner
+from core.ai.planner import CHECK, NOT_JUDGED, Planner
+from core.exceptions import ModelError
 from tests.core.ai.planning.builders import make_agent, make_agent_result
 from tests.support.builders import make_planner_settings
 from tests.support.fakes import FakeModel, evaluate, plan
+
+
+# The model answers this, and again when it is asked to correct it.
+FAILS = ["not JSON", "not JSON"]
 
 
 def make_planner(**settings: Any) -> Planner:
@@ -123,6 +128,59 @@ class TestPlanner:
         # Assert
         assert result.evaluation.is_achieved
         assert not result.is_checked
+
+    async def test_fails_if_there_is_no_first_plan(
+        self,
+        model: FakeModel,
+        run_task: AsyncMock,
+    ) -> None:
+        # Arrange
+        model.answers = [*FAILS]
+
+        # Act
+        with pytest.raises(ModelError):
+            await make_planner().search("find it", run_task)
+
+        # Assert
+        assert run_task.await_count == 0
+
+    async def test_keeps_what_was_found_if_the_evaluation_fails(
+        self,
+        model: FakeModel,
+        run_task: AsyncMock,
+    ) -> None:
+        # Arrange
+        run_task.return_value = make_agent_result(answer="it is 192.0.2.1")
+        model.answers = [plan("a.com"), *FAILS]
+
+        # Act
+        result = await make_planner().search("find it", run_task)
+
+        # Assert
+        assert result.answer == "it is 192.0.2.1"
+        assert not result.evaluation.is_achieved
+        assert result.evaluation.missing == NOT_JUDGED
+
+    async def test_keeps_what_was_found_if_it_cannot_plan_again(
+        self,
+        model: FakeModel,
+        run_task: AsyncMock,
+    ) -> None:
+        # Arrange
+        run_task.return_value = make_agent_result(answer="it is 192.0.2.1")
+        model.answers = [
+            plan("a.com"),
+            evaluate(achieved=False, missing="the mail"),
+            *FAILS,
+        ]
+
+        # Act
+        result = await make_planner().search("find it", run_task)
+
+        # Assert
+        assert result.answer == "it is 192.0.2.1"
+        assert not result.evaluation.is_achieved
+        assert result.evaluation.missing == "the mail"
 
     async def test_adds_its_tokens_and_those_of_the_agents(
         self,

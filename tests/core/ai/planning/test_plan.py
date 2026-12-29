@@ -4,7 +4,12 @@ import pytest
 from pydantic import ValidationError
 
 from core.ai.chat import Chat
-from core.ai.planning.plan import Plan, plan_tasks, replan_tasks
+from core.ai.planning.plan import (
+    Plan,
+    _build_plan_type,
+    plan_tasks,
+    replan_tasks,
+)
 from core.models.search import Task
 from tests.core.ai.planning.builders import make_agent
 from tests.support import fakes
@@ -32,6 +37,29 @@ class TestPlanTasks:
         # Assert
         assert result.tasks[0].target == "example.com"
         assert result.tasks[0].missing == ""
+
+    async def test_tells_each_task_the_targets_of_the_others(self) -> None:
+        # Arrange
+        chat = fakes.FakeChat(fakes.plan("a.com", "b.com"))
+
+        # Act
+        result = await plan(chat)
+
+        # Assert
+        assert [task.others for task in result.tasks] == [["b.com"], ["a.com"]]
+
+    async def test_the_model_only_writes_the_agent_and_the_target(self) -> None:
+        # Arrange
+        plan_type = _build_plan_type(AGENTS, 3)
+
+        # Act
+        schema = plan_type.model_json_schema()
+
+        # Assert
+        assert list(schema["$defs"]["Task"]["properties"]) == [
+            "agent",
+            "target",
+        ]
 
     async def test_joins_the_tasks_of_one_agent_on_one_target(self) -> None:
         # Arrange
@@ -91,14 +119,9 @@ class TestReplanTasks:
         # Arrange
         chat = fakes.FakeChat(fakes.plan("a.com"))
         done = [
-            Task(agent="domains", target="a.com", question="the IP"),
-            Task(agent="domains", target="b.com", question="the IP"),
-            Task(
-                agent="domains",
-                target="a.com",
-                question="the mail",
-                missing="the IP",
-            ),
+            Task(agent="domains", target="a.com"),
+            Task(agent="domains", target="b.com"),
+            Task(agent="domains", target="a.com", missing="the IP"),
         ]
 
         # Act

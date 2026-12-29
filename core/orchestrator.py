@@ -46,12 +46,7 @@ async def run_search(request: str, settings: Settings) -> SearchResult:
         runner = AgentRunner(settings, tools, memory)
 
         async def run_task(task: Task) -> AgentResult:
-            return await runner.run(
-                agents_by_name[task.agent],
-                task.target,
-                task.question,
-                missing=task.missing,
-            )
+            return await runner.run(agents_by_name[task.agent], task, request)
 
         return await planner.search(request, run_task)
 

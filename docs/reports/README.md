@@ -65,7 +65,8 @@ number, and when it ran:
 It does not count in `tools run`. The JSON has it among the steps, with
 `remembered_at`, which is `null` in those that ran.
 
-An answer with `?` instead of `✓` is not checked: some of it is what a model
+The answer is the one of the agents, with a line per target if there are
+several. An answer with `?` instead of `✓` is not checked: some of it is what a model
 knows, and no tool found it. The JSON says it in `checked`, and the STIX report
 at the start of its description.
 

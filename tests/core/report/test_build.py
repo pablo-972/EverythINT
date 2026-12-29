@@ -11,7 +11,6 @@ def make_search(*tasks: TaskResult, rounds: int = 1) -> SearchResult:
     evaluations = []
     for number in range(1, rounds + 1):
         evaluation = Evaluation(
-            answer=f"answer {number}",
             is_achieved=number == rounds,
             missing="",
         )
@@ -26,15 +25,15 @@ def make_search(*tasks: TaskResult, rounds: int = 1) -> SearchResult:
 
 
 class TestBuildReport:
-    def test_the_answer_is_the_one_of_the_last_round(self) -> None:
+    def test_has_the_answer_of_the_agents_and_the_last_verdict(self) -> None:
         # Arrange
-        search = make_search(rounds=2)
+        search = make_search(make_task_result(answer="it has one"), rounds=2)
 
         # Act
         report = build_report(search)
 
         # Assert
-        assert report.answer.text == "answer 2"
+        assert report.answer.text == "it has one"
         assert report.answer.achieved
 
     def test_says_when_the_answer_is_not_checked(self) -> None:

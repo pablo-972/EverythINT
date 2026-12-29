@@ -84,7 +84,7 @@ flowchart LR
    them, and the `AgentRunner` that runs the agents with all of it.
 3. `Planner.search()` asks its model for a plan: which agent, on which
    target, to find what.
-4. Each task runs the loop of its agent (see [The Loop of an Agent](../ai/agent-loop.md)),
+4. Each task runs the loop of its agent (see [The Loop of an Agent](../ai/loop/README.md)),
    one after another.
 5. The planner evaluates what the agents found. If something is missing and
    rounds are left, it plans again only that.
@@ -93,9 +93,8 @@ flowchart LR
    saves it with `-f`.
 
 Errors are `EverythINTError` subclasses: `ConfigError` for the settings,
-`ModelError` when a model does not answer or not well, `AgentError` when an
-agent cannot take its target, `ReportError` when a report cannot be saved,
-and `ToolError` when a service fails.
+`ModelError` when a model does not answer or not well, `ReportError` when a
+report cannot be saved, and `ToolError` when a service fails.
 `main.py` prints them as `error: <message>`. A `ToolError` never reaches it:
 the agent sees it as the result of its step and goes on.
 

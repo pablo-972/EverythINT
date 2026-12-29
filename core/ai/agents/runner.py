@@ -8,21 +8,31 @@ from core.ai.agents.turns.context import Context, describe_result
 from core.ai.agents.turns.loop import AgentLoop
 from core.ai.chat import Chat
 from core.db.memory import Memory
-from core.exceptions import AgentError, ModelError
+from core.exceptions import ModelError
 from core.models.findings import Finding
-from core.models.search import AgentResult
+from core.models.results import Item
+from core.models.search import AgentResult, Task
 from core.tools.runner import ToolRunner
+from core.utils.lists import unique
 from core.utils.logger import get_logger
 from core.utils.text import clean_line, describe_age
 
 
 logger = get_logger(__name__)
 
+# Results in an answer that the model did not write. The report has them all.
+MAX_LISTED = 10
+
 INTRO = """\
 You investigate {target} with public information, using tools. You choose
 what the program does and it does it. You only answer JSON.
 
-What to find: {question}
+The user asked: {request}
+"""
+
+OTHERS = """
+You only investigate {target}. Other agents investigate {others}: ignore what
+the user asks about it.
 """
 
 MISSING = """
@@ -50,20 +60,13 @@ class AgentRunner:
     async def run(
         self,
         agent: Agent,
-        target: str,
-        question: str,
-        *,
-        missing: str = "",
+        task: Task,
+        request: str,
     ) -> AgentResult:
         """In each step the model chooses a tool, fills its parameters and
-        looks at the results for leads to follow, until none is left. The
-        question is what the planner asked it; missing, what earlier rounds
-        did not find."""
-        try:
-            target = agent.clean_target(target)
-        except ValueError as exc:
-            raise AgentError(str(exc)) from exc
-
+        looks at the results for leads to follow, until none is left. It sees
+        the request of the user, and which part of it is its task."""
+        target = task.target
         remembered = await self.memory.recall(target)
         if remembered:
             logger.info(
@@ -74,7 +77,7 @@ class AgentRunner:
             )
 
         settings = self.settings.agents[agent.name]
-        intro = _build_intro(target, question, missing, remembered, settings)
+        intro = _build_intro(target, task, request, remembered, settings)
         chat = Chat(intro, settings, self.settings.provider_of(settings))
         # What was done before counts as done: it is not repeated, and the
         # target is not pending if a tool already looked at it.
@@ -87,7 +90,7 @@ class AgentRunner:
         )
         loop = AgentLoop(
             agent.name,
-            question,
+            request,
             context,
             self.tools,
             self.memory,
@@ -102,10 +105,11 @@ class AgentRunner:
         except ModelError as exc:
             logger.warning("%s stopped: %s", agent.name, exc)
             error = str(exc)
+            loop.seen.append(_list_unseen(context.findings, loop.seen))
 
         # What it saw in each step, in order: the last one alone would lose
         # what the first tools found.
-        answer = " ".join(loop.seen)
+        answer = " ".join(loop.seen).strip()
         return AgentResult(
             findings=context.findings,
             answer=answer,
@@ -118,15 +122,17 @@ class AgentRunner:
 
 def _build_intro(
     target: str,
-    question: str,
-    missing: str,
+    task: Task,
+    request: str,
     findings: list[Finding],
     settings: AgentSettings,
 ) -> str:
     """What the agent knows before its first turn."""
-    intro = INTRO.format(target=target, question=question)
-    if missing:
-        intro += MISSING.format(missing=clean_line(missing))
+    intro = INTRO.format(target=target, request=request)
+    if task.others:
+        intro += OTHERS.format(target=target, others=", ".join(task.others))
+    if task.missing:
+        intro += MISSING.format(missing=clean_line(task.missing))
     if findings:
         intro += _describe_memory(target, findings, settings)
 
@@ -152,3 +158,20 @@ def _describe_memory(
             lines.append(f'  seen for "{request}": {seen}')
 
     return MEMORY.format(target=target, memory="\n".join(lines))
+
+
+def _list_unseen(findings: list[Finding], seen: list[str]) -> str:
+    """The results that the model could not look at, as they are: all of them
+    if it saw none."""
+    items: list[Item] = []
+    for finding in findings:
+        if not seen or not finding.seen:
+            items += finding.result.results
+
+    items = unique(items)
+    listed = [f"{item.name} {item.type} {item.value}" for item in items]
+    if len(listed) > MAX_LISTED:
+        hidden = len(listed) - MAX_LISTED
+        listed = [*listed[:MAX_LISTED], f"and {hidden} more"]
+
+    return ", ".join(listed)

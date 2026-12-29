@@ -1,8 +1,8 @@
 # The Planner
 
-The planner decides what to look for; each agent decides how. It keeps one
-chat for the whole search, so that it remembers what it planned and what the
-agents found.
+The planner gives out the targets and judges the answers; each agent decides how
+to search, and answers. The planner keeps one chat for the whole search, so that
+it remembers what it planned and what the agents found.
 
 Its code is in `core/ai/planner.py`, and its turns in `core/ai/planning/`.
 
@@ -20,8 +20,8 @@ flowchart LR
 
 | Turn | Module | It gets | It answers |
 | --- | --- | --- | --- |
-| Plan | `plan.py` | The request and the list of agents | Tasks: agent, target and question |
-| Evaluate | `evaluate.py` | What each task recalled, ran, found and answered | The answer, whether it is achieved, and what is missing |
+| Plan | `plan.py` | The request and the list of agents | Tasks: agent and target |
+| Evaluate | `evaluate.py` | What each task recalled, ran, found and answered | What is missing, and whether the request is achieved |
 | Plan again | `plan.py` | What is missing, and the tasks already done | New tasks for only that |
 
 The tasks of a round run one after another.
@@ -33,11 +33,13 @@ The tasks of a round run one after another.
 | --- | --- | --- |
 | `agent` | The model | Who does it |
 | `target` | The model | What it investigates, copied from the request or the results |
-| `question` | The model | What the agent finds on its target, with the words of the request about it |
+| `others` | The code | The targets of the other tasks of its round |
 | `missing` | The code | From round 2, what the last evaluation found missing |
 
-The agent only sees its question, not the request, which may also ask about
-other targets. `missing` goes in a "Still missing" line of its first prompt.
+The agent sees the request as the user wrote it: a small model that writes it
+again for each agent loses parts of it. If it also asks about other targets, the
+first prompt of the agent says which is its own, and that other agents
+investigate `others`. `missing` goes in a "Still missing" line.
 
 
 ## How a Plan Is Checked
@@ -62,6 +64,9 @@ flowchart TD
 Two tasks of one agent on one target would repeat the same searches, so the
 code keeps the first.
 
+The descriptions of the agents have no examples of targets: small models plan
+tasks on them, as if the request asked for them.
+
 
 ## The Evaluation
 
@@ -71,7 +76,13 @@ it did not look into. It does not see the results one by one: what it knows of
 them is what the agent answered.
 
 It judges against the request of the user, which is given again, and not
-against what the last round was missing.
+against what the last round was missing. If it says that the request is
+achieved, the code leaves `missing` empty, whatever the model wrote there.
+
+It only judges. The answer of the search is what the agents answered, with a
+line per target when there are several (`SearchResult.answer`): the planner does
+not see the results, so if it wrote the answer again it could spoil it. If a
+model failed before it looked at some results, the answer has them as they are.
 
 
 ## Answers Nobody Checked
@@ -106,7 +117,7 @@ sequenceDiagram
 ```
 
 A task may also repeat the agent and target of an earlier round. That agent
-starts from what the first one found (see [Memory](memory.md)), so it only
+starts from what the first one found (see [Memory](loop/memory.md)), so it only
 spends turns of its model on what is new.
 
 
@@ -123,5 +134,5 @@ In `[planner]` of `ai.toml`:
 ## Related Pages
 
 - [AI](README.md)
-- [The Loop of an Agent](agent-loop.md)
+- [The Loop of an Agent](loop/README.md)
 - [Agents](agents/README.md)

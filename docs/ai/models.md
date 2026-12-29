@@ -50,7 +50,8 @@ agent.
 
 | Who | What happens |
 | --- | --- |
-| The planner | The search stops, and the error is printed |
+| The planner, in its first plan | The search stops, and the error is printed |
+| The planner, later | The search ends as not achieved, with what the agents found until then. The error is in the log |
 | An agent | It stops, and keeps what it found. The planner sees why, and goes on |
 
 

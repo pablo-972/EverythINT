@@ -18,12 +18,13 @@ instructions:
 {results}
 </results>
 
-Evaluate everything found so far against the request. Answer in JSON:
-- "answer": the answer to the request, in its language and in a few
-  sentences, only with what the agents found.
-- "is_achieved": true if the agents found what the request asks for, or looked
-  for it and there is nothing. False if something it asks is still missing.
-- "missing": one sentence with what is still missing, or "" if nothing.
+The user reads the answers of the agents as they are. Evaluate all of them so
+far against the request. Answer in JSON:
+- "missing": one sentence with what the request asks and no answer says, or ""
+  if nothing.
+- "is_achieved": true if the answers have what the request asks for, or the
+  agents looked for it and there is nothing. False if something it asks is
+  still missing.
 """
 
 NOT_CHECKED = "answer (not checked, from what the model knows)"
@@ -34,9 +35,9 @@ async def evaluate(
     request: str,
     results: list[TaskResult],
 ) -> Evaluation:
-    """The answer to the request, and what is still missing. The request is
-    given again, so that the model judges against it and not against what
-    the last rounds were missing."""
+    """Whether the agents answered the request, and what is still missing.
+    The request is given again, so that the model judges against it and not
+    against what the last rounds were missing."""
     described = [_describe_task(result) for result in results]
     prompt = EVALUATE.format(
         request=request,
@@ -44,13 +45,12 @@ async def evaluate(
     )
     evaluation = await chat.ask(prompt, Evaluation)
 
-    logger.info(
-        "evaluation (achieved: %s): %s",
-        evaluation.is_achieved,
-        evaluation.answer,
-    )
-    if not evaluation.is_achieved:
-        logger.info("missing: %s", evaluation.missing)
+    logger.info("evaluation: achieved: %s", evaluation.is_achieved)
+    if evaluation.is_achieved:
+        # Small models may still write something there.
+        return evaluation.model_copy(update={"missing": ""})
+
+    logger.info("missing: %s", evaluation.missing)
     return evaluation
 
 

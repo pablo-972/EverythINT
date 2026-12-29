@@ -70,7 +70,9 @@ def _render_answer(report: Report) -> RenderableType:
     if answer.achieved:
         mark = ("✓ ", "green") if answer.checked else ("? ", "yellow")
 
-    parts: list[RenderableType] = [Text.assemble(mark, answer.text)]
+    # A line per target, in line with the first.
+    text = answer.text.replace("\n", "\n  ")
+    parts: list[RenderableType] = [Text.assemble(mark, text)]
     if answer.missing:
         parts.append(Text(f"  missing: {answer.missing}", "yellow"))
     if not answer.checked:

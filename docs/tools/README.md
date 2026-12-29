@@ -127,7 +127,7 @@ kept, so it is tried again the next time. `max_age_hours = 0` turns it off.
 It is in `.evint/db/evint.db`, reached through SQLAlchemy
 (`core/db/database.py`), so the database can move from SQLite to Postgres by
 changing its URL. What the models saw in each result is kept next to it: see
-[Memory](../ai/memory.md).
+[Memory](../ai/loop/memory.md).
 
 
 ## Tools

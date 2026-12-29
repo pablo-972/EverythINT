@@ -1,6 +1,6 @@
 from typing import Annotated, Any
 
-from pydantic import BaseModel, Field, create_model, model_validator
+from pydantic import BaseModel, Field, create_model
 
 from config.sections.ai import AgentSettings
 from core.ai.agents.turns.context import Context, describe_result
@@ -33,17 +33,26 @@ async def observe(context: Context, results: list[ToolResult]) -> Observation:
         results="\n".join(blocks),
         max_leads=settings.max_leads,
     )
-    observation_type = _build_observation_type(results, settings.max_leads)
-    return await context.chat.ask(prompt, observation_type)
+    observation_type = _build_observation_type(settings.max_leads)
+    observation = await context.chat.ask(prompt, observation_type)
+
+    # A lead that is not in the results is dropped, not sent back: the answer
+    # is good without it.
+    names = _list_names(results)
+    leads = [lead for lead in observation.leads if lead in names]
+    return Observation(answer=observation.answer, leads=leads)
 
 
-def _build_observation_type(
-    results: list[ToolResult],
-    max_leads: int,
-) -> type[Observation]:
-    """Observation with at most max_leads leads, and only leads that are in
-    the results: a name, a value or a word of a value, such as the server of
-    an MX."""
+def _build_observation_type(max_leads: int) -> type[Observation]:
+    """Observation with at most max_leads leads."""
+    # A type built at run time, which mypy cannot check.
+    leads_type: Any = Annotated[list[str], Field(max_length=max_leads)]
+    return create_model("Observation", __base__=Observation, leads=leads_type)
+
+
+def _list_names(results: list[ToolResult]) -> set[str]:
+    """What a lead can be: a name, a value or a word of a value, such as the
+    server of an MX."""
     names: set[str] = set()
     for result in results:
         for item in result.results:
@@ -51,26 +60,7 @@ def _build_observation_type(
             names.add(item.value)
             names.update(item.value.split())
 
-    def check_leads(observation: Observation) -> Observation:
-        unknown = []
-        for lead in observation.leads:
-            if lead not in names:
-                unknown.append(lead)
-
-        if unknown:
-            raise ValueError(f"not in the results: {', '.join(unknown)}")
-
-        return observation
-
-    # A validator built at run time, which mypy cannot check.
-    leads_validator: Any = model_validator(mode="after")(check_leads)
-    leads_type: Any = Annotated[list[str], Field(max_length=max_leads)]
-    return create_model(
-        "Observation",
-        __base__=Observation,
-        __validators__={"check_leads": leads_validator},
-        leads=leads_type,
-    )
+    return names
 
 
 def _wrap_results(result: ToolResult, settings: AgentSettings) -> str:

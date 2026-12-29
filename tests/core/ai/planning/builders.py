@@ -36,7 +36,6 @@ def make_task_result(
         task=Task(
             agent=agent,
             target=target,
-            question="the IP",
             missing=missing,
         ),
         round=round_,

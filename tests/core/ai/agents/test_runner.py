@@ -1,13 +1,13 @@
+from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 
 from core.ai.agents.agent import Agent
-from core.ai.agents.runner import AgentRunner
-from core.exceptions import AgentError
+from core.ai.agents.runner import MAX_LISTED, AgentRunner
 from core.models.findings import Finding
-from core.models.search import AgentResult
+from core.models.search import AgentResult, Task
 from core.tools.domains.domain import clean_domain
 from tests.core.ai.agents.turns.builders import lookup, register
 from tests.support.builders import (
@@ -27,8 +27,8 @@ async def run_agent(
     tools: Any,
     memory: Any,
     *,
-    target: str = "example.com",
     missing: str = "",
+    others: Iterable[str] = (),
     **changes: Any,
 ) -> AgentResult:
     agent = Agent(
@@ -40,7 +40,13 @@ async def run_agent(
     sections = {"domains": make_agent_settings(**changes)}
     settings = load_defaults().model_copy(update={"agents": sections})
     runner = AgentRunner(settings, tools, memory)
-    return await runner.run(agent, target, "the subdomains", missing=missing)
+    task = Task(
+        agent="domains",
+        target="example.com",
+        others=list(others),
+        missing=missing,
+    )
+    return await runner.run(agent, task, "the subdomains")
 
 
 def make_remembered(**changes: Any) -> Finding:
@@ -113,6 +119,24 @@ class TestRun:
         assert len(result.findings) == 1
         memory.remember.assert_not_awaited()
 
+    async def test_answers_with_the_results_the_model_did_not_look_at(
+        self,
+        model: FakeModel,
+        tools: Any,
+        memory: Any,
+    ) -> None:
+        # Arrange
+        items = [make_item(str(number)) for number in range(MAX_LISTED + 2)]
+        tools.run.side_effect = [make_result(*items)]
+        model.answers = [choose("lookup"), TARGET, "not JSON"]
+
+        # Act
+        result = await run_agent(tools, memory, retries=0)
+
+        # Assert
+        assert result.answer.startswith("example.com a 0, example.com a 1, ")
+        assert result.answer.endswith(", and 2 more")
+
     async def test_marks_what_the_model_knows_as_not_checked(
         self,
         model: FakeModel,
@@ -146,22 +170,33 @@ class TestRun:
         # Assert
         assert result.tokens == 45
 
-    async def test_fails_with_a_target_it_cannot_take(
+
+class TestIntro:
+    @pytest.mark.parametrize(
+        ("others", "is_told"),
+        [([], False), (["a.com", "b.com"], True)],
+    )
+    async def test_says_which_part_of_the_request_is_its_own(
         self,
         model: FakeModel,
         tools: Any,
         memory: Any,
+        others: list[str],
+        is_told: bool,
     ) -> None:
+        # Arrange
+        model.answers = [choose("done")]
+
         # Act
-        with pytest.raises(AgentError) as raised:
-            await run_agent(tools, memory, target="somebody")
+        await run_agent(tools, memory, others=others)
 
         # Assert
-        assert str(raised.value) == "not a domain: somebody"
-        assert model.requests == []
+        intro = model.requests[0]["messages"][0]["content"]
+        assert "The user asked: the subdomains" in intro
+        told = "You only investigate example.com. Other agents investigate"
+        assert (told in intro) == is_told
+        assert ("a.com, b.com: ignore" in intro) == is_told
 
-
-class TestIntro:
     async def test_says_what_earlier_rounds_did_not_find(
         self,
         model: FakeModel,

@@ -24,7 +24,7 @@ def build_report(search: SearchResult) -> Report:
         request=search.request,
         created_at=datetime.now(UTC),
         answer=Answer(
-            text=evaluation.answer,
+            text=search.answer,
             achieved=evaluation.is_achieved,
             missing=evaluation.missing,
             checked=search.is_checked,

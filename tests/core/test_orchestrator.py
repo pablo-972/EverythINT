@@ -15,17 +15,17 @@ def database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class TestRunSearch:
-    async def test_gives_its_question_to_the_agent_of_each_task(
+    async def test_gives_the_request_to_the_agent_of_each_task(
         self,
         model: FakeModel,
     ) -> None:
         # Arrange
         model.answers = [
             plan("example.com"),
-            choose("done"),
+            choose("done", "it has one"),
             evaluate(achieved=True),
             # Nothing was looked up: the task goes again in the last round.
-            choose("done"),
+            choose("done", "it has one"),
             evaluate(achieved=True),
         ]
 
@@ -35,8 +35,8 @@ class TestRunSearch:
         # Assert
         intro = model.requests[1]["messages"][0]["content"]
         assert "You investigate example.com" in intro
-        assert "What to find: the IP of example.com" in intro
-        assert "the request" not in intro
+        assert "The user asked: the request" in intro
+        assert result.answer == "it has one"
         assert result.evaluation.is_achieved
 
     async def test_fails_before_searching_without_the_section_of_an_agent(

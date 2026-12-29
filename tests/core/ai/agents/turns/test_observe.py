@@ -40,16 +40,18 @@ class TestObserve:
         # Assert
         assert observation.leads == [lead]
 
-    async def test_rejects_an_invented_lead(self) -> None:
+    async def test_an_invented_lead_does_not_lose_the_answer(self) -> None:
         # Arrange
-        chat = fakes.FakeChat(fakes.observe("one server", "evil.test"))
+        line = "example.com mx 10 mail.example.com"
+        answer = fakes.observe("one server", "evil.test", line, "example.com")
+        chat = fakes.FakeChat(answer)
 
         # Act
-        with pytest.raises(ValidationError) as raised:
-            await observe(make_context(chat), [RESULT])
+        observation = await observe(make_context(chat), [RESULT])
 
         # Assert
-        assert "not in the results: evil.test" in str(raised.value)
+        assert observation.answer == "one server"
+        assert observation.leads == ["example.com"]
 
     async def test_rejects_too_many_leads(self) -> None:
         # Arrange

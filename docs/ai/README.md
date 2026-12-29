@@ -31,7 +31,7 @@ flowchart TD
 | --- | --- | --- |
 | Planner | `planner.py`, `planning/` | Plans the tasks, evaluates what was found, and plans again what is missing |
 | AgentRunner | `agents/runner.py` | Prepares an agent for a task: its target, its memory and its chat |
-| AgentLoop | `agents/turns/` | The turns of one agent: choose a tool, run it, look at the results |
+| AgentLoop | `agents/turns/` | The turns of one agent, with the ReAct pattern: choose a tool, run it, look at the results |
 | Chat | `chat.py` | The only code that talks to a model |
 | Registry | `agents/registry.py` | Every agent the planner may launch |
 | Ollama | `ollama_models.py` | Pulls and removes the models of Ollama |
@@ -50,7 +50,7 @@ sequenceDiagram
     Planner->>Planner: plan the tasks
     loop Each round, up to max_rounds
         loop Each task, one after another
-            Planner->>Agent: target and question
+            Planner->>Agent: request and target
             loop Each step, up to max_steps
                 Agent->>Tool: parameters
                 Tool-->>Agent: results
@@ -58,9 +58,9 @@ sequenceDiagram
             end
             Agent-->>Planner: answer and leads left
         end
-        Planner->>Planner: evaluate, plan what is missing
+        Planner->>Planner: judge the answers, plan what is missing
     end
-    Planner-->>User: answer
+    Planner-->>User: the answers of the agents
 ```
 
 
@@ -73,6 +73,7 @@ sequenceDiagram
 | Which tool runs | The agent's model | An `enum` with the tools of that agent, or `done` |
 | The parameters | The agent's model | Validated by the types of the tool |
 | Which leads to follow | The agent's model | Only names in the results, at most `max_leads` |
+| The answer | The agents' models | The planner judges it, and does not write it again |
 | Running a tool | The code | A model never gets a shell |
 | When to stop | Both | The model says `done`; the code limits the rounds, the steps and the repeats, and sends again what no tool checked |
 
@@ -89,8 +90,8 @@ cannot close its block.
 ## Pages
 
 - [The Planner](planner.md)
-- [The Loop of an Agent](agent-loop.md)
-- [Memory](memory.md)
+- [The Loop of an Agent](loop/README.md): the ReAct pattern, step by step
+- [Memory](loop/memory.md): what an agent starts from
 - [Talking to a Model](models.md)
 - [Agents](agents/README.md): each one, its target and its tools
 

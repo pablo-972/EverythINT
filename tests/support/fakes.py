@@ -105,12 +105,9 @@ def observe(answer: str, *leads: str) -> Answer:
 
 
 def plan(*targets: str, agent: str = "domains") -> Answer:
-    tasks = []
-    for name in targets:
-        question = f"the IP of {name}"
-        tasks.append({"agent": agent, "target": name, "question": question})
+    tasks = [{"agent": agent, "target": name} for name in targets]
     return {"reason": "it is needed", "tasks": tasks}
 
 
 def evaluate(*, achieved: bool, missing: str = "") -> Answer:
-    return {"answer": "done", "is_achieved": achieved, "missing": missing}
+    return {"missing": missing, "is_achieved": achieved}

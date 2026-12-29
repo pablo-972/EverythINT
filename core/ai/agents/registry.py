@@ -10,15 +10,16 @@ from core.tools.ips.reverse_dns import reverse_dns
 
 
 # Every agent the planner may launch. Each also needs its [agents.<name>] in
-# ai.toml.
+# ai.toml. Their descriptions have no examples: small models plan tasks on
+# them.
 AGENTS = (
     Agent(
         name="domains",
         description=(
-            "Answers questions about a domain or one of its names, such as "
-            "example.com or www.example.com: its IP addresses, mail servers, "
-            "name servers, TXT records, mail protection, who registered it "
-            "and when it expires, and its subdomains."
+            "Answers questions about a domain or one of its names: its IP "
+            "addresses, mail servers, name servers, TXT records, mail "
+            "protection, who registered it and when it expires, and its "
+            "subdomains."
         ),
         tools=(crtsh, subfinder, dns, whois),
         clean_target=clean_domain,
@@ -26,9 +27,9 @@ AGENTS = (
     Agent(
         name="ips",
         description=(
-            "Answers questions about a public IP address, such as 1.1.1.1 "
-            "or 2606:4700::1111: who holds it, the block it is in, its "
-            "country, when it was registered and its hostname."
+            "Answers questions about a public IP address, IPv4 or IPv6: who "
+            "holds it, the block it is in, its country, when it was "
+            "registered and its hostname."
         ),
         tools=(ip_whois, reverse_dns),
         clean_target=clean_ip,

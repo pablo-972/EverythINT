@@ -23,7 +23,7 @@ class AgentLoop:
     then are still in the context."""
 
     agent_name: str
-    question: str
+    request: str
     context: Context
     tools: ToolRunner
     memory: Memory
@@ -78,7 +78,7 @@ class AgentLoop:
     async def _take_step(self, tool: Tool, params: Params, reason: str) -> None:
         """Run the tool, look at what it found and remember it."""
         result = await self.tools.run(tool, params)
-        finding = Finding(result=result, reason=reason, request=self.question)
+        finding = Finding(result=result, reason=reason, request=self.request)
         # Kept before observing, in case the model fails then.
         self.context.findings.append(finding)
 

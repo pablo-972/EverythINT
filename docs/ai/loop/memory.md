@@ -31,7 +31,7 @@ erDiagram
 - **The cache** (`ToolCache`, `core/db/cache.py`) keeps every run of a tool
   that did not fail. The code writes it: they are facts.
 - **The memory** (`Memory`, `core/db/memory.py`) keeps what the model saw in
-  each result: its answer, its leads, which model and for which question.
+  each result: its answer, its leads, which model and for which request.
   They are its words, never facts.
 
 So each memory belongs to a result of the cache, and is deleted when that
@@ -53,7 +53,7 @@ flowchart LR
 1. Before its first turn, the agent recalls the results that took its target
    as a parameter, still within `[cache] max_age_hours`, the newest first.
    Each comes with what a model saw in it the last time, and for which
-   question.
+   request.
 2. They go in its first prompt, between `<memory>` and `</memory>`: the
    results as facts, and what was seen as words that may be wrong.
 3. They count as steps already done: the model is told when it repeats one,
@@ -75,6 +75,6 @@ them too.
 
 ## Related Pages
 
-- [AI](README.md)
-- [The Loop of an Agent](agent-loop.md)
-- [The Cache of the Tools](../tools/README.md#the-cache)
+- [AI](../README.md)
+- [The Loop of an Agent](README.md)
+- [The Cache of the Tools](../../tools/README.md#the-cache)

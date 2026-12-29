@@ -6,10 +6,6 @@ class ModelError(EverythINTError):
     """A model did not answer, or not well."""
 
 
-class AgentError(EverythINTError):
-    """An agent cannot do what it is asked."""
-
-
 class ReportError(EverythINTError):
     """A report cannot be saved."""
 
