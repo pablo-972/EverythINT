@@ -80,9 +80,9 @@ flowchart LR
 1. `cli/commands/search.py` loads the settings, sets up the logs, and calls
    `run_search(request, settings)` of `core/orchestrator.py`.
 2. The orchestrator creates the `Planner` with the agents of the registry,
-   the `ToolRunner` that runs the tools (with the `Network` they share and
-   the `ToolCache` of their results), the `Memory` of what the models saw in
-   them, and the `AgentRunner` that runs the agents with all of it.
+   the `ToolRunner` that runs the tools (with the `Network` and the `Browser`
+   they share and the `ToolCache` of their results), the `Memory` of what the
+   models saw in them, and the `AgentRunner` that runs the agents with all of it.
 3. `Planner.search()` asks its model for a plan: which agent, on which
    target, to find what.
 4. Each task runs the loop of its agent (see [The Loop of an Agent](../ai/loop/README.md)),
@@ -153,11 +153,13 @@ core/
         gateways/           How a tool reaches the outside
             network.py      Network: all the HTTP of the tools
             resolver.py     ask_dns(): DNS over HTTPS
+            browser.py      Browser: Chromium with a window, for real pages
             program.py      find_program(), run_program(): programs, such as
                             subfinder
         domains/            domain.py, crtsh.py, subfinder.py, dns.py,
                             whois.py
         ips/                address.py, ip_whois.py, reverse_dns.py
+        dorks/              filters.py, dork.py, google.py, web_search.py
     report/
         models.py           Report: what a search did and found
         build.py            build_report(): a Report from a SearchResult
@@ -207,7 +209,9 @@ The planner reads its `description` to decide when to use it.
 2. Add its settings class to `config/sections/tools.py`, and its section to
    `config/defaults/tools.toml`.
 3. Add it to the `tools` of the agents that use it.
-4. If it runs a program, name it with `@tool(program="<name>")`, and install
+4. If it needs a real page, take a `Browser`: the search leaves the tool out
+   where there is no Chromium or no screen.
+5. If it runs a program, name it with `@tool(program="<name>")`, and install
    it in `setup/install.sh`, `setup/install.ps1` and
    `deploy/Dockerfile.evint`, as [subfinder](../tools/domains/subfinder.md#the-program)
    does.

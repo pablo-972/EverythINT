@@ -147,10 +147,11 @@ answer, and one object for each thing found:
 | --- | --- |
 | A domain, subdomain or server | `domain-name` |
 | An IP address that was looked up | `ipv4-addr` or `ipv6-addr` |
+| A web page | `url` |
 | `a`, `aaaa` | `ipv4-addr`, `ipv6-addr`, in `resolves_to_refs` of the domain |
 | `cname` | `domain-name`, in `resolves_to_refs` of the alias |
 | `mx`, `ns`, `subdomain`, `related_domain`, `hostname` | A `relationship` `related-to`, with the type as its description |
-| Anything else, such as `txt` or `holder` | A `note` about the domain or the address |
+| Anything else, such as `txt` or `holder` | A `note` about the domain, the address or the page |
 
 The ids of domains and addresses come from their value, as the standard
 asks, so the same domain has the same id in every report, and the tools that

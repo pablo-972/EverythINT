@@ -13,18 +13,21 @@ pages only say what is particular to each one.
 flowchart LR
     Planner[Planner] --> domains[domains]
     Planner --> ips[ips]
+    Planner --> dorks[dorks]
     domains --> crtsh[crtsh]
     domains --> subfinder[subfinder]
     domains --> dns[dns]
     domains --> whois[whois]
     ips --> ip_whois[ip_whois]
     ips --> reverse_dns[reverse_dns]
+    dorks --> web_search[web_search]
 ```
 
 | Agent | Target | Tools |
 | --- | --- | --- |
 | [domains](domains.md) | A domain or one of its names | [crt.sh, subfinder, DNS, whois](../../tools/domains/README.md) |
 | [ips](ips.md) | A public IP address | [whois and reverse DNS of IP addresses](../../tools/ips/README.md) |
+| [dorks](dorks.md) | Any text or site | [web search with dorks](../../tools/dorks/README.md) |
 
 
 ## What Makes an Agent

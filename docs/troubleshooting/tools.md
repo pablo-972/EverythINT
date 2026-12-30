@@ -71,6 +71,43 @@ The registry, or the list of IANA, took more than `max_seconds`. Try again
 later, or raise it in `[tools.ip_whois]` of `config/user/tools.toml`.
 
 
+## Dorks
+
+### `dorks goes without web_search`
+
+The log says why, and the search goes on without the `dorks` agent:
+
+- `Chromium is not installed`: run `bash setup/install.sh` (or
+  `setup\install.ps1` on Windows). See
+  [Installation](../getting-started/installation.md#chromium).
+- `there is no screen for the window of Chromium`: in Docker, or through SSH.
+  Run it on your machine.
+
+### `nobody solved the captcha in 120 seconds`
+
+Google asked for a captcha and the window of Chromium was not answered. Search
+again and solve it, or raise `captcha_seconds` in `[tools.web_search]` of
+`config/user/tools.toml`.
+
+### Google asks for a captcha too often
+
+Raise `wait_seconds` in `[tools.web_search]`, or lower `max_steps` in
+`[agents.dorks]`. A VPN also makes them more frequent.
+
+### `the page of results is not the expected one`
+
+Google changed its page, and the tool cannot read it. The selectors are in
+`READ_RESULTS`, in `core/tools/dorks/google.py`.
+
+### `browser: ... error while loading shared libraries`
+
+Chromium needs libraries of the system that are missing. On Linux:
+
+```bash
+sudo .venv/bin/python -m playwright install-deps chromium
+```
+
+
 ## Related Pages
 
 - [Troubleshooting](README.md)

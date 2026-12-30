@@ -1,5 +1,6 @@
-# Installs EvINT on Windows: the Python environment, subfinder, Ollama and the
-# models of ai.toml. Safe to run again: it skips what is already done.
+# Installs EvINT on Windows: the Python environment, subfinder, Chromium,
+# Ollama and the models of ai.toml. Safe to run again: it skips what is
+# already done.
 $ErrorActionPreference = "Stop"
 
 
@@ -23,6 +24,9 @@ $SubfinderUrl = "https://github.com/projectdiscovery/subfinder/releases/download
 $SubfinderPath = Join-Path $BinPath "subfinder.exe"
 $SubfinderHome = Join-Path $ToolsPath "subfinder"
 
+# Not in the profile. Its version is the one of the Playwright installed.
+$BrowsersPath = Join-Path $WorkPath "browsers"
+
 $OllamaInstallerUrl = "https://ollama.com/download/OllamaSetup.exe"
 $OllamaUrl = "http://localhost:11434"
 $OllamaLogPath = Join-Path $WorkPath "logs\ollama.log"
@@ -41,6 +45,7 @@ function Main {
     New-Venv
     Install-Requirements
     Install-Subfinder
+    Install-Chromium
     Install-Ollama
     Start-Ollama
     Install-Models
@@ -143,6 +148,23 @@ function Get-Architecture {
         "AMD64" { return "amd64" }
         "ARM64" { return "arm64" }
         default { Fail "no subfinder for $env:PROCESSOR_ARCHITECTURE" }
+    }
+}
+
+
+# --- Chromium --------------------------------------------------------------
+
+# With its window: Playwright skips it if it is already there.
+function Install-Chromium {
+    Write-Host "chromium: installing it in .evint\browsers"
+    $saved = $env:PLAYWRIGHT_BROWSERS_PATH
+    $env:PLAYWRIGHT_BROWSERS_PATH = $BrowsersPath
+    try {
+        & $VenvPython -m playwright install --no-shell chromium
+        Assert-Success "cannot install Chromium"
+    }
+    finally {
+        $env:PLAYWRIGHT_BROWSERS_PATH = $saved
     }
 }
 

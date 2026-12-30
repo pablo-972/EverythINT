@@ -95,6 +95,17 @@ async def _read(
     return code, errors.result().decode("utf-8", errors="replace")
 
 
+def copy_environment() -> dict[str, str]:
+    """The environment of EvINT without its own variables, which may hold
+    keys."""
+    env = {}
+    for key, value in os.environ.items():
+        if not key.startswith(ENV_PREFIX):
+            env[key] = value
+
+    return env
+
+
 def _get_file_name(name: str) -> str:
     # Windows only runs it with its extension.
     if os.name == "nt":
@@ -104,13 +115,9 @@ def _get_file_name(name: str) -> str:
 
 
 def _build_env(home: Path) -> dict[str, str]:
-    """The environment of EvINT without its own variables, which may hold
-    keys, and with home as the home folder on every system."""
-    env = {}
-    for key, value in os.environ.items():
-        if not key.startswith(ENV_PREFIX):
-            env[key] = value
-
+    """The one of EvINT, without its variables, and with home as the home
+    folder on every system."""
+    env = copy_environment()
     env["HOME"] = str(home)
     env["USERPROFILE"] = str(home)
     # Programs add their own name to it, so their config lands in home.

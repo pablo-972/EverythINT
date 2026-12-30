@@ -53,6 +53,21 @@ class IpWhoisSettings(SettingsSection):
     """The whole lookup: the list of IANA and the registry."""
 
 
+class WebSearchSettings(SettingsSection):
+    timeout_seconds: float = Field(gt=0)
+    """Per page of results, without the time of a captcha."""
+
+    captcha_seconds: float = Field(gt=0)
+    """For the user to solve a captcha in the window."""
+
+    wait_seconds: float = Field(ge=0)
+    """Between one search and the next."""
+
+    link_seconds: float = Field(ge=0)
+    """Before each link of a page, whose addresses Google gives one by
+    one."""
+
+
 class ToolsSettings(SettingsSection):
     """One section per tool."""
 
@@ -61,6 +76,7 @@ class ToolsSettings(SettingsSection):
     dns: DnsSettings
     whois: WhoisSettings
     ip_whois: IpWhoisSettings
+    web_search: WebSearchSettings
 
     def section_of[T: SettingsSection](self, section_type: type[T]) -> T:
         """The section of that class, such as CrtshSettings, whatever its

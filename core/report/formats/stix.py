@@ -35,12 +35,11 @@ def render(report: Report) -> str:
 
     for agent in report.agents.values():
         for name, types in agent.found.items():
-            source = _add_observable(observables, name)
             for type_, values in types.items():
                 for value in values:
                     other = _convert_result(
                         observables,
-                        source,
+                        name,
                         type_,
                         value,
                         report_id,
@@ -63,7 +62,7 @@ def render(report: Report) -> str:
 
 def _convert_result(
     observables: dict[str, StixObject],
-    source: StixObject | None,
+    name: str,
     type_: str,
     value: str,
     report_id: str,
@@ -71,6 +70,7 @@ def _convert_result(
     """A resolution goes inside the domain, and then there is no object. A
     result that is another name becomes a relationship, and the rest a
     note."""
+    source = _add_observable(observables, name)
     if _add_resolution(observables, source, type_, value):
         return None
 
@@ -78,14 +78,18 @@ def _convert_result(
     if relationship is not None:
         return relationship
 
-    return _build_note(source, f"{type_}: {value}", report_id)
+    text = f"{type_}: {value}"
+    if source is None:
+        text = f"{name}: {text}"
+    return _build_note(source, text, report_id)
 
 
 def _add_observable(
     observables: dict[str, StixObject],
     value: str,
 ) -> StixObject | None:
-    """Its object, added once, or None if it is no IP or domain."""
+    """Its object, added once, or None if it is no IP, domain or web
+    address."""
     stix_type = _find_observable_type(value)
     if stix_type is None:
         return None
@@ -106,6 +110,10 @@ def _add_observable(
 
 
 def _find_observable_type(value: str) -> str | None:
+    # With spaces it is one that the search engine cut.
+    if value.startswith(("https://", "http://")) and " " not in value:
+        return "url"
+
     try:
         address = ipaddress.ip_address(value)
     except ValueError:

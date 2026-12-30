@@ -22,6 +22,18 @@ def make_step(**changes: Any) -> StepReport:
 
 
 class TestRender:
+    def test_shows_no_parameter_left_empty(self) -> None:
+        # Arrange
+        step = make_step(params={"words": "a", "sites": [], "after": ""})
+
+        # Act
+        text = render_report(make_report(steps=[step]))
+
+        # Assert
+        assert "words: a" in text
+        assert "sites" not in text
+        assert "after" not in text
+
     def test_shows_an_achieved_answer(self) -> None:
         # Act
         text = render_report(make_report(achieved=True))

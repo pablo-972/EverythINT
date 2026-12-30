@@ -58,6 +58,30 @@ class TestRender:
         assert relationship["target_ref"] == target["id"]
         assert relationship["description"] == type_
 
+    def test_what_a_web_page_says_is_a_note_about_it(self) -> None:
+        # Arrange
+        address = "https://example.com/a.pdf"
+
+        # Act
+        objects = render_objects({address: {"title": ["A"]}})
+
+        # Assert
+        [url] = objects["url"]
+        [note] = objects["note"]
+        assert url["value"] == address
+        assert note["content"] == "title: A"
+        assert note["object_refs"] == [url["id"]]
+
+    def test_a_web_address_that_is_cut_goes_in_its_note(self) -> None:
+        # Act
+        objects = render_objects({"https://a.com > b...": {"title": ["A"]}})
+
+        # Assert
+        [note] = objects["note"]
+        assert "url" not in objects
+        assert note["content"] == "https://a.com > b...: title: A"
+        assert note["object_refs"] == [objects["report"][0]["id"]]
+
     def test_the_hostname_of_an_address_is_a_relationship(self) -> None:
         # Act
         objects = render_objects({"192.0.2.1": {"hostname": ["example.com"]}})

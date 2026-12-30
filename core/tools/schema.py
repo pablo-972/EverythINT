@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from config.sections.base import SettingsSection
 from core.models.results import Item
+from core.tools.gateways.browser import Browser
 from core.tools.gateways.network import Network
 
 
@@ -67,7 +68,7 @@ def _split_params(
     function: ToolFunction,
 ) -> tuple[list[inspect.Parameter], dict[str, type]]:
     """The parameters the model fills, and those the code gives by their
-    type: the Network and the section of tools.toml of the tool."""
+    type: the Network, the Browser and the section of tools.toml of the tool."""
     model_params = []
     given = {}
     signature = inspect.signature(function, eval_str=True)
@@ -85,7 +86,7 @@ def _is_given(annotation: Any) -> bool:
     if not isinstance(annotation, type):
         return False
 
-    return annotation is Network or issubclass(annotation, SettingsSection)
+    return issubclass(annotation, (Network, Browser, SettingsSection))
 
 
 def _check_args(

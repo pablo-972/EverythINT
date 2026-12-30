@@ -69,7 +69,7 @@ sequenceDiagram
 | Decision | Who | How it is limited |
 | --- | --- | --- |
 | Which agents run | The planner's model | An `enum` with the agents that exist, at most `max_tasks` |
-| The target of a task | The planner's model | Checked by the agent: a domain for `domains`, a public IP address for `ips` |
+| The target of a task | The planner's model | Checked by the agent: a domain for `domains`, a public IP address for `ips`, any text for `dorks` |
 | Which tool runs | The agent's model | An `enum` with the tools of that agent, or `done` |
 | The parameters | The agent's model | Validated by the types of the tool |
 | Which leads to follow | The agent's model | Only names in the results, at most `max_leads` |

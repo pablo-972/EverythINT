@@ -8,6 +8,7 @@ from config.sections.base import SettingsSection
 from config.sections.tools import ToolsSettings
 from core.exceptions import ToolError
 from core.models.results import Item, Params, ToolResult
+from core.tools.gateways.browser import Browser
 from core.tools.gateways.network import Network
 from core.tools.schema import ToolFunction, read_function
 from core.utils.logger import get_logger
@@ -28,22 +29,27 @@ class Tool:
 
     function: ToolFunction
     given: dict[str, type]
-    """The parameters the code gives, by name: the Network and the section
-    of tools.toml of the tool, when it takes them."""
+    """The parameters the code gives, by name: the Network, the Browser and
+    the section of tools.toml of the tool, when it takes them."""
 
     program: str | None = None
     """The program it runs, such as subfinder. Without it, the agents go on
     without the tool."""
 
+    @property
+    def needs_browser(self) -> bool:
+        return Browser in self.given.values()
+
     async def execute(
         self,
         params: Params,
         network: Network,
+        browser: Browser,
         tool_settings: ToolsSettings,
     ) -> ToolResult:
         """Run it with the parameters of the model. A failure becomes the
         error of the result, so that the agent sees it and goes on."""
-        arguments = self._give(network, tool_settings)
+        arguments = self._give(network, browser, tool_settings)
         arguments.update(params)
         try:
             results = await self.function(**arguments)
@@ -59,12 +65,15 @@ class Tool:
     def _give(
         self,
         network: Network,
+        browser: Browser,
         tool_settings: ToolsSettings,
     ) -> dict[str, Any]:
         arguments: dict[str, Any] = {}
         for param_name, param_type in self.given.items():
             if issubclass(param_type, SettingsSection):
                 arguments[param_name] = tool_settings.section_of(param_type)
+            elif param_type is Browser:
+                arguments[param_name] = browser
             else:
                 arguments[param_name] = network
 

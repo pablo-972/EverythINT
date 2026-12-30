@@ -57,3 +57,18 @@ closed_registries = ["es"]
 # has its block (ARIN, RIPE, APNIC, LACNIC or AFRINIC).
 # For the whole lookup.
 max_seconds = 30.0
+
+[tools.web_search]
+# Google, in a window of Chromium that setup/ installs. When it asks for a
+# captcha, you solve it in the window. Without Chromium or without a screen,
+# as in Docker, the agent dorks is left out.
+# Per page of results, without the time of a captcha.
+timeout_seconds = 30.0
+# For you to solve a captcha. After it, the search goes on without that page.
+captcha_seconds = 120.0
+# Between searches. With less, Google asks for more captchas.
+wait_seconds = 8.0
+# Before each link of a page: Google hides the address of each result, and
+# gives it link by link, until it checks who asks. The rest stay cut, as
+# github.com > torvalds > lin...
+link_seconds = 1.5

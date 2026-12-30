@@ -57,7 +57,7 @@ flowchart TD
 
 - The agent of a task is one of the agents that exist.
 - Its target is valid for that agent: a domain for `domains`, a public IP
-  address for `ips`. The code also cleans it: `Example.COM` becomes
+  address for `ips`, any text for `dorks`. The code also cleans it: `Example.COM` becomes
   `example.com`.
 - There is at least one task, and at most `max_tasks`.
 

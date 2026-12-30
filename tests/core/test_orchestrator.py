@@ -3,7 +3,8 @@ from pathlib import Path
 import pytest
 
 from config.exceptions import ConfigError
-from core.orchestrator import run_search
+from core.ai.agents.registry import AGENTS
+from core.orchestrator import _drop_unusable, run_search
 from tests.support.builders import load_defaults
 from tests.support.fakes import FakeModel, choose, evaluate, plan
 
@@ -53,3 +54,28 @@ class TestRunSearch:
         # Assert
         assert str(raised.value) == "ai.toml has no [agents.domains]"
         assert model.requests == []
+
+
+class TestDropUnusable:
+    def test_leaves_out_the_tools_and_agents_that_cannot_run(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        # Arrange
+        monkeypatch.setattr("core.orchestrator.find_program", lambda _: None)
+        monkeypatch.setattr(
+            "core.orchestrator.find_browser_problem",
+            lambda: "no screen",
+        )
+
+        # Act
+        agents = _drop_unusable(AGENTS)
+
+        # Assert
+        tools = {
+            agent.name: [tool.name for tool in agent.tools] for agent in agents
+        }
+        assert tools == {
+            "domains": ["crtsh", "dns", "whois"],
+            "ips": ["ip_whois", "reverse_dns"],
+        }

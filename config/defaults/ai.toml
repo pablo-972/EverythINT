@@ -58,3 +58,17 @@ options = { num_ctx = 8192, think = false }
 max_steps = 5
 max_leads = 25
 max_result_lines = 150
+
+[agents.dorks]
+name = "ollama_chat/qwen3.5:2b"
+temperature = 0.0
+seed = 42
+max_tokens = 1024
+retries = 2
+# More than the others: the titles and texts of the pages are long.
+options = { num_ctx = 16384, think = false }
+# Each one is a search in Google, and too many end in captchas.
+max_steps = 3
+# No tool opens a page yet, so there is nothing to follow.
+max_leads = 0
+max_result_lines = 60

@@ -29,9 +29,10 @@ async def crtsh(
   only speaks of its own tool, never of another one. The `Args:` section has
   a line for every parameter.
 - Some parameters are given by the code, found by their type: a `Network`
-  for a tool that goes out to the internet, and its class of settings
+  for a tool that goes out to the internet, a `Browser` for one that needs a
+  real page, and its class of settings
   (`CrtshSettings`) for one with a section in `tools.toml`. Two tools may
-  share a section, as `dns` and `reverse_dns` do. Both are optional, and the
+  share a section, as `dns` and `reverse_dns` do. All are optional, and the
   model never sees them.
 - The types of the other parameters build the class that validates what the
   model writes, with the text of `Args:` as the description of each one.
@@ -49,9 +50,10 @@ leaves the tool out of its agents, with a warning in the log, so that the
 model does not spend steps on it.
 
 Each topic has, next to its tools, a module named after what it looks into
-(`domains/domain.py`, `ips/address.py`): the type its tools take (`Domain`,
+(`domains/domain.py`, `ips/address.py`): the types its tools take (`Domain`,
 `IpAddress`) and the `type` of each `Item` they return (`DomainResult`,
-`IpResult`).
+`IpResult`). In `dorks/` they are apart: the types of the filters in
+`filters.py`, and `WebResult` in `google.py`.
 
 
 ## What a Tool Returns
@@ -73,8 +75,9 @@ step, and the model sees it.
 
 ## The Network
 
-`Network` (`core/tools/gateways/network.py`) is the only way out of the tools:
-every request follows `[network]` (its `User-Agent`). A tool never creates
+`Network` (`core/tools/gateways/network.py`) is the way out of the tools,
+except for programs and [the browser](dorks/README.md#the-browser): every request
+follows `[network]` (its `User-Agent`). A tool never creates
 its own client. A library is used, rather than writing the requests by hand,
 when it takes an HTTP client: it gets `network.client`, an `httpx2`
 client, so its requests leave with the same settings. A library that cannot
@@ -136,6 +139,7 @@ changing its URL. What the models saw in each result is kept next to it: see
 | --- | --- | --- |
 | [Domains](domains/README.md) | [crtsh](domains/crtsh.md), [subfinder](domains/subfinder.md), [dns](domains/dns.md), [whois](domains/whois.md) | [domains](../ai/agents/domains.md) |
 | [IPs](ips/README.md) | [ip_whois](ips/ip_whois.md), [reverse_dns](ips/reverse_dns.md) | [ips](../ai/agents/ips.md) |
+| [Dorks](dorks/README.md) | [web_search](dorks/README.md) | [dorks](../ai/agents/dorks.md) |
 
 
 ## Related Pages

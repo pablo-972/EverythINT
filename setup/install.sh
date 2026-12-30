@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Installs EvINT on Linux: the Python environment, subfinder, Ollama and the
-# models of ai.toml. Safe to run again: it skips what is already done.
+# Installs EvINT on Linux: the Python environment, subfinder, Chromium,
+# Ollama and the models of ai.toml. Safe to run again: it skips what is
+# already done.
 set -euo pipefail
 
 
@@ -24,6 +25,9 @@ SUBFINDER_URL="https://github.com/projectdiscovery/subfinder/releases/download/v
 SUBFINDER_PATH="$BIN_PATH/subfinder"
 SUBFINDER_HOME="$TOOLS_PATH/subfinder"
 
+# Not in ~/.cache. Its version is the one of the Playwright installed.
+BROWSERS_PATH="$WORK_PATH/browsers"
+
 OLLAMA_INSTALLER_URL="https://ollama.com/install.sh"
 OLLAMA_URL="http://localhost:11434"
 OLLAMA_LOG_PATH="$WORK_PATH/logs/ollama.log"
@@ -40,6 +44,7 @@ main() {
     create_venv
     install_requirements
     install_subfinder
+    install_chromium
     install_ollama
     start_ollama
     install_models
@@ -132,6 +137,16 @@ get_arch() {
         aarch64 | arm64) echo "arm64" ;;
         *) fail "no subfinder for $(uname -m)" ;;
     esac
+}
+
+
+# --- Chromium --------------------------------------------------------------
+
+# With its window: Playwright skips it if it is already there.
+install_chromium() {
+    echo "chromium: installing it in .evint/browsers"
+    PLAYWRIGHT_BROWSERS_PATH="$BROWSERS_PATH" \
+        "$VENV_PYTHON" -m playwright install --no-shell chromium
 }
 
 

@@ -5,6 +5,7 @@ import pytest
 
 from core.db.cache import ToolCache
 from core.models.results import Item
+from core.tools.gateways.browser import Browser
 from core.tools.gateways.network import Network
 from core.tools.runner import ToolRunner
 from core.tools.tool import Tool, tool
@@ -19,7 +20,8 @@ def cache() -> Any:
 @pytest.fixture
 def runner(cache: Any) -> ToolRunner:
     network = create_autospec(Network, instance=True)
-    return ToolRunner(network, cache, load_defaults().tools)
+    browser = create_autospec(Browser, instance=True)
+    return ToolRunner(network, browser, cache, load_defaults().tools)
 
 
 @pytest.fixture

@@ -7,7 +7,7 @@ local model in Ollama. It runs on this machine or in Docker.
 ## Setup Scripts
 
 `setup/` installs everything in one step: it creates `.venv`, installs
-`requirements.txt`, downloads subfinder, installs and starts Ollama, pulls the
+`requirements.txt`, downloads subfinder and Chromium, installs and starts Ollama, pulls the
 models of `ai.toml`, and removes what it downloaded. It skips what is already done, so it can run again after a
 change. On Linux:
 
@@ -63,6 +63,27 @@ Windows) in `.evint/bin/`. EvINT also finds it in the `PATH`.
 
 The files subfinder writes go in `.evint/tools/subfinder/`, not in your
 home folder.
+
+
+## Chromium
+
+The `dorks` agent searches in a window of Chromium. The setup scripts put it in
+`.evint/browsers/`, about 430 MB, apart from any browser you have. By hand, on
+Linux:
+
+```bash
+PLAYWRIGHT_BROWSERS_PATH="$PWD/.evint/browsers" python -m playwright install --no-shell chromium
+```
+
+On Windows, in PowerShell:
+
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\.evint\browsers"
+python -m playwright install --no-shell chromium
+```
+
+It needs a screen. In WSL, Windows 11 shows its window. In Docker there is
+none, so the agent is left out.
 
 
 ## Models

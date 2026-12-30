@@ -6,6 +6,7 @@ import pytest
 from config.sections.tools import DnsSettings, ToolsSettings
 from core.exceptions import ToolError
 from core.models.results import Item
+from core.tools.gateways.browser import Browser
 from core.tools.gateways.network import Network
 from core.tools.tool import tool
 from tests.support.builders import load_defaults, make_item
@@ -14,6 +15,11 @@ from tests.support.builders import load_defaults, make_item
 @pytest.fixture
 def network() -> Any:
     return create_autospec(Network, instance=True)
+
+
+@pytest.fixture
+def browser() -> Any:
+    return create_autospec(Browser, instance=True)
 
 
 @pytest.fixture
@@ -40,6 +46,7 @@ class TestExecute:
     async def test_returns_what_it_found_and_with_what(
         self,
         network: Any,
+        browser: Any,
         tools_settings: ToolsSettings,
     ) -> None:
         # Arrange
@@ -55,7 +62,7 @@ class TestExecute:
         params = {"name": "example.com"}
 
         # Act
-        result = await lookup.execute(params, network, tools_settings)
+        result = await lookup.execute(params, network, browser, tools_settings)
 
         # Assert
         assert result.tool == "lookup"
@@ -63,29 +70,36 @@ class TestExecute:
         assert result.results == [make_item(name="example.com")]
         assert result.error is None
 
-    async def test_gives_the_network_and_the_settings_of_the_tool(
+    async def test_gives_what_the_tool_takes(
         self,
         network: Any,
+        browser: Any,
         tools_settings: ToolsSettings,
     ) -> None:
         # Arrange
         given: list[Any] = []
 
         @tool
-        async def lookup(net: Network, settings: DnsSettings) -> list[Item]:
+        async def lookup(
+            net: Network,
+            window: Browser,
+            settings: DnsSettings,
+        ) -> list[Item]:
             """Looks up."""
-            given.extend([net, settings])
+            given.extend([net, window, settings])
             return []
 
         # Act
-        await lookup.execute({}, network, tools_settings)
+        await lookup.execute({}, network, browser, tools_settings)
 
         # Assert
-        assert given == [network, tools_settings.dns]
+        assert given == [network, browser, tools_settings.dns]
+        assert lookup.needs_browser
 
     async def test_a_tool_error_keeps_what_was_found_before(
         self,
         network: Any,
+        browser: Any,
         tools_settings: ToolsSettings,
     ) -> None:
         # Arrange
@@ -95,7 +109,7 @@ class TestExecute:
             raise ToolError("cut", [make_item()])
 
         # Act
-        result = await lookup.execute({}, network, tools_settings)
+        result = await lookup.execute({}, network, browser, tools_settings)
 
         # Assert
         assert result.error == "cut"
@@ -104,6 +118,7 @@ class TestExecute:
     async def test_a_bug_of_the_tool_does_not_stop_the_agent(
         self,
         network: Any,
+        browser: Any,
         tools_settings: ToolsSettings,
     ) -> None:
         # Arrange
@@ -113,7 +128,7 @@ class TestExecute:
             raise KeyError("oops")
 
         # Act
-        result = await lookup.execute({}, network, tools_settings)
+        result = await lookup.execute({}, network, browser, tools_settings)
 
         # Assert
         assert result.error == "unexpected error: 'oops'"

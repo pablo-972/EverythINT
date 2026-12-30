@@ -4,6 +4,8 @@ from core.tools.domains.dns import dns
 from core.tools.domains.domain import clean_domain
 from core.tools.domains.subfinder import subfinder
 from core.tools.domains.whois import whois
+from core.tools.dorks.filters import clean_text
+from core.tools.dorks.web_search import web_search
 from core.tools.ips.address import clean_ip
 from core.tools.ips.ip_whois import ip_whois
 from core.tools.ips.reverse_dns import reverse_dns
@@ -33,5 +35,16 @@ AGENTS = (
         ),
         tools=(ip_whois, reverse_dns),
         clean_target=clean_ip,
+    ),
+    Agent(
+        name="dorks",
+        description=(
+            "Searches the web, as in a search engine: the pages that mention "
+            "a user name, a person, an email, an IP address or any text, and "
+            "the documents and pages published in a site. Its target is the "
+            "text or the site."
+        ),
+        tools=(web_search,),
+        clean_target=clean_text,
     ),
 )

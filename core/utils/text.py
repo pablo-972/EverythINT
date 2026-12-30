@@ -1,9 +1,14 @@
 from datetime import datetime
 
 
+def join_lines(text: str) -> str:
+    """In one line, with one space between words."""
+    return " ".join(text.split())
+
+
 def clean_line(text: str) -> str:
     """One line that cannot close a block of the prompt."""
-    return " ".join(text.split()).replace("<", " ").replace(">", " ")
+    return join_lines(text).replace("<", " ").replace(">", " ")
 
 
 def describe_age(moment: datetime, now: datetime) -> str:

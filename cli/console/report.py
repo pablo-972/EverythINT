@@ -245,9 +245,12 @@ def _build_details() -> Table:
 
 
 def _describe_params(step: StepReport) -> str:
-    """name: value, lists joined by commas and params by dots."""
+    """name: value, lists joined by commas and params by dots. Without the
+    ones left empty."""
     described = []
     for name, value in step.params.items():
+        if value in ("", []):
+            continue
         if isinstance(value, list):
             text = ", ".join(str(item) for item in value)
         else:
