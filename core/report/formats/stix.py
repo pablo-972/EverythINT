@@ -218,17 +218,10 @@ def _build_report(
         "type": "report",
         "id": report_id,
         "name": report.request,
-        "description": _describe_answer(report),
+        "description": report.answer.text,
         "report_types": ["observed-data"],
         "object_refs": refs,
     }
-
-
-def _describe_answer(report: Report) -> str:
-    if report.answer.checked:
-        return report.answer.text
-
-    return f"Not checked, from what a model knows: {report.answer.text}"
 
 
 def _stamp(stix_object: StixObject, created: str) -> StixObject:

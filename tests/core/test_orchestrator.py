@@ -1,12 +1,13 @@
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
 
 from config.exceptions import ConfigError
 from core.ai.agents.registry import AGENTS
 from core.orchestrator import _drop_unusable, run_search
-from tests.support.builders import load_defaults
-from tests.support.fakes import FakeModel, choose, evaluate, plan
+from tests.support.builders import load_defaults, make_item, make_result
+from tests.support.fakes import FakeModel, choose, evaluate, observe, plan
 
 
 @pytest.fixture(autouse=True)
@@ -19,14 +20,17 @@ class TestRunSearch:
     async def test_gives_the_request_to_the_agent_of_each_task(
         self,
         model: FakeModel,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         # Arrange
+        run_tool = AsyncMock(return_value=make_result(make_item()))
+        monkeypatch.setattr("core.tools.runner.ToolRunner.run", run_tool)
         model.answers = [
             plan("example.com"),
-            choose("done", "it has one"),
-            evaluate(achieved=True),
-            # Nothing was looked up: the task goes again in the last round.
-            choose("done", "it has one"),
+            choose("whois"),
+            {"domain": "example.com"},
+            observe("it has one"),
+            choose("done"),
             evaluate(achieved=True),
         ]
 

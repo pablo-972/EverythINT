@@ -75,7 +75,7 @@ sequenceDiagram
 | Which leads to follow | The agent's model | Only names in the results, at most `max_leads` |
 | The answer | The agents' models | The planner judges it, and does not write it again |
 | Running a tool | The code | A model never gets a shell |
-| When to stop | Both | The model says `done`; the code limits the rounds, the steps and the repeats, and sends again what no tool checked |
+| When to stop | Both | The model says which parts of the request are answered; the code does not let it end without results, and limits the rounds, the steps and the repeats |
 
 
 ## What Comes From Outside

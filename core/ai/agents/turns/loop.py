@@ -30,20 +30,21 @@ class AgentLoop:
     seen: list[str] = field(default_factory=list)
     """What the model said each time it looked at some results."""
 
-    async def follow_leads(self) -> None:
-        """Take steps until the model is done, no lead is left, it keeps
-        repeating or it reaches max_steps."""
+    async def search(self) -> None:
+        """Take steps until the model is done, it keeps repeating or it
+        reaches max_steps."""
         repeated = None
         repeats = 0
 
         # A turn that repeats a step counts too, so that it cannot go on.
         for _ in range(self.context.settings.max_steps):
-            tool, reason = await choose_tool(self.context, repeated)
+            tool, reason = await choose_tool(
+                self.context,
+                self.request,
+                repeated,
+            )
             if tool is None:
                 logger.info("%s is done: %s", self.agent_name, reason)
-                if not self.context.findings:
-                    # Nothing was looked up: this is all its answer.
-                    self.seen.append(reason)
                 return
             logger.info("%s chooses %s: %s", self.agent_name, tool.name, reason)
 
@@ -64,9 +65,9 @@ class AgentLoop:
 
             await self._take_step(tool, params, reason)
             pending = self.context.pending_leads()
-            if not pending:
-                return
-            logger.info("%s follows: %s", self.agent_name, ", ".join(pending))
+            if pending:
+                names = ", ".join(pending)
+                logger.info("%s can follow: %s", self.agent_name, names)
 
     async def look_back(self) -> None:
         """Look again at the findings, all of them remembered, without any

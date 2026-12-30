@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from config.sections.ai import ProviderSettings
-from core.ai.planner import CHECK, NOT_JUDGED, Planner
+from core.ai.planner import NOT_JUDGED, Planner
 from core.exceptions import ModelError
 from tests.core.ai.planning.builders import make_agent, make_agent_result
 from tests.support.builders import make_planner_settings
@@ -81,53 +81,6 @@ class TestPlanner:
         # Assert
         assert not result.evaluation.is_achieved
         assert run_task.await_count == 1
-
-    @pytest.mark.parametrize("achieved", [True, False])
-    async def test_looks_again_at_what_was_not_checked(
-        self,
-        model: FakeModel,
-        run_task: AsyncMock,
-        achieved: bool,
-    ) -> None:
-        # Arrange
-        checked = make_agent_result()
-        run_task.side_effect = [
-            make_agent_result(answer="I know it", is_checked=False),
-            checked,
-            checked,
-        ]
-        model.answers = [
-            plan("a.com", "b.com"),
-            evaluate(achieved=achieved),
-            evaluate(achieved=True),
-        ]
-
-        # Act
-        result = await make_planner().search("find it", run_task)
-
-        # Assert
-        rounds = [(task.round, task.task.target) for task in result.tasks]
-        assert rounds == [(1, "a.com"), (1, "b.com"), (2, "a.com")]
-        assert result.tasks[2].task.missing == CHECK
-        assert [e.is_achieved for e in result.evaluations] == [False, True]
-        assert result.is_checked
-
-    async def test_keeps_what_nobody_could_check(
-        self,
-        model: FakeModel,
-        run_task: AsyncMock,
-    ) -> None:
-        # Arrange
-        run_task.return_value = make_agent_result(is_checked=False)
-        model.answers = [plan("a.com"), evaluate(achieved=True)]
-
-        # Act
-        planner = make_planner(max_rounds=1)
-        result = await planner.search("find it", run_task)
-
-        # Assert
-        assert result.evaluation.is_achieved
-        assert not result.is_checked
 
     async def test_fails_if_there_is_no_first_plan(
         self,

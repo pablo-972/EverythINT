@@ -23,7 +23,7 @@ python main.py search "all the IP addresses of the subdomains of example.com"
 | `-o`, `--output` | Folder of the saved result. Default: `reports/` |
 
 With a small model, ask for a search: "busca" or "find", not "dime" or "tell
-me". See [The Request](../troubleshooting/ai.md#the-request).
+me". See [Prompt Engineering](../troubleshooting/ai.md#prompt-engineering).
 
 The result is always shown in the terminal, in four parts:
 

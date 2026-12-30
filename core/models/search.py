@@ -23,11 +23,8 @@ class AgentResult(BaseModel):
     order."""
 
     answer: str
-    """What the model saw in each step, in order, or what it knows if it
-    looked nothing up. If it failed, the results it could not look at."""
-
-    is_checked: bool = True
-    """False if the model answered with what it knows, without any result."""
+    """What the model saw in each step, in order. If it failed, the results
+    it could not look at."""
 
     leads: list[str]
     """The ones it did not look into before it stopped."""
@@ -80,17 +77,6 @@ class SearchResult(BaseModel):
                 lines.append(answer)
 
         return "\n".join(lines)
-
-    @property
-    def is_checked(self) -> bool:
-        """Whether every answer comes from results: the last one of each
-        agent on each target counts."""
-        last = {}
-        for task_result in self.tasks:
-            task = task_result.task
-            last[(task.agent, task.target)] = task_result.result.is_checked
-
-        return all(last.values())
 
     @property
     def evaluation(self) -> Evaluation:

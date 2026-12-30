@@ -33,8 +33,6 @@ STEP_MARK = "›"  # noqa: RUF001
 # In place of the number of a step that was remembered and not run.
 REMEMBERED_MARK = "-"
 
-NOT_CHECKED = "not checked: it is what the model knows, no tool found it"
-
 
 def render_report(report: Report) -> str:
     """For a terminal, with colors when it has them. The same parts as the
@@ -68,15 +66,13 @@ def _render_answer(report: Report) -> RenderableType:
     answer = report.answer
     mark = ("✗ ", "yellow")
     if answer.achieved:
-        mark = ("✓ ", "green") if answer.checked else ("? ", "yellow")
+        mark = ("✓ ", "green")
 
     # A line per target, in line with the first.
     text = answer.text.replace("\n", "\n  ")
     parts: list[RenderableType] = [Text.assemble(mark, text)]
     if answer.missing:
         parts.append(Text(f"  missing: {answer.missing}", "yellow"))
-    if not answer.checked:
-        parts.append(Text(f"  {NOT_CHECKED}", "yellow"))
     return Group(*parts)
 
 
@@ -183,8 +179,6 @@ def _render_task(task: TaskReport, now: datetime) -> RenderableType:
         parts.append(Text())
     closing = _build_details()
     closing.add_row("answer", _or_none(task.answer))
-    if not task.checked:
-        closing.add_row("", Text(NOT_CHECKED, style="yellow"))
     if task.stopped:
         closing.add_row("stopped", Text(task.stopped, style="red"))
     parts.append(_indent(closing, 2))

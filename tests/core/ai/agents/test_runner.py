@@ -22,6 +22,9 @@ from tests.support.fakes import FakeModel, choose, observe
 TARGET = {"names": ["example.com"]}
 WWW = {"names": ["www.example.com"]}
 
+# One step, and it is done.
+LOOK_UP = [choose("lookup"), TARGET, observe("only www"), choose("done")]
+
 
 async def run_agent(
     tools: Any,
@@ -74,6 +77,7 @@ class TestRun:
             choose("lookup"),
             WWW,
             observe("nothing else"),
+            choose("done"),
         ]
 
         # Act
@@ -91,7 +95,7 @@ class TestRun:
         memory: Any,
     ) -> None:
         # Arrange
-        model.answers = [choose("done")]
+        model.answers = [*LOOK_UP]
 
         # Act
         await run_agent(tools, memory, name="ollama_chat/its-own")
@@ -137,24 +141,6 @@ class TestRun:
         assert result.answer.startswith("example.com a 0, example.com a 1, ")
         assert result.answer.endswith(", and 2 more")
 
-    async def test_marks_what_the_model_knows_as_not_checked(
-        self,
-        model: FakeModel,
-        tools: Any,
-        memory: Any,
-    ) -> None:
-        # Arrange
-        model.answers = [choose("done", "it has www")]
-
-        # Act
-        result = await run_agent(tools, memory)
-
-        # Assert
-        assert result.answer == "it has www"
-        assert not result.is_checked
-        assert result.findings == []
-        memory.remember.assert_not_awaited()
-
     async def test_counts_the_tokens_of_its_chat(
         self,
         model: FakeModel,
@@ -162,13 +148,13 @@ class TestRun:
         memory: Any,
     ) -> None:
         # Arrange
-        model.answers = [choose("lookup"), TARGET, observe("only www")]
+        model.answers = [*LOOK_UP]
 
         # Act
         result = await run_agent(tools, memory)
 
         # Assert
-        assert result.tokens == 45
+        assert result.tokens == 60
 
 
 class TestIntro:
@@ -185,7 +171,7 @@ class TestIntro:
         is_told: bool,
     ) -> None:
         # Arrange
-        model.answers = [choose("done")]
+        model.answers = [*LOOK_UP]
 
         # Act
         await run_agent(tools, memory, others=others)
@@ -204,7 +190,7 @@ class TestIntro:
         memory: Any,
     ) -> None:
         # Arrange
-        model.answers = [choose("done")]
+        model.answers = [*LOOK_UP]
 
         # Act
         await run_agent(tools, memory, missing="the\nmail")
@@ -250,7 +236,6 @@ class TestMemory:
         # Assert
         assert result.answer == "it has www"
         assert result.findings == [remembered]
-        assert result.is_checked
         tools.run.assert_not_awaited()
 
     async def test_does_not_repeat_what_it_remembers(
@@ -286,6 +271,7 @@ class TestMemory:
             choose("register"),
             {"domain": "example.com"},
             observe("Ann has it"),
+            choose("done"),
         ]
 
         # Act

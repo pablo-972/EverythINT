@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from cli.console.report import MAX_VALUES, NOT_CHECKED, render_report
+from cli.console.report import MAX_VALUES, render_report
 from core.report.models import StepReport
 from tests.support.builders import make_report
 
@@ -49,14 +49,6 @@ class TestRender:
         # Assert
         assert "✗ 192.0.2.1" in text
         assert "missing: the mail" in text
-
-    def test_an_answer_that_is_not_checked_has_no_tick(self) -> None:
-        # Act
-        text = render_report(make_report(achieved=True, checked=False))
-
-        # Assert
-        assert "? 192.0.2.1" in text
-        assert text.count(NOT_CHECKED) == 2
 
     def test_names_the_columns_of_the_planner(self) -> None:
         # Act

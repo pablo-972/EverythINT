@@ -75,9 +75,7 @@ It does not count in `tools run`. The JSON has it among the steps, with
 `remembered_at`, which is `null` in those that ran.
 
 The answer is the one of the agents, with a line per target if there are
-several. An answer with `?` instead of `✓` is not checked: some of it is what a model
-knows, and no tool found it. The JSON says it in `checked`, and the STIX report
-at the start of its description.
+several.
 
 The width is limited to 100 columns, and the colors are only used when the
 output is a terminal.
@@ -92,7 +90,7 @@ code of the agents changes:
 {
   "request": "the mail servers of example.com",
   "created_at": "2026-12-06T20:57:14Z",
-  "answer": {"text": "...", "achieved": true, "missing": "", "checked": true},
+  "answer": {"text": "...", "achieved": true, "missing": ""},
   "planner": [
     {"round": 1, "tasks": [{"agent": "domains", "target": "example.com", "missing": ""}],
      "evaluation": {"achieved": true, "missing": ""}}
@@ -105,7 +103,7 @@ code of the agents changes:
          "steps": [{"tool": "dns", "remembered_at": null, "reason": "...",
                     "params": {...}, "results": 2, "error": null, "seen": "...", "leads": [],
                     "found": {"example.com": {"a": ["93.184.215.14"], "mx": ["0 example-com..."]}}}],
-         "answer": "...", "checked": true, "stopped": null}
+         "answer": "...", "stopped": null}
       ]
     }
   },
@@ -115,7 +113,7 @@ code of the agents changes:
 
 | Part | Holds |
 | --- | --- |
-| `answer` | The answer to the request, what is missing, and whether it is checked |
+| `answer` | The answer to the request, and what is missing |
 | `planner` | Each round: the tasks it gave and its evaluation |
 | `agents.<name>.found` | Every value found or remembered, by name and type, once |
 | `agents.<name>.tasks` | Each task, step by step: tool, why, parameters, number of results, error, what the model saw, its leads, and in `found` all that the tool returned |

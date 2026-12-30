@@ -27,14 +27,13 @@ flowchart LR
     end
     Choose --> Params
     Execute --> Look
-    Look -->|leads left| Choose
-    Look -->|no leads| Done[Done]
-    Choose -->|done| Done
+    Look --> Choose
+    Choose -->|nothing missing, or done| Done[Done]
 ```
 
 | ReAct | Function | What happens |
 | --- | --- | --- |
-| Reason | `choose_tool()`, in `turns/choose.py` | The model says what is still missing, and picks a tool from the list, or `done` if the results so far answer the request |
+| Reason | `choose_tool()`, in `turns/choose.py` | The model gets the request again, splits it in parts and says which ones the results so far answer. Then it picks a tool for what is missing, or `done` |
 | Act | `fill_params()`, in `turns/choose.py` | The model fills the parameters of that tool, which are validated |
 | Act | `ToolRunner.run()`, in `core/tools/runner.py` | The code runs the tool, or takes its result from the cache. A failure becomes the error of the step |
 | Observe | `observe()`, in `turns/observe.py` | The model says what the results mean, and which names in them to follow |
@@ -44,8 +43,11 @@ What the phases share, such as the chat, the findings and the leads, is in
 
 Small models need more help than the pattern gives, so here:
 
-- Each turn answers in JSON with a fixed schema, not in free text. The `reason`
-  goes before the `tool`, so that the model thinks before it chooses.
+- Each turn answers in JSON with a fixed schema, not in free text. The `parts`
+  of the request go before the `tool`, so that the model thinks before it
+  chooses.
+- The request is repeated each time it chooses: after many results, a small
+  model forgets the half of it that is still missing.
 - Acting is two turns: first the tool, and then the parameters of only that
   tool.
 - The observation is not only the results: the model also says what they mean,
@@ -65,8 +67,8 @@ sequenceDiagram
     participant Runner as ToolRunner
     participant Service
 
-    Agent->>Model: tools, and leads still to look into
-    Model-->>Agent: the tool, and why
+    Agent->>Model: request, tools, and leads still to look into
+    Model-->>Agent: the parts answered or missing, and the tool
     Agent->>Model: the parameters of that tool
     Model-->>Agent: their values
     Agent->>Runner: run it
@@ -98,7 +100,8 @@ them:
   no tool of the agent can take, such as a block of addresses, stays pending.
 - The target is pending until some tool has run on it. Which tools look at it
   is for the model: the IP of a name needs dns, not crt.sh.
-- The next prompts say what is still to look into.
+- The next prompts say what is still to look into. It is only a help: the agent
+  may end with leads pending, or go on without any.
 
 
 ## When It Ends
@@ -107,17 +110,24 @@ them:
 flowchart TD
     Turn[Next turn] --> Steps{max_steps reached?}
     Steps -->|yes| Stop[It ends]
-    Steps -->|no| Choice{Does the model say done?}
+    Steps -->|no| Choice{Every part answered, or done?}
     Choice -->|yes| Stop
     Choice -->|no| Repeat{Same tool and parameters as before?}
     Repeat -->|twice in a row| Stop
     Repeat -->|once| Tell[Tell the model]
     Tell --> Turn
     Repeat -->|no| Run[Run it and look at the results]
-    Run --> Leads{Any lead pending?}
-    Leads -->|yes| Turn
-    Leads -->|no| Stop
+    Run --> Turn
 ```
+
+The model decides when the request is answered, with two rules of the code:
+
+- **It cannot end before there is some result**, of a tool or remembered. Until
+  then `done` is not an option, and no part counts as answered: what a model
+  knows is not an answer.
+- **A tool it repeats with the same parameters is left out of the next turn**,
+  if the agent has another. Small models see what is missing, but choose the
+  same tool again.
 
 Every turn counts for `max_steps`, a repeated one too, so an agent always
 ends. If its model fails, it ends too, and keeps what it found until then.
@@ -126,12 +136,6 @@ An agent that ends without new steps, because what it remembered already
 answers the request, looks at those results to write its answer, so the
 planner gets it.
 
-One that ends without steps and remembers nothing has no results to answer
-from: its answer is the reason the model gave for being done. It is marked as
-not checked, because nothing confirms it, and it is never kept in the memory.
-The planner then sends the same task again if there is a round left: see
-[Answers Nobody Checked](../planner.md#answers-nobody-checked).
-
 
 ## What It Returns
 
@@ -139,7 +143,7 @@ An `AgentResult` (`core/models/search.py`):
 
 | Field | Holds |
 | --- | --- |
-| `findings` | What it remembered of its target, and then what its tools found. Each `Finding` (`core/models/findings.py`) has the result of the tool, why the model chose it, what it saw and its leads. `remembered_at` says when a remembered one ran |
+| `findings` | What it remembered of its target, and then what its tools found. Each `Finding` (`core/models/findings.py`) has the result of the tool, what was missing when the model chose it, what it saw and its leads. `remembered_at` says when a remembered one ran |
 | `answer` | What it said in every observe turn, in order, so that what its first tools found is not lost. If its model failed before it looked at some results, up to ten of them as they are |
 | `leads` | The ones it did not look into. The planner can give them to another agent |
 | `error` | Why it stopped early, if a model failed |

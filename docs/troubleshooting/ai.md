@@ -3,16 +3,24 @@
 How to write the request, the models, the agents and their answers.
 
 
-## The Request
+## Prompt Engineering
 
-### "Dime" is not "busca": the agent ends without looking anything up
+This is above all for small models, such as the default one, of 2B: they read
+the request literally, so a word can change the whole search. Bigger models
+depend less on it.
 
-The log shows `is done` before any `running`, and the report marks the answer
-with `?`: it is what the model knows, and no tool checked it.
+Two habits help: ask for a search, and say what you want so that it cannot be
+read in another way.
+
+### "Dime" is not "busca": the agent searches too little
+
+An agent always runs some tool, or remembers its results, before it ends. But a
+small model may still stop too soon: the log shows `is done` with something
+`missing`.
 
 Small models read the verb of the request literally: with "dime la IP de
 www.example.es" ("tell me"), a model of 2B answered from what it already knew
-and ran no tool. Ask for a search instead:
+when it could still end without a tool. Ask for a search instead:
 
 | Instead of | Write |
 | --- | --- |
@@ -24,6 +32,26 @@ python main.py search "busca la IP de www.example.es"
 ```
 
 Bigger models search either way.
+
+### "Of" is not "related to": the agents look for a file that does not exist
+
+With "any pdf of github.com", a model of 2B looked for one file named
+`github.com.pdf`. The first search already found PDF files of that site, but
+they did not count as the answer: the planner asked for more, and other agents
+ran tools that cannot find files, such as `whois`. With "related to", nearly the
+same search was enough:
+
+| Instead of | Write | What it did |
+| --- | --- | --- |
+| "any pdf of github.com" | "any pdf related to github.com" | 7 tools in 2 rounds, not achieved, against 1 tool, achieved |
+
+```bash
+python main.py search "any pdf related to github.com"
+```
+
+The sign is in the log: `missing` names something you did not ask for, such as
+`github.com.pdf`. Look at `found` in the first step, since the answer may be
+there, and write the request in another way.
 
 
 ## Models

@@ -85,19 +85,6 @@ not see the results, so if it wrote the answer again it could spoil it. If a
 model failed before it looked at some results, the answer has them as they are.
 
 
-## Answers Nobody Checked
-
-An agent may answer with what its model knows, without running any tool or
-remembering any result. The planner sees it as `answer (not checked, from what
-the model knows)`, and small models often make such answers up. So the code does
-not take it as good while there is a round left, whatever the evaluation says:
-the same agent gets the same task again, and is told that the result of a tool
-that confirms it is missing. That round is only for those tasks.
-
-If there is no round left, the answer is kept and the report says that it is not
-checked.
-
-
 ## From One Agent to Another
 
 A new round can go to another agent, with a name that the first one found:

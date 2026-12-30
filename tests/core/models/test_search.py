@@ -1,5 +1,3 @@
-import pytest
-
 from core.models.search import SearchResult, TaskResult
 from tests.core.ai.planning.builders import make_task_result
 from tests.support.builders import make_finding, make_item
@@ -44,7 +42,7 @@ class TestAnswer:
         # Arrange
         finding = make_finding(make_item())
         search = make_search(
-            make_task_result(answer="I know it", is_checked=False),
+            make_task_result(answer="nothing"),
             make_task_result(answer="it is 1", round_=2, findings=[finding]),
         )
 
@@ -66,19 +64,3 @@ class TestAnswer:
 
         # Assert
         assert answer == ""
-
-
-class TestIsChecked:
-    @pytest.mark.parametrize("target", ["example.com", "other.com"])
-    def test_only_the_last_answer_on_a_target_counts(self, target: str) -> None:
-        # Arrange
-        search = make_search(
-            make_task_result("example.com", is_checked=False),
-            make_task_result(target, round_=2),
-        )
-
-        # Act
-        is_checked = search.is_checked
-
-        # Assert
-        assert is_checked == (target == "example.com")

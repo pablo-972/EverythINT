@@ -96,8 +96,17 @@ class FakeDnsServer:
         return rrset.from_text(f"{name}.", 60, "IN", type_, value)
 
 
-def choose(tool: str, reason: str = "it is needed") -> Answer:
-    return {"reason": reason, "tool": tool}
+def choose(tool: str, *missing: str, answered: str = "") -> Answer:
+    """With the parts of the request that are missing, "all" by default, and
+    one that is answered, if given."""
+    if not missing and not answered:
+        missing = ("all",)
+
+    parts = [{"part": part, "is_answered": False} for part in missing]
+    if answered:
+        parts.append({"part": answered, "is_answered": True})
+
+    return {"parts": parts, "tool": tool}
 
 
 def observe(answer: str, *leads: str) -> Answer:

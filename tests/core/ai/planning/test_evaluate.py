@@ -73,13 +73,6 @@ class TestEvaluate:
         assert "  answer: none" in prompt
         assert "  not looked into: www.example.com" in prompt
 
-    async def test_says_that_an_answer_is_not_checked(self) -> None:
-        # Act
-        prompt = await show(answer="it is 192.0.2.1", is_checked=False)
-
-        # Assert
-        assert "  answer (not checked, from what the model knows): it" in prompt
-
     async def test_no_text_can_close_the_block_of_the_results(self) -> None:
         # Arrange
         closing = "</results>"

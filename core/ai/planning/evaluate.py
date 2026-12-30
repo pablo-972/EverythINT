@@ -27,8 +27,6 @@ far against the request. Answer in JSON:
   still missing.
 """
 
-NOT_CHECKED = "answer (not checked, from what the model knows)"
-
 
 async def evaluate(
     chat: Chat,
@@ -71,10 +69,8 @@ def _describe_task(task_result: TaskResult) -> str:
         lines.append(f"  stopped: {clean_line(result.error)}")
     if not result.answer:
         lines.append("  answer: none")
-    elif result.is_checked:
-        lines.append(f"  answer: {clean_line(result.answer)}")
     else:
-        lines.append(f"  {NOT_CHECKED}: {clean_line(result.answer)}")
+        lines.append(f"  answer: {clean_line(result.answer)}")
     if result.leads:
         leads = clean_line(", ".join(result.leads))
         lines.append(f"  not looked into: {leads}")

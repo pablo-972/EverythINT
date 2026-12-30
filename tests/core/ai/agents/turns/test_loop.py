@@ -1,7 +1,7 @@
 from typing import Any
 
 from core.ai.agents.turns.loop import AgentLoop
-from tests.core.ai.agents.turns.builders import make_context
+from tests.core.ai.agents.turns.builders import lookup, make_context
 from tests.support.builders import make_finding, make_item
 from tests.support.fakes import Answer, FakeChat, choose, observe
 
@@ -21,24 +21,32 @@ def make_loop(
     return AgentLoop("domains", "the subdomains", context, tools, memory)
 
 
-class TestFollowLeads:
-    async def test_stops_when_no_lead_is_left(
+class TestSearch:
+    async def test_goes_on_without_leads_until_all_is_answered(
         self,
         tools: Any,
         memory: Any,
     ) -> None:
         # Arrange
-        chat = FakeChat(choose("lookup", "why"), TARGET, observe("only www"))
+        chat = FakeChat(
+            choose("lookup", "subdomains", "owner"),
+            TARGET,
+            observe("only www"),
+            choose("register", "owner", answered="subdomains"),
+            {"domain": "example.com"},
+            observe("Ann has it"),
+            choose("register", answered="all"),
+        )
         loop = make_loop(chat, tools, memory)
 
         # Act
-        await loop.follow_leads()
+        await loop.search()
 
         # Assert
-        [finding] = loop.context.findings
-        assert finding.reason == "why"
-        assert finding.seen == "only www"
-        assert loop.seen == ["only www"]
+        reasons = [finding.reason for finding in loop.context.findings]
+        assert reasons == ["missing: subdomains, owner", "missing: owner"]
+        assert loop.seen == ["only www", "Ann has it"]
+        assert chat.answers == []
 
     async def test_follows_the_leads_it_sees(
         self,
@@ -53,11 +61,12 @@ class TestFollowLeads:
             choose("lookup"),
             WWW,
             observe("nothing else"),
+            choose("done"),
         )
         loop = make_loop(chat, tools, memory)
 
         # Act
-        await loop.follow_leads()
+        await loop.search()
 
         # Assert
         params = [finding.result.params for finding in loop.context.findings]
@@ -74,7 +83,7 @@ class TestFollowLeads:
         loop = make_loop(chat, tools, memory)
 
         # Act
-        await loop.follow_leads()
+        await loop.search()
 
         # Assert
         assert len(loop.context.findings) == 1
@@ -90,7 +99,7 @@ class TestFollowLeads:
         loop = make_loop(chat, tools, memory, max_steps=1)
 
         # Act
-        await loop.follow_leads()
+        await loop.search()
 
         # Assert
         assert len(loop.context.findings) == 1
@@ -106,13 +115,13 @@ class TestFollowLeads:
         loop = make_loop(chat, tools, memory)
 
         # Act
-        await loop.follow_leads()
+        await loop.search()
 
         # Assert
         assert tools.run.await_count == 1
         assert "You already ran lookup" in chat.prompts[5]
 
-    async def test_stops_when_the_model_keeps_repeating(
+    async def test_stops_when_the_only_tool_keeps_repeating(
         self,
         tools: Any,
         memory: Any,
@@ -121,9 +130,10 @@ class TestFollowLeads:
         repeat: list[Answer] = [choose("lookup"), TARGET]
         chat = FakeChat(*repeat, FOUND_WWW, *repeat, *repeat)
         loop = make_loop(chat, tools, memory, max_steps=10)
+        loop.context.tools = (lookup,)
 
         # Act
-        await loop.follow_leads()
+        await loop.search()
 
         # Assert
         assert len(loop.context.findings) == 1
@@ -148,7 +158,7 @@ class TestFollowLeads:
         loop = make_loop(chat, tools, memory, max_steps=10)
 
         # Act
-        await loop.follow_leads()
+        await loop.search()
 
         # Assert
         assert len(loop.context.findings) == 2
@@ -160,11 +170,16 @@ class TestFollowLeads:
         memory: Any,
     ) -> None:
         # Arrange
-        chat = FakeChat(choose("lookup"), TARGET, observe("only www"))
+        chat = FakeChat(
+            choose("lookup"),
+            TARGET,
+            observe("only www"),
+            choose("done"),
+        )
         loop = make_loop(chat, tools, memory)
 
         # Act
-        await loop.follow_leads()
+        await loop.search()
 
         # Assert
         [finding] = loop.context.findings

@@ -127,14 +127,6 @@ class TestRender:
         ]
         assert report["published"] == "2026-01-02T03:04:05Z"
 
-    def test_says_when_the_answer_is_not_checked(self) -> None:
-        # Act
-        bundle = json.loads(render(make_report(checked=False)))
-
-        # Assert
-        [report] = [o for o in bundle["objects"] if o["type"] == "report"]
-        assert report["description"].startswith("Not checked")
-
     def test_an_empty_report_points_at_evint(self) -> None:
         # Act
         objects = render_objects({})

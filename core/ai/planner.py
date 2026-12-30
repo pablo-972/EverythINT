@@ -5,7 +5,7 @@ from config.sections.ai import PlannerSettings, ProviderSettings
 from core.ai.agents.agent import Agent
 from core.ai.chat import Chat
 from core.ai.planning.evaluate import evaluate
-from core.ai.planning.plan import Plan, plan_tasks, replan_tasks
+from core.ai.planning.plan import plan_tasks, replan_tasks
 from core.exceptions import ModelError
 from core.models.search import (
     AgentResult,
@@ -22,9 +22,6 @@ logger = get_logger(__name__)
 # How the caller runs the agent of a task: the planner does not know their
 # settings nor the HTTP client.
 TaskRunner = Callable[[Task], Awaitable[AgentResult]]
-
-# What is missing when an agent answered with what its model knows.
-CHECK = "the result of a tool that confirms it: nothing was looked up yet"
 
 # What is missing when the model could not judge the answers.
 NOT_JUDGED = "a judgement of the answers: the model of the planner failed"
@@ -80,24 +77,11 @@ class Planner:
                 break
 
             is_last = round_number == self.settings.max_rounds
-            to_check = _list_unchecked(results)
-            if to_check and not is_last:
-                # Achieved or not, it is not good enough while there is a
-                # round to check it.
-                changes = {"is_achieved": False, "missing": CHECK}
-                evaluation = evaluation.model_copy(update=changes)
-
             evaluations.append(evaluation)
             if evaluation.is_achieved or is_last:
                 break
 
             round_number += 1
-            if to_check:
-                # The same tasks go again, without asking the model.
-                logger.info("not checked: the same agents look again")
-                plan = Plan(reason=CHECK, tasks=to_check)
-                continue
-
             done = [task_result.task for task_result in tasks]
             try:
                 plan = await replan_tasks(
@@ -133,14 +117,3 @@ class Planner:
             logger.info("%s looks for: %s", task.agent, task.missing)
         result = await run_task(task)
         return TaskResult(task=task, round=round_number, result=result)
-
-
-def _list_unchecked(results: list[TaskResult]) -> list[Task]:
-    """The tasks answered with what a model knows, to be done again."""
-    tasks = []
-    for task_result in results:
-        if not task_result.result.is_checked:
-            task = task_result.task
-            tasks.append(task.model_copy(update={"missing": CHECK}))
-
-    return tasks

@@ -64,7 +64,7 @@ class AgentRunner:
         request: str,
     ) -> AgentResult:
         """In each step the model chooses a tool, fills its parameters and
-        looks at the results for leads to follow, until none is left. It sees
+        looks at the results, until it sees the request answered. It sees
         the request of the user, and which part of it is its task."""
         target = task.target
         remembered = await self.memory.recall(target)
@@ -98,7 +98,7 @@ class AgentRunner:
         error = None
 
         try:
-            await loop.follow_leads()
+            await loop.search()
             # Done with what it remembered: its answer comes from there.
             if remembered and context.findings == remembered:
                 await loop.look_back()
@@ -113,7 +113,6 @@ class AgentRunner:
         return AgentResult(
             findings=context.findings,
             answer=answer,
-            is_checked=bool(context.findings) or not answer,
             leads=context.pending_leads(),
             error=error,
             tokens=chat.tokens,
